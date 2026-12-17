@@ -5,7 +5,7 @@ Everyone playing the same **daily puzzle** can compare results, even if they pla
 ## Language
 
 **Daily puzzle**  
-The day's set of seven distinct letters from A–Z and the rules that apply to everyone playing it. Each letter can be used as often as needed.
+Everyone playing the day's puzzle gets the same seven distinct letters from A–Z, the same rules and the same **answer list**. Each letter can be used as often as needed.
 
 **Center letter**\
 The one letter of a **daily puzzle** that every **answer** must contain at least once.
