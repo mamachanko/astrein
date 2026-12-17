@@ -17,10 +17,10 @@ One of the A–Z characters a player can tap in a **daily puzzle**. Each tap add
 One player's attempt to reach 80 points in as few **answers** as possible on a **daily puzzle**. The first **answer** that brings the score to 80 or more ends the round.
 
 **Corpus**  
-The set of German words and word forms Astrein accepts, spelled exactly as players enter them. The corpus uses AE, OE, UE and SS for Ä, Ö, Ü and ß, as in ANHOEREN and GRUESSE.
+The set of all words and word forms in Astrein’s chosen German word lists, spelled exactly as players enter them. It uses AE, OE, UE and SS for Ä, Ö, Ü and ß, as in ANHOEREN and GRUESSE.
 
 **Answer**  
-A word in the **corpus** that uses only the seven letters of a **daily puzzle**, includes the **center letter** and is at least four letters long.
+Any word in the **corpus** that uses only letters from the **daily puzzle**, includes the **center letter** and is at least four letters long.
 
 **Answer list**  
 The complete set of **answers** for a particular **daily puzzle**, including those a player never finds.
