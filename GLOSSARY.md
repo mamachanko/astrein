@@ -14,13 +14,19 @@ The one letter of a **daily puzzle** that every **answer** must contain at least
 One of the A–Z characters a player can tap in a **daily puzzle**. Each tap adds one letter.
 
 **Round**\
-One player's attempt to reach 80 points in as few **answers** as possible on a **daily puzzle**. The first **answer** that brings the score to 80 or more ends the round.
+One player's attempt to reach 80 points in as few **answers** as possible on a **daily puzzle**. The first **answer** that brings the **score** to 80 or more ends the round.
 
 **Corpus**  
 The set of all words and word forms in Astrein’s chosen German word lists, spelled exactly as players enter them. It uses AE, OE, UE and SS for Ä, Ö, Ü and ß, as in ANHOEREN and GRUESSE.
 
 **Answer**  
 Any word in the **corpus** that uses only letters from the **daily puzzle**, includes the **center letter** and is at least four letters long.
+
+**Isogram**\
+An **answer** that uses each of the seven letters of a **daily puzzle** exactly once. HAMSTER is an isogram, but HAMSTERT repeats T.
+
+**Score**\
+The sum of the points earned in a **round**, including any points above 80. Each four-letter **answer** earns 1 point, each **isogram** earns 10 points in total, and every other **answer** earns 1 point per letter.
 
 **Answer list**  
 The complete set of **answers** for a particular **daily puzzle**, including those a player never finds.
@@ -29,7 +35,7 @@ The complete set of **answers** for a particular **daily puzzle**, including tho
 The sequence in which a player finds **answers**. Finding a word third describes its position and says nothing about how many seconds it took.
 
 **Result**  
-A player's score and the ordered **answers** they share for one **daily puzzle**.
+A player's **score** and the ordered **answers** they share for one **daily puzzle**.
 
 **Fingerprint**  
 The part of a shared **result** that lets a reader recover the **answers** in order without displaying them in plain sight.
