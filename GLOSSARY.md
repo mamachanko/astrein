@@ -5,13 +5,22 @@ Everyone playing the same **daily puzzle** can compare results, even if they pla
 ## Language
 
 **Daily puzzle**  
-The day's set of seven letters and the rules that apply to everyone playing it.
+The day's set of seven distinct letters from A–Z and the rules that apply to everyone playing it. Each letter can be used as often as needed.
+
+**Center letter**\
+The one letter of a **daily puzzle** that every **answer** must contain at least once.
+
+**Letter**\
+One of the A–Z characters a player can tap in a **daily puzzle**. Each tap adds one letter.
+
+**Round**\
+One player's attempt to reach 80 points in as few **answers** as possible on a **daily puzzle**. The first **answer** that brings the score to 80 or more ends the round.
 
 **Corpus**  
-The maintained collection of German words and word forms from which puzzles draw their answers.
+The set of German words and word forms Astrein accepts, spelled exactly as players enter them. The corpus uses AE, OE, UE and SS for Ä, Ö, Ü and ß, as in ANHOEREN and GRUESSE.
 
 **Answer**  
-A word that the rules of a particular **daily puzzle** allow. A word can belong to the **corpus** and still be impossible with today's letters.
+A word in the **corpus** that uses only the seven letters of a **daily puzzle**, includes the **center letter** and is at least four letters long.
 
 **Answer list**  
 The complete set of **answers** for a particular **daily puzzle**, including those a player never finds.
