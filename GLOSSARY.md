@@ -22,6 +22,9 @@ The set of all words and word forms in Astrein’s chosen German word lists, spe
 **Answer**  
 Any word in the **corpus** that uses only letters from the **daily puzzle**, includes the **center letter** and is at least four letters long.
 
+**Duplicate**\
+An **answer** submitted with the same spelling as one already in the player’s **round**. A duplicate leaves the **score**, word count and **discovery order** unchanged.
+
 **Isogram**\
 An **answer** that uses each of the seven letters of a **daily puzzle** exactly once. HAMSTER is an isogram, but HAMSTERT repeats T.
 
