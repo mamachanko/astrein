@@ -7,6 +7,9 @@ Everyone playing the same **daily puzzle** can compare results, even if they pla
 **Daily puzzle**  
 Everyone playing the day's puzzle gets the same seven distinct letters from A–Z, the same rules and the same **answer list**. Each letter can be used as often as needed.
 
+**Puzzle date**\
+The calendar date in Berlin on which a **daily puzzle** becomes available at midnight. Everyone gets the new puzzle at the same moment, wherever they play.
+
 **Center letter**\
 The one letter of a **daily puzzle** that every **answer** must contain at least once.
 
@@ -38,7 +41,7 @@ The complete set of **answers** for a particular **daily puzzle**, including tho
 The sequence in which a player finds **answers**. Finding a word third describes its position and says nothing about how many seconds it took.
 
 **Result**  
-A player's **score** and the ordered **answers** they share for one **daily puzzle**.
+A player's **score** and the ordered **answers** they share for one **daily puzzle**. A result keeps its **puzzle date** even if the player finishes or shares it later.
 
 **Fingerprint**  
 The part of a shared **result** that lets a reader recover the **answers** in order without displaying them in plain sight.
