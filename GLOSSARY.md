@@ -17,7 +17,7 @@ The one letter of a **daily puzzle** that every **answer** must contain at least
 One of the A–Z characters a player can tap in a **daily puzzle**. Each tap adds one letter.
 
 **Round**\
-One player's attempt to reach 80 points in as few **answers** as possible on a **daily puzzle**. The first **answer** that brings the **score** to 80 or more ends the round.
+One player's attempt to reach 80 points in as few **answers** as possible on a **daily puzzle**. Each accepted **answer** is permanent, and the first one that brings the **score** to 80 or more completes the round.
 
 **Corpus**  
 The set of all words and word forms in Astrein’s chosen German word lists, spelled exactly as players enter them. It uses AE, OE, UE and SS for Ä, Ö, Ü and ß, as in ANHOEREN and GRUESSE.
@@ -41,7 +41,7 @@ The complete set of **answers** for a particular **daily puzzle**, including tho
 The sequence in which a player finds **answers**. Finding a word third describes its position and says nothing about how many seconds it took.
 
 **Result**  
-A player's **score** and the ordered **answers** they share for one **daily puzzle**. A result keeps its **puzzle date** even if the player finishes or shares it later.
+The full **score** and every accepted **answer** in **discovery order** from a completed **round**. A result keeps its **puzzle date** even if the player finishes or shares it later.
 
 **Fingerprint**  
 The part of a shared **result** that lets a reader recover the **answers** in order without displaying them in plain sight.
