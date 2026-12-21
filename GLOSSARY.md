@@ -11,7 +11,7 @@ The seven distinct letters from A–Z, **center letter**, rules and **solution w
 The calendar date in Berlin on which a **daily puzzle** becomes available at midnight. Everyone gets the new puzzle at the same moment, wherever they play.
 
 **Edition**\
-The **corpus** and rules for choosing a puzzle, spelling words and scoring a **round**. Together, the **edition** and **puzzle date** identify the **daily puzzle** a player actually played.
+The **corpus** and rules for choosing a puzzle, spelling words, scoring a **round** and reading its **fingerprint**. Together, the **edition** and **puzzle date** identify the **daily puzzle** a player actually played.
 
 **Center letter**\
 The one letter of a **daily puzzle** that every **solution word** must contain at least once.
@@ -50,4 +50,4 @@ The full **score** and complete **answer list** from a finished **round**. A res
 The part of a shared **result** that identifies the **edition** and lets a reader recover the player’s **answer list** without displaying the words in plain sight.
 
 **Decoder**  
-A tool anyone can use with the matching puzzle data to read a **fingerprint** and check the score offline.
+A tool that uses the **puzzle date**, **fingerprint** and matching puzzle data to recover the **answer list** and calculate the **score**, word count and **isogram** count offline.
