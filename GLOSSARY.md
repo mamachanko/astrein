@@ -5,10 +5,13 @@ Everyone playing the same **daily puzzle** can compare results, even if they pla
 ## Language
 
 **Daily puzzle**  
-Everyone playing the day's puzzle gets the same seven distinct letters from A–Z, the same rules and the same **solution words**. Each letter can be used as often as needed.
+The seven distinct letters from A–Z, **center letter**, rules and **solution words** shared by everyone playing a given **edition** on a **puzzle date**. Each letter can be used as often as needed.
 
 **Puzzle date**\
 The calendar date in Berlin on which a **daily puzzle** becomes available at midnight. Everyone gets the new puzzle at the same moment, wherever they play.
+
+**Edition**\
+The **corpus** and rules for choosing a puzzle, spelling words and scoring a **round**. Together, the **edition** and **puzzle date** identify the **daily puzzle** a player actually played.
 
 **Center letter**\
 The one letter of a **daily puzzle** that every **solution word** must contain at least once.
@@ -41,10 +44,10 @@ A **solution word** that uses each of the seven letters of a **daily puzzle** ex
 The sum of the points earned in a **round**, including any points above 80. Each four-letter **answer** earns 1 point, each **isogram** earns 10 points in total, and every other **answer** earns 1 point per letter.
 
 **Result**  
-The full **score** and complete **answer list** from a finished **round**. A result keeps its **puzzle date** even if the player finishes or shares it later.
+The full **score** and complete **answer list** from a finished **round**. A result keeps its **puzzle date** and **edition** even if the player finishes or shares it later.
 
 **Fingerprint**  
-The part of a shared **result** that lets a reader recover the player’s **answer list** without displaying the words in plain sight.
+The part of a shared **result** that identifies the **edition** and lets a reader recover the player’s **answer list** without displaying the words in plain sight.
 
 **Decoder**  
 A tool anyone can use with the matching puzzle data to read a **fingerprint** and check the score offline.
