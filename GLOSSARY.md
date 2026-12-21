@@ -51,3 +51,11 @@ The part of a shared **result** that identifies the **edition** and lets a reade
 
 **Decoder**  
 A tool that uses the **puzzle date**, **fingerprint** and matching puzzle data to recover the **answer list** and calculate the **score**, word count and **isogram** count offline.
+
+## Family standings
+
+**Champion**\
+A player who ranks first on a **daily puzzle** by fewest **answers**, then highest **score**, then most **isograms**. If several players share first place, each earns a full win.
+
+**Trophy**\
+A playful distinction for a memorable find, a pattern in the players’ **answer lists** or a feat such as landing on exactly 80 points. Trophies have no effect on the standings.
