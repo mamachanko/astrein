@@ -1,0 +1,31 @@
+12 answers, 19 cells budgeted, 21 padded, round trip OK
+⠁⠫⠁⠁⠊⢩⠡
+⣠⢫⣭⣫⣃⡹⣯
+⢹⣮⣧⢝⠙⣒⢟
+16 answers, 24 cells budgeted, 28 padded, round trip OK
+⠁⠫⠁⠁⠁⠁⠄
+⡗⢦⢳⡾⣉⢧⡔
+⢐⢱⡖⢉⠂⢀⣯
+⡏⡕⣴⢄⠧⢧⠠
+20 answers, 29 cells budgeted, 35 padded, round trip OK
+⠁⠫⠁⠁⠁⠁⠁
+⠁⠂⡤⠊⢯⡶⣂
+⣴⣜⢉⣽⡅⡚⠿
+⡒⢑⣶⡪⠰⣖⡬
+⡕⢍⢂⢢⡉⢚⡅
+80 answers, 100 cells budgeted, 105 padded, round trip OK
+⠁⠫⠁⠁⠁⠁⠁
+⠏⡘⡘⡌⢃⠏⢰
+⣝⠼⡔⣊⡖⢝⡛
+⠈⢹⠺⠸⣱⣆⠱
+⣘⢣⠊⠜⣬⡍⢑
+⠧⣝⢘⣹⢖⡴⠠
+⣙⡌⠯⣨⢍⡔⢷
+⡹⠒⢸⣋⢸⢢⡲
+⢓⠥⠱⣓⡶⡹⡮
+⠸⢓⢠⠊⡏⡋⣦
+⠡⢟⢕⢞⠽⡩⣙
+⡥⣆⢥⡋⢹⣇⣄
+⢵⠸⡳⢯⣥⢐⢮
+⡴⢧⢳⡖⡯⠐⠱
+⢓⣚⣶⡨⢯⣺⢑
