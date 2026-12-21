@@ -1,0 +1,322 @@
+{
+  "original": {
+    "cells": 19,
+    "rows": 3,
+    "share": "Astrein · 21.12.2026\n83 Punkte · 11 Wörter · 2 Isogramme\n\n⠁⠫⠁⠁⠎⠑⠉\n⣣⡒⡍⢻⡲⡌⣚\n⠛⢹⣨⠳⠤⣮⠢",
+    "result": {
+      "puzzleDate": "2026-12-21",
+      "edition": 42,
+      "letters": "AEINRST",
+      "center": "E",
+      "score": 83,
+      "wordCount": 11,
+      "isogramCount": 2,
+      "answers": [
+        {
+          "word": "ASTREIN",
+          "points": 10,
+          "isogram": true
+        },
+        {
+          "word": "REITER",
+          "points": 6,
+          "isogram": false
+        },
+        {
+          "word": "STRASSE",
+          "points": 7,
+          "isogram": false
+        },
+        {
+          "word": "STERNE",
+          "points": 6,
+          "isogram": false
+        },
+        {
+          "word": "INSERAT",
+          "points": 10,
+          "isogram": true
+        },
+        {
+          "word": "STARTEN",
+          "points": 7,
+          "isogram": false
+        },
+        {
+          "word": "RENNEN",
+          "points": 6,
+          "isogram": false
+        },
+        {
+          "word": "TRENNEN",
+          "points": 7,
+          "isogram": false
+        },
+        {
+          "word": "TASTEN",
+          "points": 6,
+          "isogram": false
+        },
+        {
+          "word": "EINREISEN",
+          "points": 9,
+          "isogram": false
+        },
+        {
+          "word": "INTERESSE",
+          "points": 9,
+          "isogram": false
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "swapped": {
+    "cells": 19,
+    "rows": 3,
+    "share": "Astrein · 21.12.2026\n83 Punkte · 11 Wörter · 2 Isogramme\n\n⠁⠫⠁⠁⠺⣛⡀\n⠒⡟⣛⢐⡫⡪⡂\n⡒⠨⡫⠼⡶⣽⠢",
+    "result": {
+      "puzzleDate": "2026-12-21",
+      "edition": 42,
+      "letters": "AEINRST",
+      "center": "E",
+      "score": 83,
+      "wordCount": 11,
+      "isogramCount": 2,
+      "answers": [
+        {
+          "word": "REITER",
+          "points": 6,
+          "isogram": false
+        },
+        {
+          "word": "ASTREIN",
+          "points": 10,
+          "isogram": true
+        },
+        {
+          "word": "STRASSE",
+          "points": 7,
+          "isogram": false
+        },
+        {
+          "word": "STERNE",
+          "points": 6,
+          "isogram": false
+        },
+        {
+          "word": "INSERAT",
+          "points": 10,
+          "isogram": true
+        },
+        {
+          "word": "STARTEN",
+          "points": 7,
+          "isogram": false
+        },
+        {
+          "word": "RENNEN",
+          "points": 6,
+          "isogram": false
+        },
+        {
+          "word": "TRENNEN",
+          "points": 7,
+          "isogram": false
+        },
+        {
+          "word": "TASTEN",
+          "points": 6,
+          "isogram": false
+        },
+        {
+          "word": "EINREISEN",
+          "points": 9,
+          "isogram": false
+        },
+        {
+          "word": "INTERESSE",
+          "points": 9,
+          "isogram": false
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "15": {
+    "cells": 21,
+    "rows": 3,
+    "share": "Astrein · 22.12.2026\n85 Punkte · 15 Wörter · 0 Isogramme\n\n⠁⠫⠁⠙⡉⢟⢣\n⠿⢷⣳⣪⡿⠺⣰\n⢴⣜⣏⡧⢋⣴⡀",
+    "result": {
+      "puzzleDate": "2026-12-22",
+      "edition": 42,
+      "letters": "ABCEHRS",
+      "center": "E",
+      "score": 85,
+      "wordCount": 15,
+      "isogramCount": 0,
+      "warnings": []
+    }
+  },
+  "16": {
+    "cells": 22,
+    "rows": 4,
+    "share": "Astrein · 22.12.2026\n86 Punkte · 16 Wörter · 0 Isogramme\n\n⠁⠫⠁⠁⠁⠁⠁\n⠁⠁⡋⡉⢔⣜⠵\n⡤⡈⡞⡂⣃⢭⠠\n⠶⡫⢗⣤⢪⡨⢜",
+    "result": {
+      "puzzleDate": "2026-12-22",
+      "edition": 42,
+      "letters": "ABCEHRS",
+      "center": "E",
+      "score": 86,
+      "wordCount": 16,
+      "isogramCount": 0,
+      "warnings": []
+    }
+  },
+  "28": {
+    "cells": 36,
+    "rows": 6,
+    "share": "Astrein · 22.12.2026\n85 Punkte · 28 Wörter · 0 Isogramme\n\n⠁⠫⠁⠁⠁⠁⠁\n⠁⠂⣽⢱⡋⡊⣂\n⠲⠪⢭⠢⠼⢙⠴\n⢞⢷⠗⣷⢫⢂⢨\n⠹⣡⠁⠲⢖⡵⣔\n⣋⣠⠂⣘⡉⠣⣶",
+    "result": {
+      "puzzleDate": "2026-12-22",
+      "edition": 42,
+      "letters": "ABCEHRS",
+      "center": "E",
+      "score": 85,
+      "wordCount": 28,
+      "isogramCount": 0,
+      "warnings": []
+    }
+  },
+  "80": {
+    "cells": 98,
+    "rows": 14,
+    "share": "Astrein · 22.12.2026\n80 Punkte · 80 Wörter · 0 Isogramme\n\n⠁⠫⠁⠪⣆⣗⢥\n⠋⠁⠧⠎⠶⠜⡣\n⠯⠴⠏⢦⡢⢚⠙\n⠈⣤⢓⡥⡆⡏⡩\n⣙⡯⠿⡀⡞⡂⠲\n⢦⣭⢍⢪⡤⠥⣰\n⡫⣣⢋⡈⢆⣮⡇\n⢺⡀⣆⣧⢭⠚⠶\n⠞⠃⣦⡗⢑⠐⣐\n⠟⢓⢰⢫⣁⣙⠞\n⠤⣽⡮⢼⢵⣾⣱\n⣷⠪⣀⡫⡩⠐⣚\n⣾⢼⣚⣈⠎⠎⢂\n⡼⣁⠃⣕⣽⡖⡺",
+    "result": {
+      "puzzleDate": "2026-12-22",
+      "edition": 42,
+      "letters": "ABCEHRS",
+      "center": "E",
+      "score": 80,
+      "wordCount": 80,
+      "isogramCount": 0,
+      "warnings": []
+    }
+  },
+  "large4": {
+    "cells": 9,
+    "rows": 3,
+    "share": "Astrein · 23.12.2026\n80 Punkte · 4 Wörter · 0 Isogramme\n\n⠁⠫⠁⠁⠁⠁⠁\n⠁⠁⠁⠁⠁⠁⠁\n⠄⠨⠕⡢⢓⠌⢝",
+    "result": {
+      "puzzleDate": "2026-12-23",
+      "edition": 42,
+      "letters": "EGINRST",
+      "center": "E",
+      "score": 80,
+      "wordCount": 4,
+      "isogramCount": 0,
+      "warnings": []
+    }
+  },
+  "large80": {
+    "cells": 127,
+    "rows": 19,
+    "share": "Astrein · 23.12.2026\n80 Punkte · 80 Wörter · 0 Isogramme\n\n⠁⠫⠁⠁⠁⠁⠁\n⠁⠁⠁⡧⠧⡢⠇\n⢦⠁⢻⠇⣑⣛⠖\n⡲⡻⢳⡳⠌⢄⢔\n⢆⡩⢸⡧⠛⣹⢸\n⠩⡟⡺⣠⣄⣮⠾\n⢞⢷⢷⡝⢜⣬⠟\n⠠⢞⣥⣴⠭⣆⢧\n⣸⡋⣳⣑⣯⠅⢙\n⠴⡏⣛⣯⡜⢪⣼\n⡴⡶⡾⢍⡂⡾⡴\n⢈⢿⠩⠰⠙⣁⡎\n⠥⠴⡗⢄⣋⡎⢌\n⡗⡙⠿⣆⣢⣢⡰\n⡨⡷⢽⠢⡏⢍⠁\n⢧⠈⠨⣰⠾⠘⡸\n⡙⠞⢝⣺⡚⢉⡆\n⡡⣞⢷⢝⢁⠩⢧\n⠱⠜⡂⣱⠤⢀⣑",
+    "result": {
+      "puzzleDate": "2026-12-23",
+      "edition": 42,
+      "letters": "EGINRST",
+      "center": "E",
+      "score": 80,
+      "wordCount": 80,
+      "isogramCount": 0,
+      "warnings": []
+    }
+  },
+  "mismatch": {
+    "share": "Astrein · 21.12.2026\n85 Punkte · 10 Wörter · 1 Isogramm\n\n⠁⠫⠁⠁⠎⠑⠉\n⣣⡒⡍⢻⡲⡌⣚\n⠛⢹⣨⠳⠤⣮⠢",
+    "result": {
+      "puzzleDate": "2026-12-21",
+      "edition": 42,
+      "letters": "AEINRST",
+      "center": "E",
+      "score": 83,
+      "wordCount": 11,
+      "isogramCount": 2,
+      "answers": [
+        {
+          "word": "ASTREIN",
+          "points": 10,
+          "isogram": true
+        },
+        {
+          "word": "REITER",
+          "points": 6,
+          "isogram": false
+        },
+        {
+          "word": "STRASSE",
+          "points": 7,
+          "isogram": false
+        },
+        {
+          "word": "STERNE",
+          "points": 6,
+          "isogram": false
+        },
+        {
+          "word": "INSERAT",
+          "points": 10,
+          "isogram": true
+        },
+        {
+          "word": "STARTEN",
+          "points": 7,
+          "isogram": false
+        },
+        {
+          "word": "RENNEN",
+          "points": 6,
+          "isogram": false
+        },
+        {
+          "word": "TRENNEN",
+          "points": 7,
+          "isogram": false
+        },
+        {
+          "word": "TASTEN",
+          "points": 6,
+          "isogram": false
+        },
+        {
+          "word": "EINREISEN",
+          "points": 9,
+          "isogram": false
+        },
+        {
+          "word": "INTERESSE",
+          "points": 9,
+          "isogram": false
+        }
+      ],
+      "warnings": [
+        {
+          "field": "score",
+          "displayed": 85,
+          "calculated": 83
+        },
+        {
+          "field": "wordCount",
+          "displayed": 10,
+          "calculated": 11
+        },
+        {
+          "field": "isogramCount",
+          "displayed": 1,
+          "calculated": 2
+        }
+      ]
+    }
+  }
+}
