@@ -205,6 +205,26 @@ button:focus-visible {
   outline: 3px solid var(--night);
 }
 
+#entry .feedback {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.1em 0.45em;
+  /* Keep MINDESTENS VIER together even at enlarged text sizes. */
+  font-size: min(var(--notice-size), 9cqw);
+}
+
+.feedback svg {
+  flex: none;
+  width: auto;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: square;
+  stroke-linejoin: round;
+}
+
 #actions {
   grid-area: actions;
   width: var(--board);
@@ -290,12 +310,6 @@ button:focus-visible {
   position: relative;
 }
 
-[role="status"] {
-  font-size: min(var(--notice-size), 8cqw);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
 .spoken {
   position: absolute;
   height: 1px;
@@ -303,10 +317,6 @@ button:focus-visible {
   overflow: hidden;
   white-space: nowrap;
   clip-path: inset(50%);
-}
-
-.correction {
-  text-wrap: balance;
 }
 
 main h2,
