@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { dailyExamples } from "../daily-examples.ts";
-import { button, enter, submit, tile } from "./play-round.ts";
+import { button, enter, submit, switchApp, tile } from "./play-round.ts";
 
 test.use({ timezoneId: "America/Los_Angeles", reducedMotion: "reduce" });
 
@@ -90,17 +90,6 @@ for (const [start, hours, center] of [
     await expect(button(page, "Wort prüfen")).toBeDisabled();
     await expect(today).toBeHidden();
   });
-}
-
-// Headless tabs stay visible. Supply the browser's app-switch events explicitly.
-async function switchApp(page: Page, state: "hidden" | "visible") {
-  await page.evaluate((value) => {
-    Object.defineProperty(document, "visibilityState", {
-      value,
-      configurable: true,
-    });
-    document.dispatchEvent(new Event("visibilitychange"));
-  }, state);
 }
 
 test("returning from another app after Berlin midnight starts today's puzzle", async ({

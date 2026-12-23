@@ -20,6 +20,23 @@ export async function submit(page: Page, word: string, center = "S") {
   await button(page, "Wort prüfen").tap();
 }
 
+export async function openHistory(page: Page) {
+  await button(page, "Spielhilfe").tap();
+  await button(page, "Deine Ergebnisse").tap();
+  return page.getByRole("dialog", { name: "Deine Ergebnisse" });
+}
+
+// Headless tabs stay visible. Supply the browser's app-switch events explicitly.
+export async function switchApp(page: Page, state: "hidden" | "visible") {
+  await page.evaluate((value) => {
+    Object.defineProperty(document, "visibilityState", {
+      value,
+      configurable: true,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, state);
+}
+
 export const firstTwelve = [
   "WASSER",
   "STERNWARTE",

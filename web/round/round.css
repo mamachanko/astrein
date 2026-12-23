@@ -310,7 +310,7 @@ button:focus-visible {
   clip-path: inset(50%);
 }
 
-main h2,
+#finish,
 #finds,
 .back,
 .answers:not(.paged) :is(.previous, .next, output),
@@ -335,9 +335,13 @@ main h2,
 .finished:not(.finishing) #entry {
   position: absolute;
 }
-.finished h2 {
+.finished #finish {
   display: block;
   grid-area: entry;
+  text-align: center;
+}
+
+.finished h2 {
   font-size: min(2.5rem, 10vw);
   margin: 0;
   letter-spacing: 0.06em;
@@ -448,7 +452,7 @@ li span {
     padding-top: 1rem;
   }
 
-  .finished h2 {
+  .finished #finish {
     grid-area: board;
   }
 }
@@ -474,8 +478,10 @@ li span {
   .finishing #board {
     clip-path: inset(-100dvh -100vw -100dvh calc(50% - 25vw));
   }
-  .finished h2 {
+  .finished #finish {
     grid-area: entry;
+  }
+  .finished h2 {
     font-size: min(2rem, 7vw);
   }
   .finished #finds,
