@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-136 -39 272 78" stroke="#193898" fill="#fffef9">
+  <title>Astrein</title>
   <defs>
     <path id="hex" d="M32-44Q44-26 54-6Q57 0 54 6Q44 26 32 44Q28 49 22 49Q0 51-22 49Q-28 49-32 44Q-44 26-54 6Q-57 0-54-6Q-44-26-32-44Q-28-49-22-49Q0-51 22-49Q28-49 32-44Z"/>
     <g id="tile" stroke-width="2.6" transform="scale(.38)">
