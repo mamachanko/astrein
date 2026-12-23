@@ -34,8 +34,10 @@ test("the browser received the expected commit", async ({ page }) => {
 });
 
 test("HTTP visitors are redirected to HTTPS", async ({ request, baseURL }) => {
-  test.skip(process.env.ASTREIN_LIVE !== "1", "Pages enforces HTTPS");
-  const response = await request.get("http://astrein.maxbrauer.com/", {
+  const url = new URL("/", baseURL);
+  test.skip(url.protocol !== "https:", "Pages enforces HTTPS");
+  url.protocol = "http:";
+  const response = await request.get(url.href, {
     maxRedirects: 0,
   });
   expect([301, 308]).toContain(response.status());

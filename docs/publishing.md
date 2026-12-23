@@ -17,7 +17,7 @@ site in place.
 After publication, **Verify public site** opens the HTTPS link in a new
 Chromium context, checks the revision and the HTTP redirect, and fetches
 `/` and every built HTML path directly. The robots meta tag must be in the
-HTML head before JavaScript runs. Leave `robots.txt` absent so crawlers
+HTML head before JavaScript runs. If you add `robots.txt`, ensure crawlers
 can fetch the pages and see `noindex`. Anyone with the URL can visit.
 
 ## Maintainer setup
