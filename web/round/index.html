@@ -30,6 +30,7 @@
       </div>
       <header>
         <span id="score">0 / 80</span>
+        <button id="today" type="button" aria-label="Heutiges Rätsel öffnen" hidden>Heute →</button>
         <button type="button" id="count" aria-controls="finds" disabled>0 Wörter</button>
         <progress value="0" max="80" aria-label="Punkte"></progress>
       </header>
@@ -86,7 +87,7 @@
       <p>Tippe links auf Löschen für einen Buchstaben. Halte die Taste eine halbe Sekunde gedrückt, um alles zu löschen. Die Pfeile mischen die äußeren Buchstaben. Der Haken prüft dein Wort.</p>
       <p>Siehst du deine gefundenen Wörter nicht? Tippe auf die Wortanzahl. Mit dem gebogenen Pfeil oder der Wortanzahl kommst du zurück zum Spiel.</p>
       <p>Vier Buchstaben bringen einen Punkt. Sonst zählt jeder Buchstabe einen Punkt. Verwendest du alle sieben genau einmal, ist das ein Isogramm und bringt insgesamt zehn Punkte.</p>
-      <p>Diese Proberunde hat eine kleine Wortliste. Beim Neuladen beginnt sie von vorn.</p>
+      <p>Diese Proberunde hat eine kleine Wortliste. <span id="resume">Beim Neuladen beginnt sie von vorn.</span></p>
     </dialog>
     <template id="tile">
       <button type="button">

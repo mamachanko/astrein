@@ -17,8 +17,10 @@ function position(slot: number, lane = 0) {
 export function setupShuffle(
   button: HTMLButtonElement,
   outer: HTMLButtonElement[],
+  order = [0, 2, 4, 5, 3, 1],
+  onChange?: (order: number[]) => void,
 ) {
-  const ring = [0, 2, 4, 5, 3, 1].map((i) => outer[i]);
+  const ring = order.map((i) => outer[i]);
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let frame: number | undefined;
   let queued = false;
@@ -80,6 +82,7 @@ export function setupShuffle(
       };
     });
     for (const { tile, to } of moves) ring[to] = tile;
+    onChange?.(ring.map((tile) => outer.indexOf(tile)));
     if (reducedMotion.matches) return settle();
 
     const start = performance.now();
