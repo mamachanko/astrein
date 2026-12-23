@@ -44,6 +44,11 @@ Berlin date to resume or see the result. If you play past midnight,
 finish the old puzzle or tap **Heute** to move on. Reloading or returning
 from another app after midnight opens today's puzzle.
 
+After your first daily finish, tap the title and **Deine Ergebnisse**.
+Choose a completed date to review the score, answers and fingerprint.
+The history stays in this browser and works offline. Close the result
+and help to continue your current draft.
+
 The [draw rule](docs/daily-draw.md) and [worked examples](tests/daily-examples.ts)
 also run in Node.js. Both previews use hand-written examples.
 

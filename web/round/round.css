@@ -66,6 +66,10 @@ header:has(#today:not([hidden])) {
 
 #today {
   font-size: 0.8em;
+}
+
+#today,
+#history {
   font-weight: 650;
   text-decoration: underline;
   text-underline-offset: 0.18em;
@@ -308,8 +312,8 @@ button:focus-visible {
 
 main h2,
 #finds,
-#back,
-#finds:not(.paged) :is(#previous, #next, output),
+.back,
+.answers:not(.paged) :is(.previous, .next, output),
 .reviewing #entry,
 .reviewing #board,
 .reviewing #actions,
@@ -339,7 +343,7 @@ main h2,
   letter-spacing: 0.06em;
 }
 
-#finds {
+.answers {
   box-sizing: border-box;
   width: var(--stats);
   height: 100%;
@@ -383,21 +387,21 @@ output {
   font-size: min(0.875rem, calc(var(--stats) * 0.072));
 }
 
-#previous,
-#next {
+.previous,
+.next {
   grid-row: 1;
 }
 
-.reviewing :is(#previous, #back, #next) {
+.reviewing :is(.previous, .back, .next) {
   grid-row: 2;
 }
 
-#next {
+.next {
   grid-column: 3;
   justify-self: end;
 }
 
-.reviewing #back {
+.reviewing .back {
   display: block;
   grid-column: 2;
   justify-self: center;
@@ -479,5 +483,81 @@ li span {
     display: grid;
     grid-area: board-start / board-start / actions-end / actions-end;
     padding-top: 0.5rem;
+  }
+}
+
+#help-dialog:has(+ #result[open]) {
+  opacity: 0;
+}
+
+#result[open] {
+  --stats: min(80vw, 26rem);
+  display: grid;
+  height: min(90dvh, 46rem);
+  max-height: 90dvh;
+  padding-inline: min(1rem, 4vw);
+  grid-template-rows: auto auto auto minmax(calc(44px + 3.3rem), 1fr) auto;
+  line-height: 1.2;
+}
+
+#result form h2 {
+  font-size: min(1.2rem, 7vw);
+}
+
+#result select {
+  color: inherit;
+  background: var(--paper);
+  font: inherit;
+  font-weight: 650;
+  min-height: 44px;
+  max-width: 100%;
+  border: 1px solid;
+  border-radius: 0.5rem;
+  padding-inline: 0.4em;
+}
+
+#edition {
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+#result .answers {
+  display: grid;
+  width: 100%;
+  padding-block: 0;
+}
+
+#totals {
+  margin: 0.4em 0;
+  text-wrap: balance;
+}
+
+#fingerprint {
+  white-space: pre;
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1.1;
+  height: 3lh;
+  overflow: auto;
+  margin: 0.35em 0;
+  text-align: center;
+}
+
+@media (orientation: landscape) {
+  #result[open] {
+    --stats: min(42vw, 22rem);
+    width: min(88vw, 46rem);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    column-gap: 3vw;
+    padding-bottom: 0.35rem;
+  }
+
+  #result form {
+    grid-column: 1 / -1;
+  }
+
+  #result .answers {
+    grid-area: 2 / 2 / -1 / 3;
   }
 }
