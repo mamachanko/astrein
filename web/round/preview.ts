@@ -1,6 +1,7 @@
 import { berlinDate, drawPuzzle } from "../../rules/daily.ts";
 import { isIsogram, Round } from "../../rules/round.ts";
 import { playFinish } from "./finish.ts";
+import { glyphs, showFeedback } from "./lettering.ts";
 import { enablePaging } from "./paging.ts";
 import { setupShuffle } from "./shuffle.ts";
 import { testEdition } from "./test-edition.ts";
@@ -36,18 +37,6 @@ const fixedPuzzle = {
   ]),
 };
 const round = new Round(daily ?? fixedPuzzle);
-
-const glyphs: Record<string, string> = {
-  H: "M7 8V31M24 8V31M7 19H24",
-  M: "M5 31V8H6L15.5 22L25 8H26V31",
-  W: "M2 8L9 31H10L15.5 13L21 31H22L29 8",
-  A: "M5 31L14 7H17L26 31M9 23H22",
-  E: "M24 8H7V31H25M8 19H20",
-  S: "M24 11C19 4 7 6 7 13C7 20 24 17 24 25C24 33 11 34 6 28",
-  N: "M7 31V8L24 31V8",
-  R: "M7 31V8H16C28 8 28 21 16 21H8M17 22.25L24.6 31",
-  T: "M5 8H26M15.5 9V31",
-};
 
 function element<T extends Element = HTMLElement>(
   selector: string,
@@ -185,18 +174,21 @@ check.onclick = () => {
     if (result === "finished") return;
     if (result === "duplicate" || result === "unknown") {
       edit("");
-      message.className = "notice";
-      message.textContent =
-        result === "duplicate" ? "Schon gefunden!" : "Nicht in der Wortliste";
+      showFeedback(
+        message,
+        result === "duplicate" ? "Schon gefunden!" : "Nicht in der Wortliste",
+      );
       dismissFeedbackSoon();
       return;
     }
-    message.className = "correction";
-    message.textContent = {
-      "too-short": "Mindestens vier Buchstaben",
-      "missing-center": `Das ${round.puzzle.center} fehlt`,
-      "unavailable-letter": "Buchstabe nicht verfügbar",
-    }[result];
+    showFeedback(
+      message,
+      {
+        "too-short": "Mindestens vier Buchstaben",
+        "missing-center": `Das ${round.puzzle.center} fehlt`,
+        "unavailable-letter": "Buchstabe nicht verfügbar",
+      }[result],
+    );
     return;
   }
   edit("");
