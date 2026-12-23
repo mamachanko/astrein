@@ -1,0 +1,202 @@
+import { isIsogram, Round } from "../../rules/round.ts";
+
+const round = new Round({
+  letters: "WAENRTS",
+  center: "S",
+  corpus: new Set([
+    "NEST",
+    "REST",
+    "WEST",
+    "STRESS",
+    "STERN",
+    "WARTENS",
+    "WASSER",
+    "STERNWARTE",
+    "STRASSEN",
+    "RASEN",
+    "TASSEN",
+    "WESEN",
+    "WESTEN",
+    "STERNE",
+    "TASTEN",
+    "NESTER",
+    "TESTEN",
+    "ERNST",
+    "TESTSTART",
+    "WASSERSTRASSE",
+    "WASSERSTRASSEN",
+  ]),
+});
+
+const glyphs: Record<string, string> = {
+  W: "M2 8L9 31H10L15.5 13L21 31H22L29 8",
+  A: "M5 31L14 7H17L26 31M9 23H22",
+  E: "M24 8H7V31H25M8 19H20",
+  S: "M24 11C19 4 7 6 7 13C7 20 24 17 24 25C24 33 11 34 6 28",
+  N: "M7 31V8L24 31V8",
+  R: "M7 31V8H16C28 8 28 21 16 21H8M17 22.25L24.6 31",
+  T: "M5 8H26M15.5 9V31",
+};
+
+function element<T extends Element = HTMLElement>(
+  selector: string,
+  root: ParentNode = document,
+) {
+  const match = root.querySelector<T>(selector);
+  if (!match) throw new Error(`Missing round element: ${selector}`);
+  return match;
+}
+
+const board = element("#board");
+const tile = element<HTMLTemplateElement>("#tile");
+const draft = element("#draft");
+const check = element<HTMLButtonElement>("#check");
+const remove = element<HTMLButtonElement>("#delete");
+const message = element('[role="status"]');
+const score = element("#score");
+const count = element("#count");
+const progress = element<HTMLProgressElement>("progress");
+
+let word = "";
+let dismissal: number | undefined;
+
+function showDraft(value: string, length = value.length) {
+  draft.textContent = value;
+  draft.style.setProperty("--length", String(Math.max(1, length)));
+}
+
+function edit(value: string) {
+  cancelDelete();
+  window.clearTimeout(dismissal);
+  message.className = "spoken";
+  word = value;
+  message.textContent = word ? `Dein Wort, ${word.split("").join(" ")}` : "";
+  showDraft(word);
+  check.disabled = remove.disabled = !word;
+}
+
+function dismissFeedbackSoon() {
+  dismissal = window.setTimeout(() => edit(""), 1200);
+}
+
+function makeTile(letter: string) {
+  const button = element<HTMLButtonElement>(
+    "button",
+    tile.content.cloneNode(true) as DocumentFragment,
+  );
+  const center = letter === round.puzzle.center;
+  button.className = center ? "center" : "outer";
+  button.setAttribute(
+    "aria-label",
+    center ? `${letter}, Pflichtbuchstabe` : letter,
+  );
+  element<SVGPathElement>(".letter", button).setAttribute("d", glyphs[letter]);
+  button.onclick = () => edit(word + letter);
+  return button;
+}
+
+const centerTile = makeTile(round.puzzle.center);
+const outerTiles = [...round.puzzle.letters]
+  .filter((letter) => letter !== round.puzzle.center)
+  .map(makeTile);
+
+function arrangeTiles() {
+  board.replaceChildren(
+    ...outerTiles.toSpliced(outerTiles.length / 2, 0, centerTile),
+  );
+}
+arrangeTiles();
+
+let holding: number | undefined;
+function cancelDelete() {
+  window.clearTimeout(holding);
+  holding = undefined;
+}
+
+remove.onpointerdown = (event) => {
+  if (!event.isPrimary || event.button !== 0 || !word) return;
+  remove.setPointerCapture(event.pointerId);
+  holding = window.setTimeout(() => edit(""), 500);
+};
+remove.onpointermove = (event) => {
+  if (!remove.hasPointerCapture(event.pointerId)) return;
+  const { left, right, top, bottom } = remove.getBoundingClientRect();
+  if (
+    event.clientX < left ||
+    event.clientX > right ||
+    event.clientY < top ||
+    event.clientY > bottom
+  )
+    cancelDelete();
+};
+remove.onpointerup = (event) => {
+  if (holding !== undefined && remove.hasPointerCapture(event.pointerId))
+    edit(word.slice(0, -1));
+};
+remove.onlostpointercapture = cancelDelete;
+remove.onpointercancel = cancelDelete;
+window.addEventListener("blur", cancelDelete);
+document.addEventListener("visibilitychange", cancelDelete);
+remove.onclick = (event) => {
+  if (event.detail === 0) edit(word.slice(0, -1));
+};
+
+const shuffle = element<HTMLButtonElement>("#shuffle");
+shuffle.onclick = () => {
+  // Sattolo's algorithm moves every outer letter, even on repeated taps.
+  for (let i = outerTiles.length - 1; i > 0; --i) {
+    const j = Math.floor(Math.random() * i);
+    [outerTiles[i], outerTiles[j]] = [outerTiles[j], outerTiles[i]];
+  }
+  arrangeTiles();
+};
+
+const finds = element("ol");
+const finish = element("main h2");
+check.onclick = () => {
+  const result = round.submit(word);
+  if (typeof result === "string") {
+    if (result === "finished") return;
+    if (result === "duplicate" || result === "unknown") {
+      edit("");
+      message.className = "notice";
+      message.textContent =
+        result === "duplicate" ? "Schon gefunden!" : "Nicht in der Wortliste";
+      dismissFeedbackSoon();
+      return;
+    }
+    message.className = "correction";
+    message.textContent = {
+      "too-short": "Mindestens vier Buchstaben",
+      "missing-center": `Das ${round.puzzle.center} fehlt`,
+      "unavailable-letter": "Buchstabe nicht verfügbar",
+    }[result];
+    return;
+  }
+  edit("");
+  const words = round.answers.length;
+  count.textContent = `${words} ${words === 1 ? "Wort" : "Wörter"}`;
+  score.textContent = `${round.score} / 80`;
+  progress.value = round.score;
+  showDraft(`+${result.points}`, result.word.length);
+  const bonus = isIsogram(result.word) ? "Isogramm. " : "";
+  const total = `${round.score} ${round.score === 1 ? "Punkt" : "Punkte"}`;
+  message.textContent = `${result.word}. ${bonus}Plus ${result.points}. ${total}. ${count.textContent}.`;
+  const row = document.createElement("li");
+  const points = document.createElement("span");
+  points.textContent = `+${result.points}`;
+  row.append(result.word, points);
+  finds.append(row);
+
+  if (round.finished) {
+    element("main").classList.add("finished");
+    finish.focus();
+  } else {
+    dismissFeedbackSoon();
+  }
+  finds.scrollTop = finds.scrollHeight;
+};
+
+const help = element("h1 button");
+const dialog = element<HTMLDialogElement>("dialog");
+help.onclick = () => dialog.showModal();
