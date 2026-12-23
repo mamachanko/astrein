@@ -39,8 +39,22 @@ For today's puzzle from the [test edition](web/round/test-edition.ts),
 append `/?daily` to the same server address. The title opens help with
 the Berlin puzzle date and required letter. After finishing, open help
 again to check the available points and every solution in A–Z order.
+The daily preview saves progress in this browser. Reload on the same
+Berlin date to resume or see the result. If you play past midnight,
+finish the old puzzle or tap **Heute** to move on. Reloading or returning
+from another app after midnight opens today's puzzle.
+
 The [draw rule](docs/daily-draw.md) and [worked examples](tests/daily-examples.ts)
 also run in Node.js. Both previews use hand-written examples.
+
+To try offline play, open `/?daily` on the printed **localhost** URL.
+Service workers need a secure context, so a phone using the plain HTTP
+Network URL can play online only. Tap the title and wait for **Offline
+spielbar**. The browser has then verified and stored the game and complete
+test edition. If the download fails, reload while connected to retry.
+Close the browser, stop the server and reopen the same URL in the same
+browser profile. New puzzles follow Berlin time for as long as the device
+keeps the files. If the browser clears them, open the link online again.
 
 The round builds into `dist-round/`. The public build still starts at
 `web/index.html` and uploads only `dist/`. The title, control icons and
