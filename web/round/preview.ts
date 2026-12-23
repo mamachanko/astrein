@@ -1,8 +1,13 @@
+import { berlinDate, drawPuzzle } from "../../rules/daily.ts";
 import { isIsogram, Round } from "../../rules/round.ts";
 import { enablePaging } from "./paging.ts";
 import { setupShuffle } from "./shuffle.ts";
+import { testEdition } from "./test-edition.ts";
 
-const round = new Round({
+const daily = new URLSearchParams(location.search).has("daily")
+  ? drawPuzzle(testEdition, berlinDate(new Date()))
+  : undefined;
+const fixedPuzzle = {
   letters: "WAENRTS",
   center: "S",
   corpus: new Set([
@@ -28,9 +33,12 @@ const round = new Round({
     "WASSERSTRASSE",
     "WASSERSTRASSEN",
   ]),
-});
+};
+const round = new Round(daily ?? fixedPuzzle);
 
 const glyphs: Record<string, string> = {
+  H: "M7 8V31M24 8V31M7 19H24",
+  M: "M5 31V8H6L15.5 22L25 8H26V31",
   W: "M2 8L9 31H10L15.5 13L21 31H22L29 8",
   A: "M5 31L14 7H17L26 31M9 23H22",
   E: "M24 8H7V31H25M8 19H20",
@@ -216,4 +224,16 @@ check.onclick = () => {
 
 const help = element("h1 button");
 const dialog = element<HTMLDialogElement>("dialog");
-help.onclick = () => dialog.showModal();
+element("#required-letter").textContent =
+  `Das rote ${round.puzzle.center} muss dabei sein.`;
+help.onclick = () => {
+  if (daily) {
+    const summary = element("#daily");
+    const date = daily.date.split("-").reverse().join(".");
+    summary.hidden = false;
+    summary.textContent = `Tagesrätsel vom ${date} (Berliner Zeit).`;
+    if (round.finished)
+      summary.textContent += ` Insgesamt waren ${daily.points} Punkte möglich. Die Lösungen sind ${daily.solutions.join(", ")}.`;
+  }
+  dialog.showModal();
+};
