@@ -15,6 +15,8 @@
     "test:integration": "node --test 'tests/integration/*.test.ts'",
     "test:e2e": "playwright test",
     "build": "vite build",
+    "build:round": "vite build --mode round",
+    "preview:round": "npm run build:round && vite preview --mode round --host 0.0.0.0",
     "preview": "npm run build && vite preview --host 0.0.0.0"
   },
   "devDependencies": {
