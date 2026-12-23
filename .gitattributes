@@ -1,0 +1,2 @@
+corpus/*.txt text eol=lf
+corpus/generated.json text eol=lf

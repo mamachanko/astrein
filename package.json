@@ -8,6 +8,7 @@
   },
   "packageManager": "npm@11.21.3",
   "scripts": {
+    "corpus:refresh": "node tools/corpus/refresh.ts",
     "dev": "vite",
     "lint": "biome lint .",
     "typecheck": "tsc --noEmit",
