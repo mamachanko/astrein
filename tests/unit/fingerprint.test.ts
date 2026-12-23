@@ -4,6 +4,7 @@ import {
   decodeFingerprint,
   encodeFingerprint,
   fingerprintEdition,
+  formatFingerprint,
 } from "../../rules/fingerprint.ts";
 import { fingerprintExample } from "../fingerprint-example.ts";
 
@@ -30,6 +31,13 @@ test("19 answers need four rows even when this particular rank fits in three", (
   assert.equal(
     encodeFingerprint({ ...puzzle, edition: 42 }, nineteen),
     fourRows,
+  );
+});
+
+test("format the full fingerprint in rows of seven cells", () => {
+  assert.equal(
+    formatFingerprint(fourRows),
+    "⠁⠫⠁⠁⠁⠁⠁\n⠁⠁⢔⡞⣹⡆⢹\n⣞⡲⢫⢍⡼⠁⣜\n⡲⣠⠜⠎⢋⢤⠛",
   );
 });
 

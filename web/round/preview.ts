@@ -1,9 +1,16 @@
-import { type Answer, isIsogram, Round } from "../../rules/round.ts";
+import { formatFingerprint } from "../../rules/fingerprint.ts";
+import {
+  type Answer,
+  countIsograms,
+  isIsogram,
+  Round,
+} from "../../rules/round.ts";
 import { offerToday, openDaily } from "./daily-game.ts";
 import { playFinish } from "./finish.ts";
 import { glyphs, showFeedback } from "./lettering.ts";
 import { prepareOffline } from "./offline.ts";
 import { enablePaging } from "./paging.ts";
+import { savedResults } from "./results.ts";
 import { setupRoswitha } from "./roswitha.ts";
 import { setupShuffle } from "./shuffle.ts";
 import { testEdition } from "./test-edition.ts";
@@ -11,7 +18,7 @@ import { testEdition } from "./test-edition.ts";
 const game = new URLSearchParams(location.search).has("daily")
   ? openDaily(testEdition)
   : undefined;
-const daily = game?.puzzle;
+const daily = game?.result ?? game?.puzzle;
 const fixedPuzzle = {
   letters: "WAENRTS",
   center: "S",
@@ -149,15 +156,22 @@ const stopShuffling = setupShuffle(shuffle, outerTiles, game?.order, (order) =>
 );
 window.addEventListener("pagehide", stopShuffling);
 
-const finds = element("ol");
+function setupFinds(container: HTMLElement) {
+  const template = element<HTMLTemplateElement>("#found-words");
+  container.append(template.content.cloneNode(true));
+  const list = element("ol", container);
+  const paginate = enablePaging(
+    container,
+    list,
+    element(".previous", container),
+    element(".next", container),
+    element("output", container),
+  );
+  return { list, paginate };
+}
+
 const results = element("#finds");
-const paginate = enablePaging(
-  results,
-  finds,
-  element("#previous"),
-  element("#next"),
-  element("output"),
-);
+const { list: finds, paginate } = setupFinds(results);
 const finish = element("main h2");
 const main = element("main");
 const alongside = matchMedia("(orientation: landscape) and (height >= 510px)");
@@ -171,23 +185,27 @@ function review(open: boolean) {
 }
 
 count.onclick = () => review(!main.classList.contains("reviewing"));
-element("#back").onclick = () => {
+element(".back", results).onclick = () => {
   review(false);
   count.focus();
 };
 alongside.onchange = () => review(false);
 
-function addFind(answer: Answer) {
+function findRow(answer: Answer) {
   const row = document.createElement("li");
   const points = document.createElement("span");
   points.textContent = `+${answer.points}`;
   row.append(answer.word, points);
-  finds.append(row);
+  return row;
+}
+
+function wordCount(words: number) {
+  return `${words} ${words === 1 ? "Wort" : "Wörter"}`;
 }
 
 function showScore() {
   const words = round.answers.length;
-  count.textContent = `${words} ${words === 1 ? "Wort" : "Wörter"}`;
+  count.textContent = wordCount(words);
   score.textContent = `${round.score} / 80`;
   progress.value = round.score;
   review(false);
@@ -201,12 +219,13 @@ function showScore() {
 
 if (game) {
   offerToday(game.puzzle.date, element("#today"));
-  edit(game.draft);
-  for (const answer of round.answers) addFind(answer);
+  if (!game.result) edit(game.draft);
+  finds.append(...round.answers.map(findRow));
   showScore();
 }
 
 check.onclick = () => {
+  if (round.finished) return;
   const result = round.submit(word);
   roswitha.react(result, round.puzzle.center);
   if (typeof result === "string") {
@@ -231,7 +250,7 @@ check.onclick = () => {
     return;
   }
   edit("");
-  addFind(result);
+  finds.append(findRow(result));
   showScore();
   showDraft(`+${result.points}`, result.word.length);
   const bonus = isIsogram(result.word) ? "Isogramm. " : "";
@@ -262,20 +281,57 @@ const roswitha = setupRoswitha(
   element("#reply"),
   element("#reply span"),
 );
-const dialog = element<HTMLDialogElement>("dialog");
+const dialog = element<HTMLDialogElement>("#help-dialog");
+const historyButton = element<HTMLButtonElement>("#history");
+const resultDialog = element<HTMLDialogElement>("#result");
+const dates = element<HTMLSelectElement>("select", resultDialog);
+const history = setupFinds(element(".answers", resultDialog));
+
+function germanDate(date: string) {
+  return date.split("-").reverse().join(".");
+}
+
+function offerHistory() {
+  const results = savedResults();
+  historyButton.hidden = !results.length;
+  function showDay() {
+    const { answers, score, edition, fingerprint } =
+      results[dates.selectedIndex];
+    const isograms = countIsograms(answers);
+    element("#edition").textContent = `Ausgabe ${edition}`;
+    element("#totals").textContent =
+      `${score} Punkte · ${wordCount(answers.length)} · ${isograms} ${isograms === 1 ? "Isogramm" : "Isogramme"}`;
+    element("#fingerprint").textContent = formatFingerprint(fingerprint);
+    history.list.replaceChildren(...answers.map(findRow));
+    history.paginate(0);
+  }
+  historyButton.onclick = () => {
+    dates.replaceChildren(
+      ...results.map(({ date }) => new Option(germanDate(date))),
+    );
+    dates.onchange = showDay;
+    resultDialog.showModal();
+    showDay();
+  };
+}
 if (daily) void prepareOffline(element("#offline"));
+const playedPuzzle =
+  game?.puzzle.edition === daily?.edition ? game?.puzzle : undefined;
 element("#required-letter").textContent =
-  `Das rote ${round.puzzle.center} muss dabei sein.`;
+  daily && !playedPuzzle
+    ? "Der rote Buchstabe muss dabei sein."
+    : `Das rote ${round.puzzle.center} muss dabei sein.`;
 help.onclick = () => {
   if (daily) {
     const summary = element("#daily");
-    const date = daily.date.split("-").reverse().join(".");
+    offerHistory();
+    const date = germanDate(daily.date);
     summary.hidden = false;
     summary.textContent = `Tagesrätsel vom ${date} (Berliner Zeit), Ausgabe ${daily.edition}.`;
     element("#resume").textContent =
       "Dein Spielstand bleibt in diesem Browser. Ab Mitternacht kannst du weiterspielen oder mit „Heute“ zum neuen Rätsel wechseln. Wenn du zurückkommst oder neu lädst, öffnet sich das aktuelle Rätsel.";
-    if (round.finished)
-      summary.textContent += ` Insgesamt waren ${daily.points} Punkte möglich. Die Lösungen sind ${daily.solutions.join(", ")}.`;
+    if (round.finished && playedPuzzle)
+      summary.textContent += ` Insgesamt waren ${playedPuzzle.points} Punkte möglich. Die Lösungen sind ${playedPuzzle.solutions.join(", ")}.`;
   }
   dialog.showModal();
 };

@@ -1,0 +1,245 @@
+import { expect, type Page, test } from "@playwright/test";
+import { dailyExamples } from "../daily-examples.ts";
+import { button, enter, pager, submit } from "./play-round.ts";
+
+test.use({ reducedMotion: "reduce", timezoneId: "America/Los_Angeles" });
+
+async function openHistory(page: Page) {
+  await button(page, "Spielhilfe").tap();
+  await button(page, "Deine Ergebnisse").tap();
+  return page.getByRole("dialog", { name: "Deine Ergebnisse" });
+}
+
+test("review the complete result offline without disturbing today's draft", async ({
+  page,
+  context,
+}) => {
+  // The decoder's independently encoded example for 30 March.
+  const answers = [
+    "WASSER+6",
+    "STERNWARTE+10",
+    "STRASSEN+8",
+    "TASSEN+6",
+    "WESEN+5",
+    "WESTEN+6",
+    "STERNE+6",
+    "TASTEN+6",
+    "NESTER+6",
+    "TESTEN+6",
+    "ERNST+5",
+    "WARTENS+10",
+  ];
+  await page.clock.setFixedTime(new Date("2026-03-30T21:59:59Z"));
+  await page.goto("/?daily");
+  await button(page, "Spielhilfe").tap();
+  await expect(page.getByRole("dialog")).toContainText("Offline spielbar");
+  await expect(button(page, "Deine Ergebnisse")).toBeHidden();
+  await button(page, "Schließen").tap();
+  await context.setOffline(true);
+
+  for (const answer of answers.slice(0, -1))
+    await submit(page, answer.split("+")[0]);
+  await page.clock.setFixedTime(new Date("2026-03-30T22:00:00Z"));
+  await submit(page, "WARTENS");
+  await expect(page.getByText("80 / 80")).toBeVisible();
+
+  await page.reload();
+  await enter(page, "HAM", "H");
+  const requests: string[] = [];
+  context.on("request", (request) => requests.push(request.url()));
+  const result = await openHistory(page);
+  await expect(result.getByRole("option")).toHaveText(["30.03.2026"]);
+  await expect(result).toContainText("Ausgabe 1");
+  await expect(result).toContainText("80 Punkte · 12 Wörter · 1 Isogramm");
+  await expect(result).toContainText("⠁⠂⠁⠁⠁⠁⠁ ⠁⠁⠁⠁⠁⠁⠁ ⠁⠁⠁⡉⠉⣶⡿");
+
+  const { previous, next, announcement } = pager(page);
+  await expect(announcement).toHaveText("Seite 1 von 2");
+  const rows = result.getByRole("listitem");
+  const first = await rows.allTextContents();
+  await next.press("Enter");
+  await expect(announcement).toHaveText("Seite 2 von 2");
+  await expect(previous).toBeFocused();
+  expect([...first, ...(await rows.allTextContents())]).toEqual(answers);
+  expect(requests).toEqual([]);
+
+  await page.keyboard.press("Escape");
+  await expect(button(page, "Deine Ergebnisse")).toBeFocused();
+  await button(page, "Schließen").tap();
+  await expect(page.getByText("HAM", { exact: true })).toBeVisible();
+  await submit(page, "STER", "H");
+  await expect(page.getByText("10 / 80")).toBeVisible();
+});
+
+test("a saved finish takes precedence over a stale draft when storage fills up", async ({
+  page,
+}) => {
+  const { instant, solutions } = dailyExamples[1];
+  await page.clock.setFixedTime(new Date(instant));
+  await page.goto("/?daily");
+  for (const word of solutions.slice(0, -1)) await submit(page, word);
+  await enter(page, "WESTEN");
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "astrein.daily")
+        throw new DOMException("Storage full", "QuotaExceededError");
+      write.call(this, key, value);
+    };
+  });
+  await button(page, "Wort prüfen").tap();
+  await expect(page.getByText("80 / 80")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("80 / 80")).toBeVisible();
+  await expect(page.getByRole("listitem").last()).toHaveText("WESTEN+6");
+  await expect(button(page, "Wort prüfen")).toBeHidden();
+});
+
+async function openAfterUpdate(page: Page, date = dailyExamples[0].date) {
+  // The previous preview kept one round. This edition also accepted WAREN.
+  const { instant, ...puzzle } = dailyExamples[0];
+  await page.clock.setFixedTime(new Date(dailyExamples[1].instant));
+  await page.goto("/");
+  await page.evaluate(
+    (puzzle) => {
+      localStorage.setItem(
+        "astrein.daily",
+        JSON.stringify({
+          puzzle: {
+            ...puzzle,
+            edition: 0,
+            solutions: [...puzzle.solutions, "WAREN"].sort(),
+            points: 86,
+          },
+          answers: puzzle.solutions,
+          draft: "",
+        }),
+      );
+    },
+    { ...puzzle, date },
+  );
+
+  await page.goto("/?daily");
+}
+
+test("ignore a completion with an expanded year instead of a puzzle date", async ({
+  page,
+}) => {
+  await openAfterUpdate(page, "+012345-05");
+  await button(page, "Spielhilfe").tap();
+  await expect(button(page, "Deine Ergebnisse")).toBeHidden();
+});
+
+test("returning to a finished date keeps the original edition and the newer draft", async ({
+  page,
+}) => {
+  await openAfterUpdate(page);
+  await enter(page, "STER");
+  await page.clock.setFixedTime(new Date(dailyExamples[0].instant));
+  await page.reload();
+  await expect(page.getByText("81 / 80")).toBeVisible();
+  await expect(button(page, "Wort prüfen")).toBeHidden();
+  await button(page, "Spielhilfe").tap();
+  await expect(page.getByRole("dialog")).toContainText("Ausgabe 0");
+  await expect(page.getByRole("dialog")).not.toContainText("Die Lösungen");
+  await expect(page.getByRole("dialog")).not.toContainText("Das rote E");
+  await page.clock.setFixedTime(new Date(dailyExamples[1].instant));
+  await page.reload();
+  await expect(page.getByText("STER", { exact: true })).toBeVisible();
+});
+
+test("keep a completed day from before the update when the corpus changes", async ({
+  page,
+}) => {
+  await openAfterUpdate(page);
+  for (const word of dailyExamples[1].solutions) await submit(page, word);
+  await page.reload();
+  const result = await openHistory(page);
+  await expect(result.getByRole("option")).toHaveText([
+    "30.03.2026",
+    "29.03.2026",
+  ]);
+  const date = result.getByRole("combobox", { name: "Rätseltag" });
+  await date.selectOption("29.03.2026");
+  await expect(result).toContainText("Ausgabe 0");
+  await expect(result).toContainText("81 Punkte · 13 Wörter · 1 Isogramm");
+  // Length 13 of 14, skipping the ninth solution, gives rank 62,618,582,558.
+  await expect(result).toContainText("⠁⠁⠁⠁⠁⠁⠁ ⠁⠁⠁⠁⠁⠁⠁ ⠁⠁⠏⣏⡱⡭⣛");
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.addStyleTag({ content: ":root {font-size: 200%}" });
+  const next = result.getByRole("button", { name: "Nächste Seite" });
+  await expect(next).toBeInViewport({ ratio: 1 });
+  await next.press("Enter");
+  await expect(result.getByRole("listitem").last()).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(date).toBeInViewport({ ratio: 1 });
+
+  await date.selectOption("30.03.2026");
+  await expect(result).toContainText("Ausgabe 1");
+  await expect(result).toContainText("80 Punkte · 12 Wörter · 1 Isogramm");
+
+  const fingerprint = result.getByRole("region", { name: "Fingerabdruck" });
+  for (const [width, height] of [
+    [568, 320],
+    [320, 568],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await fingerprint.scrollIntoViewIfNeeded();
+    await expect(fingerprint).toBeVisible();
+    await expect(fingerprint).toBeInViewport({ ratio: 0.99 });
+  }
+});
+
+test("ignore damaged and unfinished results without losing a new finish", async ({
+  page,
+}) => {
+  const { instant, ...puzzle } = dailyExamples[1];
+  await page.clock.setFixedTime(new Date(instant));
+  await page.goto("/");
+  await page.evaluate((puzzle) => {
+    const unfinished = {
+      score: 6,
+      edition: 1,
+      fingerprint: "⠁⠂⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⡉⠉⣶⡿",
+      answers: [{ word: "WASSER", points: 6, isogram: false }],
+    };
+    localStorage.setItem("astrein.result.2026-03-27", "broken");
+    for (const [date, changes] of [
+      [
+        "2026-03-26",
+        {
+          score: 80,
+          answers: [
+            { word: "ABCDEFGH".repeat(10), points: 80, isogram: false },
+          ],
+        },
+      ],
+      ["2026-03-28", {}],
+      ["2026-03-29", { score: 80 }],
+      [puzzle.date, { score: 80, fingerprint: "broken" }],
+    ] as const)
+      localStorage.setItem(
+        `astrein.result.${date}`,
+        JSON.stringify({ ...unfinished, date, ...changes }),
+      );
+    localStorage.setItem(
+      "astrein.daily",
+      JSON.stringify({
+        puzzle: { ...puzzle, edition: 1 },
+        answers: puzzle.solutions.slice(0, -1),
+        draft: "",
+      }),
+    );
+  }, puzzle);
+  await page.goto("/?daily");
+  await button(page, "Spielhilfe").tap();
+  await expect(button(page, "Deine Ergebnisse")).toBeHidden();
+  await button(page, "Schließen").tap();
+  await submit(page, "WESTEN");
+  await page.reload();
+  const result = await openHistory(page);
+  await expect(result.getByRole("option")).toHaveText(["30.03.2026"]);
+  await expect(result).toContainText("80 Punkte · 12 Wörter · 1 Isogramm");
+});

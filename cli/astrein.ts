@@ -3,7 +3,12 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { type DrawEdition, drawPuzzle } from "../rules/daily.ts";
 import { decodeFingerprint, fingerprintEdition } from "../rules/fingerprint.ts";
-import { isIsogram, targetScore } from "../rules/round.ts";
+import {
+  countIsograms,
+  isIsogram,
+  resultAnswers,
+  targetScore,
+} from "../rules/round.ts";
 import { corpusSpelling } from "../rules/spelling.ts";
 
 function validBoard(board: DrawEdition["pool"][number]) {
@@ -78,10 +83,7 @@ function decode(
   if (puzzle.points < targetScore || !puzzle.solutions.some(isIsogram))
     throw new Error("Invalid edition data");
   const round = decodeFingerprint({ ...puzzle, codec: data.codec }, block);
-  const answers = round.answers.map((answer) => ({
-    ...answer,
-    isogram: isIsogram(answer.word),
-  }));
+  const answers = resultAnswers(round);
   const result = {
     puzzleDate,
     edition,
@@ -89,7 +91,7 @@ function decode(
     center: puzzle.center,
     score: round.score,
     wordCount: answers.length,
-    isogramCount: answers.filter((a) => a.isogram).length,
+    isogramCount: countIsograms(answers),
     answers,
   };
   const warnings = [];
