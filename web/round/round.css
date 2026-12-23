@@ -217,8 +217,15 @@ button:focus-visible {
   border-radius: 50%;
 }
 
-button:enabled:active svg {
-  scale: 0.96;
+#shuffle:is(:active, .pressed) {
+  background: radial-gradient(circle closest-side, #c7cef5 80%, transparent 82%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button:enabled:active svg,
+  #shuffle.pressed svg {
+    scale: 0.96;
+  }
 }
 #delete {
   touch-action: none;
@@ -241,29 +248,6 @@ button:enabled:active svg {
   top: 50%;
   transform: translate(-50%, -50%);
   clip-path: polygon(24% 0, 76% 0, 100% 50%, 76% 100%, 24% 100%, 0 50%);
-}
-
-#board button:nth-child(1 of .outer) {
-  top: 16.3%;
-}
-#board button:nth-child(2 of .outer) {
-  left: 19%;
-  top: 33.15%;
-}
-#board button:nth-child(3 of .outer) {
-  left: 81%;
-  top: 33.15%;
-}
-#board button:nth-child(4 of .outer) {
-  left: 19%;
-  top: 66.85%;
-}
-#board button:nth-child(5 of .outer) {
-  left: 81%;
-  top: 66.85%;
-}
-#board button:nth-child(6 of .outer) {
-  top: 83.7%;
 }
 
 #board button:focus-visible {

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { button, enter, firstTwelve, submit, tile } from "./play-round.ts";
 
 test.beforeEach(async ({ page }) => {
@@ -43,15 +43,123 @@ test("correct a draft, cancel by sliding off and hold for half a second to clear
   await expect(button(page, "Wort prüfen")).toBeDisabled();
 });
 
-test("shuffle changes the outer letters, keeping the red center and draft", async ({
+const outerPositions = (page: Page) =>
+  Promise.all(
+    Array.from("WAENRT", (letter) => tile(page, letter).boundingBox()),
+  );
+
+async function pauseShuffleClock(page: Page) {
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1000);
+}
+
+async function touchMovingW(page: Page) {
+  await pauseShuffleClock(page);
+  await page.evaluate(() => {
+    Math.random = () => 0.1;
+  });
+  await button(page, "Buchstaben mischen").tap();
+  await page.clock.runFor(32);
+  const box = await tile(page, "W").boundingBox();
+  if (!box) throw new Error("Missing W");
+  const touch = await page.context().newCDPSession(page);
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+  });
+  return touch;
+}
+
+test("a touch enters the original tile once even as another moves underneath", async ({
   page,
 }) => {
+  const touch = await touchMovingW(page);
+  await page.clock.runFor(96);
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await expect(page.getByText("W", { exact: true })).toBeVisible();
+});
+
+test("cancelling a touch leaves the moving tile available by keyboard", async ({
+  page,
+}) => {
+  const touch = await touchMovingW(page);
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchCancel",
+    touchPoints: [],
+  });
+  await expect(button(page, "Wort prüfen")).toBeDisabled();
+  await tile(page, "W").press("Enter");
+  await expect(page.getByText("W", { exact: true })).toBeVisible();
+});
+
+test("repeated taps let the current shuffle finish and queue just one more", async ({
+  page,
+}) => {
+  await pauseShuffleClock(page);
   await enter(page, "ST");
-  const positions = () =>
-    Promise.all(
-      Array.from("WAENRT", (letter) => tile(page, letter).boundingBox()),
-    );
-  const before = await positions();
+  const shuffle = button(page, "Buchstaben mischen");
+  const center = await tile(page, "S").boundingBox();
+  const start = await outerPositions(page);
+  await shuffle.tap();
+  await page.clock.runFor(96);
+  const moving = await outerPositions(page);
+  for (const box of moving) expect(start).not.toContainEqual(box);
+  await shuffle.tap();
+  await shuffle.tap();
+  expect(await outerPositions(page)).toEqual(moving);
+  expect(await tile(page, "S").boundingBox()).toEqual(center);
+  await enter(page, "R");
+
+  // The first shuffle has landed on the first frame after 200 ms.
+  await page.clock.runFor(112);
+  const first = await outerPositions(page);
+  for (const box of first) expect(start).toContainEqual(box);
+
+  // Press E as the second shuffle starts and release after it moves away.
+  await tile(page, "E").hover();
+  await page.mouse.down();
+  await page.clock.runFor(80);
+  for (const box of await outerPositions(page))
+    expect(start).not.toContainEqual(box);
+  expect(await tile(page, "S").boundingBox()).toEqual(center);
+  await page.clock.runFor(80);
+  await page.mouse.up();
+  await expect(page.getByText("STRE", { exact: true })).toBeVisible();
+
+  // At 448 ms the two 200 ms shuffles should both be over.
+  await page.clock.runFor(80);
+  const settled = await outerPositions(page);
+  for (const [i, box] of settled.entries()) {
+    expect(start).toContainEqual(box);
+    expect(box).not.toEqual(first[i]);
+  }
+  await page.clock.runFor(200);
+  expect(await outerPositions(page)).toEqual(settled);
+});
+
+test("turning on reduced motion settles an in-progress shuffle", async ({
+  page,
+}) => {
+  await pauseShuffleClock(page);
+  const start = await outerPositions(page);
+  await button(page, "Buchstaben mischen").tap();
+  await page.clock.runFor(96);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.runFor(16);
+  for (const box of await outerPositions(page))
+    expect(start).toContainEqual(box);
+});
+
+test("reduced motion moves all six outer letters immediately on every tap", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await pauseShuffleClock(page);
+  await enter(page, "ST");
+  let before = await outerPositions(page);
   const center = await tile(page, "S").boundingBox();
   const board = await page
     .getByRole("group", { name: "Buchstaben" })
@@ -62,8 +170,15 @@ test("shuffle changes the outer letters, keeping the red center and draft", asyn
     board.y + board.height / 2,
     1,
   );
-  await button(page, "Buchstaben mischen").tap();
-  expect(await positions()).not.toEqual(before);
+  for (let tap = 0; tap < 2; tap++) {
+    await button(page, "Buchstaben mischen").tap();
+    const after = await outerPositions(page);
+    for (const [i, position] of after.entries()) {
+      expect(before).toContainEqual(position);
+      expect(position).not.toEqual(before[i]);
+    }
+    before = after;
+  }
   expect(await tile(page, "S").boundingBox()).toEqual(center);
   await enter(page, "RESS");
   await expect(page.getByText("STRESS", { exact: true })).toBeVisible();
