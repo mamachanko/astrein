@@ -35,6 +35,13 @@ For a reproducible finish, enter WASSER, STERNWARTE, STRASSEN, RASEN,
 TASSEN, WESEN, WESTEN, STERNE, TASTEN, NESTER, TESTEN and ERNST. From
 75 points, STERN finishes at 80 and WARTENS finishes at 85.
 
+For today's puzzle from the [test edition](web/round/test-edition.ts),
+append `/?daily` to the same server address. The title opens help with
+the Berlin puzzle date and required letter. After finishing, open help
+again to check the available points and every solution in A–Z order.
+The [draw rule](docs/daily-draw.md) and [worked examples](tests/daily-examples.ts)
+also run in Node.js. Both previews use hand-written examples.
+
 The round builds into `dist-round/`. The public build still starts at
 `web/index.html` and uploads only `dist/`. The title, tile lettering
 and control icons adapt the repository’s
