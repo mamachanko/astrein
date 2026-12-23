@@ -1,0 +1,120 @@
+name: Astrein
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Keep publication and its live check together. PRs run independently.
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && 'pages' || github.run_id }}
+  queue: max
+
+jobs:
+  checks:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Lint, command: lint }
+          - { name: Type check, command: typecheck }
+          - { name: Unit tests, command: 'test:unit' }
+    steps:
+      - &checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run ${{ matrix.command }}
+
+  build:
+    name: Production build
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *node
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  test:
+    name: ${{ matrix.name }}
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Integration tests, command: 'test:integration' }
+          - { name: Playwright, command: 'test:e2e' }
+    steps:
+      - *checkout
+      - *node
+      - run: npm ci
+      - &download
+        uses: actions/download-artifact@v8
+        with:
+          name: github-pages
+      - &unpack
+        run: mkdir dist && tar -xf artifact.tar -C dist
+      - if: matrix.name == 'Playwright'
+        run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run ${{ matrix.command }}
+
+  deploy:
+    name: Deploy to Pages
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [checks, build, test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    outputs:
+      published: ${{ steps.publish.outcome }}
+    steps:
+      - name: Check for a newer merge before publishing
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          echo "sha=$head" >> "$GITHUB_OUTPUT"
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "::notice::Skipping superseded build $GITHUB_SHA. main is now $head."
+          fi
+      - uses: actions/deploy-pages@v5
+        id: publish
+        if: steps.latest.outputs.sha == github.sha
+
+  live:
+    name: Verify public site
+    needs: deploy
+    if: needs.deploy.outputs.published == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *node
+      - run: npm ci
+      - *download
+      - *unpack
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run test:e2e
+        env:
+          ASTREIN_LIVE: "1"
