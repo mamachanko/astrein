@@ -3,6 +3,7 @@ import { isIsogram, Round } from "../../rules/round.ts";
 import { playFinish } from "./finish.ts";
 import { glyphs, showFeedback } from "./lettering.ts";
 import { enablePaging } from "./paging.ts";
+import { setupRoswitha } from "./roswitha.ts";
 import { setupShuffle } from "./shuffle.ts";
 import { testEdition } from "./test-edition.ts";
 
@@ -91,7 +92,10 @@ function makeTile(letter: string) {
     center ? `${letter}, Pflichtbuchstabe` : letter,
   );
   element<SVGPathElement>(".letter", button).setAttribute("d", glyphs[letter]);
-  button.onclick = () => edit(word + letter);
+  button.onclick = () => {
+    roswitha.dismiss();
+    edit(word + letter);
+  };
   return button;
 }
 
@@ -170,6 +174,7 @@ alongside.onchange = () => review(false);
 
 check.onclick = () => {
   const result = round.submit(word);
+  roswitha.react(result, round.puzzle.center);
   if (typeof result === "string") {
     if (result === "finished") return;
     if (result === "duplicate" || result === "unknown") {
@@ -228,7 +233,13 @@ check.onclick = () => {
   paginate(words - 1);
 };
 
-const help = element("h1 button");
+const help = element("#help");
+const roswitha = setupRoswitha(
+  help,
+  element("#roswitha"),
+  element("#reply"),
+  element("#reply span"),
+);
 const dialog = element<HTMLDialogElement>("dialog");
 element("#required-letter").textContent =
   `Das rote ${round.puzzle.center} muss dabei sein.`;

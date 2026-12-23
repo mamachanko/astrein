@@ -49,6 +49,12 @@ lettering on tiles and feedback messages adapt the repository’s
 under the existing [copyright notice and license](LICENSE). Other text
 uses system fonts.
 
+Tap Roswitha for a reply or tap her bubble to dismiss it. The portrait,
+replies and transition come from the
+[Roswitha study](https://github.com/mamachanko/astrein/blob/d13bacbc89487638276ce39e65a84a3b2f136fb2/roswitha/roswitha.prototype.html).
+The self-contained [SVG](web/round/roswitha.svg) includes the study’s
+[MIT copyright and permission notice](LICENSE).
+
 ## Check a change
 
 Install the headless Chromium build once and again after Playwright upgrades.

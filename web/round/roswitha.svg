@@ -1,0 +1,45 @@
+<!-- Roswitha, from https://github.com/mamachanko/astrein/blob/d13bacbc89487638276ce39e65a84a3b2f136fb2/roswitha/roswitha.prototype.html
+MIT License
+
+Copyright (c) 2026 Max Brauer
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="#362723">
+ <title>Roswitha</title>
+ <path d="M37 52Q64 41 74 64L84 86Q58 101 23 90Q21 67 37 52"/>
+ <path fill="#91522c" d="M32 57L57 62 47 82 44 78 39 85 34 79 30 81Z"/>
+ <path d="M26 73L45 88 71 64M45 87L45 94" stroke="#fc4a30" stroke-width="8" fill="none"/>
+ <path d="M21 45Q23 19 50 21Q73 21 72 46L55 68 29 69 16 58Z"/>
+ <path fill="#5b3829" stroke="#281e20" stroke-width="3" d="M57 31Q77 24 83 48Q94 72 75 74Q57 78 59 59Q63 43 57 31Z"/>
+ <path fill="#da8943" d="M9 49Q31 54 41 44L54 53 49 53 55 60 49 59 51 66 44 63 42 73 38 68 32 76 29 71 22 75 22 70 14 71 16 66 9 65 11 60Z"/>
+ <path d="M14 59Q27 67 37 57" fill="none" stroke="#39211f" stroke-linecap="round" stroke-width="3"/>
+ <path fill="#17171d" d="M4 50Q3 44 15 45Q24 46 18 54Q12 63 4 50Z"/>
+ <path stroke="#fff4df" d="M8 49L12 48" stroke-width="2" stroke-linecap="round"/>
+ <ellipse fill="#fffdf3" cx="38" cy="41" rx="7.5" ry="7"/>
+ <circle fill="#17171d" cx="36" cy="40" r="5"/><circle fill="#fff" cx="37" cy="38" r="1.7"/>
+ <path d="M30 32Q36 28 44 33" stroke="#e5954c" stroke-width="4" fill="none" stroke-linecap="round"/>
+ <g transform="rotate(8 43 26)" stroke="#263426" stroke-width="2.5">
+  <path fill="#81904e" d="M20 24Q22 1 36 7Q41 10 51 6Q64 2 70 26Z"/>
+  <path d="M21 17Q48 12 67 18L69 25H19Z" fill="#34482c"/>
+  <path d="M63 21Q64 3 84 -1Q81 13 63 21" fill="#fff4ce"/>
+  <path d="M13 24Q42 18 73 23Q87 28 78 32Q42 25 14 31Q7 31 13 24Z" fill="#8b9851"/>
+  <circle cx="63" cy="20" r="5" fill="#fc4a30" stroke="none"/>
+ </g>
+</svg>
