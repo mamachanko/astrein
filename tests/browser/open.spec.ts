@@ -43,3 +43,27 @@ test("HTTP visitors are redirected to HTTPS", async ({ request, baseURL }) => {
   expect([301, 308]).toContain(response.status());
   expect(response.headers().location).toBe(`${baseURL}/`);
 });
+
+test("visitors can read the word list license and all source notices", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  await page
+    .getByText("Quellen der Wortliste", { exact: true })
+    .click({ timeout: 3000 });
+  await expect(
+    page.getByRole("link", { name: "CC BY-SA 4.0" }),
+  ).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/4.0/");
+  await expect(
+    page.getByRole("link", { name: "OpenThesaurus" }),
+  ).toHaveAttribute("href", "https://www.openthesaurus.de/about/download");
+  await expect(page.getByText(/Daniel Naber/)).toBeVisible();
+  await expect(page.getByText(/Markus Enzenberger/)).toBeVisible();
+  await expect(page.getByText(/Loren Brichter/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.getByRole("link", { name: /Alle Hinweise/ }).click();
+  await expect(page.getByText(/Unicode NFC/)).toBeVisible();
+});

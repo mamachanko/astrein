@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
+import { hash } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import {
   mkdirSync,
   mkdtempSync,
@@ -13,12 +15,31 @@ import { type TestContext, test } from "node:test";
 
 const command = resolve("tools/corpus/refresh.ts");
 
-function fixture(t: TestContext, example: string) {
+function fixture(t: TestContext, example: string, upstream = "example.txt") {
   const cwd = mkdtempSync(join(tmpdir(), "astrein-corpus-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const corpus = join(cwd, "corpus");
   mkdirSync(corpus);
-  writeFileSync(join(corpus, "example.txt"), example);
+  mkdirSync(join(corpus, "inputs"));
+  function write(source: string, input: string) {
+    if (source === upstream) {
+      writeFileSync(join(corpus, "inputs", `${source}.gz`), gzipSync(input));
+      writeFileSync(
+        join(corpus, "sources.json"),
+        JSON.stringify({
+          [source]: {
+            name: "Example",
+            notice: "Written for this test",
+            url: "https://example.org/",
+            sha256: hash("sha256", input),
+          },
+        }),
+      );
+    } else {
+      writeFileSync(join(corpus, source), input);
+    }
+  }
+  write(upstream, example);
   writeFileSync(join(corpus, "additions.txt"), "");
   const output = () => readFileSync(join(corpus, "generated.json"), "utf8");
   const check = () =>
@@ -27,10 +48,13 @@ function fixture(t: TestContext, example: string) {
       encoding: "utf8",
     });
   return {
-    write: (source: string, input: string) =>
-      writeFileSync(join(corpus, source), input),
+    write,
     refresh: () =>
-      execFileSync(process.execPath, [command], { cwd, encoding: "utf8" }),
+      execFileSync(process.execPath, [command], {
+        cwd,
+        encoding: "utf8",
+        stdio: "pipe",
+      }),
     output,
     words: () => JSON.parse(output()).words,
     check,
@@ -51,6 +75,15 @@ test("refresh expands German letters, including decomposed umlauts, before sorti
     "ANHOEREN",
     "GRUESSE",
   ]);
+});
+
+test("refresh keeps OpenThesaurus words with nested annotations", (t) => {
+  const corpus = fixture(t, "Hase (Tier (Wildform));Igel\n", "openthesaurus");
+  corpus.refresh();
+  assert.deepEqual(corpus.words(), {
+    HASE: ["openthesaurus"],
+    IGEL: ["openthesaurus"],
+  });
 });
 
 test("eligibility counts expanded letters and allows unlimited repetition", (t) => {
@@ -125,6 +158,103 @@ test("CI detects a changed input checksum even with identical spellings", (t) =>
   );
 });
 
-test("the committed example reproduces its checksums and spelling credits", () => {
+test("the committed corpus reproduces its checksums and spelling credits", () => {
   execFileSync(process.execPath, [command, "--check"]);
+});
+
+test("the release corpus credits each verified word list and maintained additions", () => {
+  const { words, sha256 } = JSON.parse(
+    readFileSync("corpus/generated.json", "utf8"),
+  );
+  assert.equal(
+    sha256.enz,
+    "20095928ca70974fb5d86e44f10181cee16e2831b0d4b1a4ddd12c261aebc5e9",
+  );
+  assert.equal(
+    sha256.letterpress,
+    "652d2868dc8bf7d6d585e7cb5d36b6c95c4453f62e6d4839ea2f07b800fc4ccb",
+  );
+  assert.equal(
+    sha256.openthesaurus,
+    "583725b95dd11f1c349fd734d58ab6f4b28c9057448dd0b695930efa508ae4cf",
+  );
+  assert.deepEqual(words.GRUESSE, [
+    "additions.txt",
+    "enz",
+    "letterpress",
+    "openthesaurus",
+  ]);
+  assert.deepEqual(words.DILAPIDAT, ["openthesaurus"]);
+  assert.ok(Object.keys(words).length >= 325660);
+  for (const word of [
+    "ANHOEREN",
+    "WASSERSTRASSEN",
+    "KOECHINNEN",
+    "FAHRRADFAHRER",
+    "STERNWARTE",
+    "GESPIELT",
+    "BERLINER",
+  ]) {
+    assert.ok(words[word], word);
+  }
+});
+
+test("refresh refuses to accept a changed external input without its reviewed checksum", (t) => {
+  const corpus = fixture(t, "Hase\n");
+  corpus.refresh();
+  const previous = corpus.output();
+  corpus.write(
+    "sources.json",
+    JSON.stringify({ "example.txt": { sha256: "0".repeat(64) } }),
+  );
+  corpus.assertCheckFails(/example.txt.*checksum/i, previous);
+  assert.throws(() => corpus.refresh(), /example.txt.*checksum/i);
+  assert.equal(corpus.output(), previous);
+});
+
+test("the edition notices preserve attribution and keep the original licenses distinct", () => {
+  const credits = readFileSync("corpus/CREDITS.txt", "utf8");
+  assert.match(credits, /CC BY-SA 4\.0/);
+  assert.match(
+    credits,
+    /https:\/\/creativecommons.org\/licenses\/by-sa\/4\.0\//,
+  );
+  assert.match(credits, /Markus Enzenberger/);
+  assert.match(credits, /Loren Brichter/);
+  assert.match(credits, /Jan Schreiber/);
+  assert.match(credits, /CC0 1\.0/);
+  assert.match(credits, /Copyright \(C\) 2003-2025 Daniel Naber/);
+  assert.match(credits, /https:\/\/www.openthesaurus.de/);
+  assert.match(credits, /ohne Gewähr/);
+  assert.match(credits, /additions.txt/);
+  assert.equal(
+    hash("sha256", readFileSync("corpus/inputs/OpenThesaurus-LICENSE.txt")),
+    "fd28677eb778dba20621057ee59119538fcb73a03ee0b30bb37da57a60ca16e5",
+  );
+});
+
+test("CI detects a stale edition notice even with identical spelling credits", (t) => {
+  const corpus = fixture(t, "Hase\n");
+  corpus.refresh();
+  const previous = corpus.output();
+  corpus.write("CREDITS.txt", "Outdated attribution\n");
+  corpus.assertCheckFails(/CREDITS.txt/, previous);
+});
+
+test("refresh cannot publish a source without an attribution notice", (t) => {
+  const corpus = fixture(t, "Hase\n");
+  corpus.refresh();
+  const previous = corpus.output();
+  corpus.write(
+    "sources.json",
+    JSON.stringify({
+      "example.txt": {
+        sha256: hash("sha256", "Hase\n"),
+        name: "Example",
+        url: "https://example.org/",
+      },
+    }),
+  );
+  assert.throws(() => corpus.refresh(), /example.txt.*notice/i);
+  assert.equal(corpus.output(), previous);
 });

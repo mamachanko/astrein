@@ -92,8 +92,11 @@ variables as public. Never put secrets in them.
 See [publishing and troubleshooting](docs/publishing.md) for checks, branch
 protection, domain setup and recovery.
 
-## Refresh the example corpus
+## Refresh the German corpus
 
-Run `npm run corpus:refresh` to rebuild the invented examples and see which
-spellings changed. See [corpus maintenance](corpus/README.md) for adding a
-word, reviewing source credits and reproducing the CI check.
+Run `npm run corpus:refresh` to rebuild the word list and credits offline.
+See [corpus maintenance](corpus/README.md) to add a word or review an update.
+The [source review](corpus/SOURCES.md) explains the verified subset.
+The code is [MIT licensed](LICENSE). The combined corpus is available under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) with
+[these credits](corpus/CREDITS.txt).
