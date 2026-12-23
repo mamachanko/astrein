@@ -77,6 +77,16 @@ export function isEditionNumber(edition: number) {
   );
 }
 
+export function isPuzzleDate(date: string) {
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date))
+    return false;
+  const parsed = new Date(date);
+  return (
+    Number.isFinite(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === date
+  );
+}
+
 // MurmurHash3's fmix32 finalizer, using unsigned 32-bit arithmetic.
 function mix(value: number) {
   value = Math.imul(value ^ (value >>> 16), 0x85ebca6b);
@@ -92,13 +102,7 @@ export function drawPuzzle(
   if (!pool.length) throw new Error("No eligible puzzles in edition");
 
   if (!isEditionNumber(edition)) throw new RangeError("Invalid edition");
-  const parsed = new Date(date);
-  if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-    !Number.isFinite(parsed.getTime()) ||
-    parsed.toISOString().slice(0, 10) !== date
-  )
-    throw new RangeError("Invalid puzzle date");
+  if (!isPuzzleDate(date)) throw new RangeError("Invalid puzzle date");
 
   const seed =
     Number(date.replaceAll("-", "")) + Math.imul(edition, 0x9e3779b9);

@@ -4,6 +4,7 @@ import {
   drawPuzzle,
   type DrawEdition,
   isEditionNumber,
+  isPuzzleDate,
 } from "../../rules/daily.ts";
 import {
   isIsogram,
@@ -11,6 +12,7 @@ import {
   solutionWords,
   targetScore,
 } from "../../rules/round.ts";
+import { readResult, saveResult } from "./results.ts";
 
 const key = "astrein.daily";
 
@@ -46,6 +48,7 @@ function storedGame() {
 function validGame({ puzzle, answers, draft, order }: SavedGame) {
   const { letters, center, edition, solutions, points } = puzzle;
   return (
+    isPuzzleDate(puzzle.date) &&
     isEditionNumber(edition) &&
     typeof letters === "string" &&
     /^[A-Z]{7}$/.test(letters) &&
@@ -71,11 +74,31 @@ function validGame({ puzzle, answers, draft, order }: SavedGame) {
   );
 }
 
+function restoreRound(game: SavedGame) {
+  const { puzzle } = game;
+  // Only the original solutions are needed to judge today's words after an update.
+  const round = new Round({ ...puzzle, corpus: new Set(puzzle.solutions) });
+  for (const word of game.answers) round.submit(word);
+  return round;
+}
+
+// Earlier previews kept a single round, including its original solutions.
+function keepPreviousResult(game: SavedGame) {
+  const { date, edition } = game.puzzle;
+  if (readResult(date)) return;
+  const round = restoreRound(game);
+  if (round.finished && round.answers.length === game.answers.length)
+    saveResult(date, edition, round);
+}
+
 function readGame(edition: DrawEdition, stored: string | null): SavedGame {
   const date = berlinDate(new Date());
   try {
     const saved: SavedGame | null = JSON.parse(stored ?? "null");
-    if (saved?.puzzle.date === date && validGame(saved)) return saved;
+    if (saved && validGame(saved)) {
+      if (saved.puzzle.date === date) return saved;
+      keepPreviousResult(saved);
+    }
   } catch {
     // A blocked or unreadable store must not prevent play.
   }
@@ -83,21 +106,40 @@ function readGame(edition: DrawEdition, stored: string | null): SavedGame {
   return { puzzle, answers: [], draft: "" };
 }
 
-export function openDaily(edition: DrawEdition) {
+export function openDaily(
+  edition: DrawEdition,
+  nativePromptOpen: () => boolean,
+) {
   let latest = storedGame();
   const game = readGame(edition, latest);
   const { puzzle } = game;
-  // Only the original solutions are needed to judge today's words after an update.
-  const round = new Round({ ...puzzle, corpus: new Set(puzzle.solutions) });
-  for (const word of game.answers) round.submit(word);
+  let result = readResult(puzzle.date);
+  // The result can survive a failed write to the draft slot.
+  const round = result
+    ? { ...result, puzzle, finished: true as const }
+    : restoreRound(game);
 
   function onReturn() {
     if (document.visibilityState !== "visible") return;
-    if (puzzle.date !== berlinDate(new Date()) || latest !== storedGame())
+    if (
+      puzzle.date !== berlinDate(new Date()) ||
+      latest !== storedGame() ||
+      (!result && readResult(puzzle.date))
+    )
       location.reload();
   }
-  document.addEventListener("visibilitychange", onReturn);
+  // A native prompt can settle before focus or visibility returns. Check
+  // what took the player away while the request is still in progress.
+  let hiddenByPrompt = false;
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      hiddenByPrompt = nativePromptOpen();
+    } else if (hiddenByPrompt) {
+      hiddenByPrompt = false;
+    } else onReturn();
+  });
   window.addEventListener("blur", () => {
+    if (nativePromptOpen()) return;
     window.addEventListener("focus", onReturn, { once: true });
   });
   window.addEventListener("pageshow", (event) => {
@@ -105,8 +147,10 @@ export function openDaily(edition: DrawEdition) {
   });
 
   function save(draft: string, order = game.order) {
+    if (!(round instanceof Round)) return;
     // Never let an older tab overwrite a newer puzzle or a completed round.
     if (latest !== storedGame()) return onReturn();
+    if (round.finished) result = saveResult(puzzle.date, puzzle.edition, round);
     game.draft = draft;
     game.order = order;
     game.answers = round.answers.map((answer) => answer.word);
@@ -119,5 +163,12 @@ export function openDaily(edition: DrawEdition) {
     }
   }
 
-  return { ...game, round, save };
+  return {
+    ...game,
+    round,
+    save,
+    get result() {
+      return result;
+    },
+  };
 }

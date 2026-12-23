@@ -98,6 +98,7 @@ function parseFingerprint(block: string) {
   )
     throw new Error("Invalid fingerprint");
   return {
+    text,
     edition: Number(readDigits(text.slice(0, editionWidth))),
     payload: text.slice(editionWidth),
   };
@@ -105,6 +106,14 @@ function parseFingerprint(block: string) {
 
 export function fingerprintEdition(block: string) {
   return parseFingerprint(block).edition;
+}
+
+export function formatFingerprint(block: string) {
+  const { text } = parseFingerprint(block);
+  const rows = [];
+  for (let i = 0; i < text.length; i += cellsPerRow)
+    rows.push(text.slice(i, i + cellsPerRow));
+  return rows.join("\n");
 }
 
 export function decodeFingerprint(puzzle: FingerprintPuzzle, block: string) {

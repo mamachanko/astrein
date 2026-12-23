@@ -10,6 +10,17 @@ export function isIsogram(word: string) {
   return word.length === 7 && new Set(word).size === 7;
 }
 
+export function resultAnswers(round: Round) {
+  return round.answers.map((answer) => ({
+    ...answer,
+    isogram: isIsogram(answer.word),
+  }));
+}
+
+export function countIsograms(answers: readonly { isogram: boolean }[]) {
+  return answers.filter((answer) => answer.isogram).length;
+}
+
 export const targetScore = 80;
 
 export function answerPoints(word: string) {

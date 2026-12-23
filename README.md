@@ -44,6 +44,19 @@ Berlin date to resume or see the result. If you play past midnight,
 finish the old puzzle or tap **Heute** to move on. Reloading or returning
 from another app after midnight opens today's puzzle.
 
+After your first daily finish, tap the title and **Deine Ergebnisse**.
+Choose a completed date to review the score, answers and fingerprint.
+The history stays in this browser and works offline. Close the result
+and help to continue your current draft.
+
+In `/?daily`, tap **Ergebnis teilen** after finishing, or the share icon
+beside **Deine Ergebnisse** for the selected date. In **Dein Ergebnis**,
+the left button copies the message and the right button opens system
+sharing where available. If clipboard access fails, copy the selected
+text manually. The link opens the public site. Use the
+[local decoder](#decode-a-share-locally) with the matching test edition
+to read the message. Anyone with that edition can recover the words.
+
 The [draw rule](docs/daily-draw.md) and [worked examples](tests/daily-examples.ts)
 also run in Node.js. Both previews use hand-written examples.
 
@@ -60,8 +73,10 @@ The round builds into `dist-round/`. The public build still starts at
 `web/index.html` and uploads only `dist/`. The title, control icons and
 lettering on tiles and feedback messages adapt the repository’s
 [MIT-licensed round reference](https://github.com/mamachanko/astrein/tree/55af11248c4a47c31abfec97048b41d1da8a8269/round)
-under the existing [copyright notice and license](LICENSE). Other text
-uses system fonts.
+under the existing [copyright notice and license](LICENSE). The message
+layout and copy and share artwork adapt the
+[sharing prototype](https://github.com/mamachanko/astrein/tree/d3020631472bd566f5ea314ec7700bfe5c86aaec/sharing)
+under the same license. Other text uses system fonts.
 
 Tap Roswitha for a reply or tap her bubble to dismiss it. The portrait,
 replies and transition come from the
