@@ -1,5 +1,6 @@
 import { isIsogram, Round } from "../../rules/round.ts";
 import { enablePaging } from "./paging.ts";
+import { setupShuffle } from "./shuffle.ts";
 
 const round = new Round({
   letters: "WAENRTS",
@@ -101,12 +102,7 @@ const outerTiles = [...round.puzzle.letters]
   .filter((letter) => letter !== round.puzzle.center)
   .map(makeTile);
 
-function arrangeTiles() {
-  board.replaceChildren(
-    ...outerTiles.toSpliced(outerTiles.length / 2, 0, centerTile),
-  );
-}
-arrangeTiles();
+board.append(...outerTiles.toSpliced(outerTiles.length / 2, 0, centerTile));
 
 let holding: number | undefined;
 function cancelDelete() {
@@ -142,15 +138,8 @@ remove.onclick = (event) => {
   if (event.detail === 0) edit(word.slice(0, -1));
 };
 
-const shuffle = element<HTMLButtonElement>("#shuffle");
-shuffle.onclick = () => {
-  // Sattolo's algorithm moves every outer letter, even on repeated taps.
-  for (let i = outerTiles.length - 1; i > 0; --i) {
-    const j = Math.floor(Math.random() * i);
-    [outerTiles[i], outerTiles[j]] = [outerTiles[j], outerTiles[i]];
-  }
-  arrangeTiles();
-};
+const stopShuffling = setupShuffle(element("#shuffle"), outerTiles);
+window.addEventListener("pagehide", stopShuffling);
 
 const finds = element("ol");
 const paginate = enablePaging(
@@ -216,6 +205,7 @@ check.onclick = () => {
   review(false);
 
   if (round.finished) {
+    stopShuffling();
     main.classList.add("finished");
     finish.focus();
   } else {
