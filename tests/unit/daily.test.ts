@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { berlinDate, buildPool, drawPuzzle } from "../../rules/daily.ts";
+import { answerPoints, solutionWords } from "../../rules/round.ts";
 import { testEdition } from "../../web/round/test-edition.ts";
 import { dailyExamples } from "../daily-examples.ts";
 
@@ -108,4 +109,27 @@ test("consecutive draws may repeat, independent of later dates and other edition
   ] as const) {
     assert.equal(drawPuzzle(edition, date).center, center);
   }
+});
+
+test("pool eligibility agrees with scoring every solution on overlapping boards", () => {
+  const corpus = new Set([
+    ...testEdition.corpus,
+    "AEHMRST",
+    "AENRSTZ",
+    "AENRSTZZ",
+    "ZZZZ",
+    "Z".repeat(60),
+    "AEHNRSTZ", // a word spanning two boards
+    "ß".repeat(90),
+    "HER",
+  ]);
+  const expected = ["AEHMRST", "AENRSTW", "AENRSTZ"].flatMap((letters) =>
+    [...letters]
+      .map((center) => ({ letters, center }))
+      .filter((board) => {
+        const words = solutionWords({ ...board, corpus });
+        return words.reduce((sum, word) => sum + answerPoints(word), 0) >= 80;
+      }),
+  );
+  assert.deepEqual(buildPool(corpus), expected);
 });
