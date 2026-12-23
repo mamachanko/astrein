@@ -1,2 +1,4 @@
 corpus/*.txt text eol=lf
-corpus/generated.json text eol=lf
+corpus/inputs/*.txt text eol=lf
+corpus/inputs/*.gz binary
+corpus/generated.json text eol=lf linguist-generated=true

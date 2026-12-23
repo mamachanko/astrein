@@ -1,0 +1,20 @@
+{
+  "enz": {
+    "name": "German Wordlist",
+    "sha256": "20095928ca70974fb5d86e44f10181cee16e2831b0d4b1a4ddd12c261aebc5e9",
+    "notice": "von Markus Enzenberger und Mitwirkenden. Eine Wortform pro Zeile. CC0 1.0.",
+    "url": "https://github.com/enz/german-wordlist/blob/1071d87d9535b57b80ec076c699f2578a28ee9dc/words"
+  },
+  "letterpress": {
+    "name": "Letterpress Words",
+    "sha256": "652d2868dc8bf7d6d585e7cb5d36b6c95c4453f62e6d4839ea2f07b800fc4ccb",
+    "notice": "von Loren Brichter und Mitwirkenden. Die deutsche Liste stammt aus dem gemeinfreien Free German Dictionary von Jan Schreiber. superpixel hat sie als UTF-8 ohne BOM übernommen. Eine Wortform pro Zeile. CC0 1.0.",
+    "url": "https://github.com/lorenbrichter/Words/blob/f4976d6a6d34beb431dec8d4b443a138f4dc8bee/Words/de.txt"
+  },
+  "openthesaurus": {
+    "name": "OpenThesaurus",
+    "sha256": "583725b95dd11f1c349fd734d58ab6f4b28c9057448dd0b695930efa508ae4cf",
+    "notice": "Copyright (C) 2003-2025 Daniel Naber (naber at danielnaber de) und Beiträge der Community. Bereitstellung ohne Gewähr, auch für die Eignung für einen bestimmten Zweck. Aus OpenThesaurus-Textversion.zip vom 22.12.2026 um 23:20 Uhr, Datei openthesaurus.txt. Astrein nutzt die in LICENSE.txt angebotene CC BY-SA 4.0. Das Original ist alternativ unter LGPL 2.1 oder später erhältlich. Astrein überspringt Kommentarzeilen, trennt die Einträge an Semikolons und entfernt Klammerzusätze und äußere Leerzeichen.",
+    "url": "https://www.openthesaurus.de/about/download"
+  }
+}
