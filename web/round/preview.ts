@@ -1,4 +1,5 @@
 import { isIsogram, Round } from "../../rules/round.ts";
+import { enablePaging } from "./paging.ts";
 
 const round = new Round({
   letters: "WAENRTS",
@@ -54,7 +55,7 @@ const check = element<HTMLButtonElement>("#check");
 const remove = element<HTMLButtonElement>("#delete");
 const message = element('[role="status"]');
 const score = element("#score");
-const count = element("#count");
+const count = element<HTMLButtonElement>("#count");
 const progress = element<HTMLProgressElement>("progress");
 
 let word = "";
@@ -152,7 +153,32 @@ shuffle.onclick = () => {
 };
 
 const finds = element("ol");
+const paginate = enablePaging(
+  element("#finds"),
+  finds,
+  element("#previous"),
+  element("#next"),
+  element("output"),
+);
 const finish = element("main h2");
+const main = element("main");
+const alongside = matchMedia("(orientation: landscape) and (height >= 510px)");
+
+function review(open: boolean) {
+  main.classList.toggle("reviewing", open);
+  count.disabled = alongside.matches || round.finished || !round.answers.length;
+  if (count.disabled) count.removeAttribute("aria-expanded");
+  else count.setAttribute("aria-expanded", String(open));
+  if (open) paginate(0);
+}
+
+count.onclick = () => review(!main.classList.contains("reviewing"));
+element("#back").onclick = () => {
+  review(false);
+  count.focus();
+};
+alongside.onchange = () => review(false);
+
 check.onclick = () => {
   const result = round.submit(word);
   if (typeof result === "string") {
@@ -187,14 +213,15 @@ check.onclick = () => {
   points.textContent = `+${result.points}`;
   row.append(result.word, points);
   finds.append(row);
+  review(false);
 
   if (round.finished) {
-    element("main").classList.add("finished");
+    main.classList.add("finished");
     finish.focus();
   } else {
     dismissFeedbackSoon();
   }
-  finds.scrollTop = finds.scrollHeight;
+  paginate(words - 1);
 };
 
 const help = element("h1 button");

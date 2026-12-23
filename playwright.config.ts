@@ -3,7 +3,7 @@ import { defineConfig } from "@playwright/test";
 const live = process.env.ASTREIN_LIVE === "1";
 const preview = new URL("http://127.0.0.1:4173");
 const roundPreview = new URL("http://127.0.0.1:4174");
-const roundTests = "**/round.spec.ts";
+const roundTests = "**/round*.spec.ts";
 const site = {
   name: "site",
   testIgnore: roundTests,

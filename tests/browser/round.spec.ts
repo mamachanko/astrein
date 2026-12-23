@@ -1,13 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-
-const button = (page: Page, name: string) =>
-  page.getByRole("button", { name, exact: true });
-const tile = (page: Page, letter: string) =>
-  button(page, letter === "S" ? "S, Pflichtbuchstabe" : letter);
-
-async function enter(page: Page, word: string) {
-  for (const letter of word) await tile(page, letter).tap();
-}
+import { expect, test } from "@playwright/test";
+import { button, enter, firstTwelve, submit, tile } from "./play-round.ts";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
@@ -77,11 +69,6 @@ test("shuffle changes the outer letters, keeping the red center and draft", asyn
   await expect(page.getByText("STRESS", { exact: true })).toBeVisible();
 });
 
-async function submit(page: Page, word: string) {
-  await enter(page, word);
-  await button(page, "Wort prüfen").tap();
-}
-
 test("correct the same draft until it includes the required center", async ({
   page,
 }) => {
@@ -129,21 +116,6 @@ test("unknown and repeated words clear the draft and keep the first score", asyn
   await expect(page.getByText("1 Wort", { exact: true })).toBeVisible();
 });
 
-const firstTwelve = [
-  "WASSER",
-  "STERNWARTE",
-  "STRASSEN",
-  "RASEN",
-  "TASSEN",
-  "WESEN",
-  "WESTEN",
-  "STERNE",
-  "TASTEN",
-  "NESTER",
-  "TESTEN",
-  "ERNST",
-];
-
 for (const [last, points, total] of [
   ["STERN", 5, 80],
   ["WARTENS", 10, 85],
@@ -160,13 +132,23 @@ for (const [last, points, total] of [
     ).toBeVisible();
     await expect(page.getByText("13 Wörter", { exact: true })).toBeVisible();
     const finds = page.getByRole("listitem");
-    await expect(finds).toHaveCount(13);
-    await expect(finds.first()).toContainText("WASSER");
+    const announcement = page.getByRole("status", { name: "Wörterliste" });
+    await expect(announcement).toHaveText("Seite 2 von 2");
     await expect(finds.last()).toContainText(last);
     await expect(finds.last()).toContainText(`+${points}`);
     await expect(finds.last()).toBeInViewport({ ratio: 1 });
     await expect(tile(page, "S")).toBeHidden();
     await expect(button(page, "Wort prüfen")).toBeHidden();
+    const second = await finds.allTextContents();
+    await button(page, "Vorige Seite").tap();
+    await expect(announcement).toHaveText("Seite 1 von 2");
+    const all = [...(await finds.allTextContents()), ...second];
+    expect(all.map((find) => find.split("+")[0])).toEqual([
+      ...firstTwelve,
+      last,
+    ]);
+    await button(page, "Nächste Seite").tap();
+    await expect(finds).toHaveText(second);
   });
 }
 
