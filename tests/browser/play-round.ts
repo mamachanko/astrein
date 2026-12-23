@@ -5,6 +5,12 @@ export const button = (page: Page, name: string) =>
 export const tile = (page: Page, letter: string, center = "S") =>
   button(page, letter === center ? `${center}, Pflichtbuchstabe` : letter);
 
+export const pager = (page: Page) => ({
+  previous: button(page, "Vorige Seite"),
+  next: button(page, "Nächste Seite"),
+  announcement: page.getByRole("status", { name: "Wörterliste" }),
+});
+
 export async function enter(page: Page, word: string, center = "S") {
   for (const letter of word) await tile(page, letter, center).tap();
 }
