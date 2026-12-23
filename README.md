@@ -43,8 +43,8 @@ The [draw rule](docs/daily-draw.md) and [worked examples](tests/daily-examples.t
 also run in Node.js. Both previews use hand-written examples.
 
 The round builds into `dist-round/`. The public build still starts at
-`web/index.html` and uploads only `dist/`. The title, tile lettering
-and control icons adapt the repository’s
+`web/index.html` and uploads only `dist/`. The title, control icons and
+lettering on tiles and feedback messages adapt the repository’s
 [MIT-licensed round reference](https://github.com/mamachanko/astrein/tree/55af11248c4a47c31abfec97048b41d1da8a8269/round)
 under the existing [copyright notice and license](LICENSE). Other text
 uses system fonts.

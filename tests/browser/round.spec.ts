@@ -211,22 +211,32 @@ test("correct the same draft until it includes the required center", async ({
 test("unknown and repeated words clear the draft and keep the first score", async ({
   page,
 }) => {
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1000);
   const message = page.getByRole("status");
   await submit(page, "STRESS");
   await expect(
     page.getByLabel("Eingabe").getByText("+6", { exact: true }),
   ).toBeVisible();
-  await submit(page, "STRESS");
-  await expect(message).toHaveText("Schon gefunden!");
-  await expect(button(page, "Wort prüfen")).toBeDisabled();
-  await enter(page, "S");
-  await expect(page.getByText("Schon gefunden!")).toBeHidden();
-  await page.clock.install();
-  await submit(page, "SSS");
-  await expect(message).toHaveText("Nicht in der Wortliste");
-  await expect(button(page, "Wort prüfen")).toBeDisabled();
-  await page.clock.fastForward(1200);
-  await expect(message).toBeEmpty();
+  for (const [word, notice] of [
+    ["STRESS", "Schon gefunden!"],
+    ["SSSS", "Nicht in der Wortliste"],
+  ]) {
+    await submit(page, word);
+    await expect(button(page, "Wort prüfen")).toBeDisabled();
+    await expect(message).toHaveText(notice);
+    await page.clock.fastForward(1199);
+    await expect(message).toHaveText(notice);
+    await page.clock.fastForward(1);
+    await expect(message).toBeEmpty();
+
+    await submit(page, word);
+    await enter(page, "S");
+    await expect(message).toHaveText("Dein Wort, S");
+    await page.clock.fastForward(1200);
+    await expect(page.getByText("S", { exact: true })).toBeVisible();
+    await button(page, "Letzten Buchstaben löschen").tap();
+  }
   await expect(page.getByRole("progressbar")).toHaveAttribute("value", "6");
   await expect(page.getByText("1 Wort", { exact: true })).toBeVisible();
 });
