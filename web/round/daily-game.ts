@@ -106,7 +106,10 @@ function readGame(edition: DrawEdition, stored: string | null): SavedGame {
   return { puzzle, answers: [], draft: "" };
 }
 
-export function openDaily(edition: DrawEdition) {
+export function openDaily(
+  edition: DrawEdition,
+  nativePromptOpen: () => boolean,
+) {
   let latest = storedGame();
   const game = readGame(edition, latest);
   const { puzzle } = game;
@@ -125,8 +128,18 @@ export function openDaily(edition: DrawEdition) {
     )
       location.reload();
   }
-  document.addEventListener("visibilitychange", onReturn);
+  // A native prompt can settle before focus or visibility returns. Check
+  // what took the player away while the request is still in progress.
+  let hiddenByPrompt = false;
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      hiddenByPrompt = nativePromptOpen();
+    } else if (hiddenByPrompt) {
+      hiddenByPrompt = false;
+    } else onReturn();
+  });
   window.addEventListener("blur", () => {
+    if (nativePromptOpen()) return;
     window.addEventListener("focus", onReturn, { once: true });
   });
   window.addEventListener("pageshow", (event) => {

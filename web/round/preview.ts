@@ -12,11 +12,13 @@ import { prepareOffline } from "./offline.ts";
 import { enablePaging } from "./paging.ts";
 import { savedResults } from "./results.ts";
 import { setupRoswitha } from "./roswitha.ts";
+import { nativePromptOpen, showShare } from "./sharing.ts";
 import { setupShuffle } from "./shuffle.ts";
 import { testEdition } from "./test-edition.ts";
+import { element, germanDate } from "./view.ts";
 
 const game = new URLSearchParams(location.search).has("daily")
-  ? openDaily(testEdition)
+  ? openDaily(testEdition, nativePromptOpen)
   : undefined;
 const daily = game?.result ?? game?.puzzle;
 const fixedPuzzle = {
@@ -47,15 +49,6 @@ const fixedPuzzle = {
   ]),
 };
 const round = game?.round ?? new Round(fixedPuzzle);
-
-function element<T extends Element = HTMLElement>(
-  selector: string,
-  root: ParentNode = document,
-) {
-  const match = root.querySelector<T>(selector);
-  if (!match) throw new Error(`Missing round element: ${selector}`);
-  return match;
-}
 
 const board = element<HTMLFieldSetElement>("#board");
 const tile = element<HTMLTemplateElement>("#tile");
@@ -213,6 +206,12 @@ function showScore() {
     stopShuffling();
     board.disabled = shuffle.disabled = true;
     main.classList.add("finished");
+    const result = game?.result;
+    if (result) {
+      const share = element("#share-finish");
+      share.hidden = false;
+      share.onclick = () => showShare(result);
+    }
   }
   if (words) paginate(words - 1);
 }
@@ -287,16 +286,13 @@ const resultDialog = element<HTMLDialogElement>("#result");
 const dates = element<HTMLSelectElement>("select", resultDialog);
 const history = setupFinds(element(".answers", resultDialog));
 
-function germanDate(date: string) {
-  return date.split("-").reverse().join(".");
-}
-
 function offerHistory() {
   const results = savedResults();
   historyButton.hidden = !results.length;
   function showDay() {
-    const { answers, score, edition, fingerprint } =
-      results[dates.selectedIndex];
+    const result = results[dates.selectedIndex];
+    element("#share-saved").onclick = () => showShare(result);
+    const { answers, score, edition, fingerprint } = result;
     const isograms = countIsograms(answers);
     element("#edition").textContent = `Ausgabe ${edition}`;
     element("#totals").textContent =

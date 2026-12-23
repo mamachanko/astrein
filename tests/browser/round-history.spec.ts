@@ -1,14 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
 import { dailyExamples } from "../daily-examples.ts";
-import { button, enter, pager, submit } from "./play-round.ts";
+import { share } from "../share-example.ts";
+import { button, enter, openHistory, pager, submit } from "./play-round.ts";
 
 test.use({ reducedMotion: "reduce", timezoneId: "America/Los_Angeles" });
-
-async function openHistory(page: Page) {
-  await button(page, "Spielhilfe").tap();
-  await button(page, "Deine Ergebnisse").tap();
-  return page.getByRole("dialog", { name: "Deine Ergebnisse" });
-}
 
 test("review the complete result offline without disturbing today's draft", async ({
   page,
@@ -61,6 +56,36 @@ test("review the complete result offline without disturbing today's draft", asyn
   await expect(announcement).toHaveText("Seite 2 von 2");
   await expect(previous).toBeFocused();
   expect([...first, ...(await rows.allTextContents())]).toEqual(answers);
+  const sent = await page.evaluateHandle(() => {
+    const calls: ShareData[] = [];
+    Object.defineProperty(navigator, "share", {
+      value: async (data: ShareData) => {
+        calls.push(data);
+        if (calls.length === 2)
+          throw new DOMException("Cancelled", "AbortError");
+      },
+    });
+    return calls;
+  });
+  const open = result.getByRole("button", { name: "Ergebnis teilen" });
+  await expect(open).toBeInViewport({ ratio: 1 });
+  await open.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Dein Ergebnis" });
+  const send = dialog.getByRole("button", { name: "Teilen" });
+  await send.tap();
+  await send.tap();
+  await expect(dialog.getByRole("status")).toHaveText("");
+  await send.tap();
+  expect(await sent.jsonValue()).toEqual([
+    { text: share },
+    { text: share },
+    { text: share },
+  ]);
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
+  await expect(result).toContainText("Ausgabe 1");
+  await expect(announcement).toHaveText("Seite 2 von 2");
+  await expect(rows.last()).toHaveText("WARTENS+10");
   expect(requests).toEqual([]);
 
   await page.keyboard.press("Escape");

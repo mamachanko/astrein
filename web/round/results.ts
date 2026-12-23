@@ -12,7 +12,7 @@ import {
 } from "../../rules/round.ts";
 import { corpusSpelling } from "../../rules/spelling.ts";
 
-type Result = {
+export type Result = {
   date: string;
   edition: number;
   score: number;

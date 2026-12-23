@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { type TestContext, test } from "node:test";
 import { fingerprintExample } from "../fingerprint-example.ts";
+import { block, expected, share } from "../share-example.ts";
 
 const editions = resolve("tests/fixtures/editions");
 const fixture = JSON.parse(readFileSync(join(editions, "1.json"), "utf8"));
@@ -41,35 +42,6 @@ function decode(args: string[], input = "", env: NodeJS.ProcessEnv = {}) {
   return { status: result.status, output };
 }
 
-// Fixed fingerprints from the independent Python encoder in
-// research/decoder/exercise.py at 3b23dbff. See tests/daily-examples.ts
-// for the boards and solution lists for these dates.
-const block = "⠁⠂⠁⠁⠁⠁⠁\n⠁⠁⠁⠁⠁⠁⠁\n⠁⠁⠁⡉⠉⣶⡿";
-const expected = {
-  puzzleDate: "2026-03-30",
-  edition: 1,
-  letters: "AENRSTW",
-  center: "S",
-  score: 80,
-  wordCount: 12,
-  isogramCount: 1,
-  answers: [
-    { word: "WASSER", points: 6, isogram: false },
-    { word: "STERNWARTE", points: 10, isogram: false },
-    { word: "STRASSEN", points: 8, isogram: false },
-    { word: "TASSEN", points: 6, isogram: false },
-    { word: "WESEN", points: 5, isogram: false },
-    { word: "WESTEN", points: 6, isogram: false },
-    { word: "STERNE", points: 6, isogram: false },
-    { word: "TASTEN", points: 6, isogram: false },
-    { word: "NESTER", points: 6, isogram: false },
-    { word: "TESTEN", points: 6, isogram: false },
-    { word: "ERNST", points: 5, isogram: false },
-    { word: "WARTENS", points: 10, isogram: true },
-  ],
-  warnings: [],
-};
-
 test("decode --date and --fingerprint recover the original result in discovery order", () => {
   assert.deepEqual(decode(["--date", "2026-03-30", "--fingerprint", block]), {
     status: 0,
@@ -78,12 +50,6 @@ test("decode --date and --fingerprint recover the original result in discovery o
 });
 
 test("the copied share on stdin gives the same JSON as the explicit flags", () => {
-  const share = `https://astrein.maxbrauer.com
-30.03.2026
-80P · 12W · 1I
-🐾
-
-${block}`;
   assert.deepEqual(decode([], share), { status: 0, output: expected });
 });
 
