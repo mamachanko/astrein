@@ -1,5 +1,5 @@
-import { berlinDate, drawPuzzle } from "../../rules/daily.ts";
-import { isIsogram, Round } from "../../rules/round.ts";
+import { type Answer, isIsogram, Round } from "../../rules/round.ts";
+import { offerToday, openDaily } from "./daily-game.ts";
 import { playFinish } from "./finish.ts";
 import { glyphs, showFeedback } from "./lettering.ts";
 import { prepareOffline } from "./offline.ts";
@@ -8,9 +8,10 @@ import { setupRoswitha } from "./roswitha.ts";
 import { setupShuffle } from "./shuffle.ts";
 import { testEdition } from "./test-edition.ts";
 
-const daily = new URLSearchParams(location.search).has("daily")
-  ? drawPuzzle(testEdition, berlinDate(new Date()))
+const game = new URLSearchParams(location.search).has("daily")
+  ? openDaily(testEdition)
   : undefined;
+const daily = game?.puzzle;
 const fixedPuzzle = {
   letters: "WAENRTS",
   center: "S",
@@ -38,7 +39,7 @@ const fixedPuzzle = {
     "WASSERSTRASSEN",
   ]),
 };
-const round = new Round(daily ?? fixedPuzzle);
+const round = game?.round ?? new Round(fixedPuzzle);
 
 function element<T extends Element = HTMLElement>(
   selector: string,
@@ -72,6 +73,7 @@ function edit(value: string) {
   window.clearTimeout(dismissal);
   message.className = "spoken";
   word = value;
+  game?.save(word);
   message.textContent = word ? `Dein Wort, ${word.split("").join(" ")}` : "";
   showDraft(word);
   check.disabled = remove.disabled = !word;
@@ -142,7 +144,9 @@ remove.onclick = (event) => {
 };
 
 const shuffle = element<HTMLButtonElement>("#shuffle");
-const stopShuffling = setupShuffle(shuffle, outerTiles);
+const stopShuffling = setupShuffle(shuffle, outerTiles, game?.order, (order) =>
+  game?.save(word, order),
+);
 window.addEventListener("pagehide", stopShuffling);
 
 const finds = element("ol");
@@ -173,6 +177,35 @@ element("#back").onclick = () => {
 };
 alongside.onchange = () => review(false);
 
+function addFind(answer: Answer) {
+  const row = document.createElement("li");
+  const points = document.createElement("span");
+  points.textContent = `+${answer.points}`;
+  row.append(answer.word, points);
+  finds.append(row);
+}
+
+function showScore() {
+  const words = round.answers.length;
+  count.textContent = `${words} ${words === 1 ? "Wort" : "Wörter"}`;
+  score.textContent = `${round.score} / 80`;
+  progress.value = round.score;
+  review(false);
+  if (round.finished) {
+    stopShuffling();
+    board.disabled = shuffle.disabled = true;
+    main.classList.add("finished");
+  }
+  if (words) paginate(words - 1);
+}
+
+if (game) {
+  offerToday(game.puzzle.date, element("#today"));
+  edit(game.draft);
+  for (const answer of round.answers) addFind(answer);
+  showScore();
+}
+
 check.onclick = () => {
   const result = round.submit(word);
   roswitha.react(result, round.puzzle.center);
@@ -198,25 +231,14 @@ check.onclick = () => {
     return;
   }
   edit("");
-  const words = round.answers.length;
-  count.textContent = `${words} ${words === 1 ? "Wort" : "Wörter"}`;
-  score.textContent = `${round.score} / 80`;
-  progress.value = round.score;
+  addFind(result);
+  showScore();
   showDraft(`+${result.points}`, result.word.length);
   const bonus = isIsogram(result.word) ? "Isogramm. " : "";
   const total = `${round.score} ${round.score === 1 ? "Punkt" : "Punkte"}`;
   message.textContent = `${result.word}. ${bonus}Plus ${result.points}. ${total}. ${count.textContent}.`;
-  const row = document.createElement("li");
-  const points = document.createElement("span");
-  points.textContent = `+${result.points}`;
-  row.append(result.word, points);
-  finds.append(row);
-  review(false);
 
   if (round.finished) {
-    stopShuffling();
-    board.disabled = shuffle.disabled = true;
-    main.classList.add("finished");
     playFinish({
       main,
       board,
@@ -231,7 +253,6 @@ check.onclick = () => {
   } else {
     dismissFeedbackSoon();
   }
-  paginate(words - 1);
 };
 
 const help = element("#help");
@@ -250,7 +271,9 @@ help.onclick = () => {
     const summary = element("#daily");
     const date = daily.date.split("-").reverse().join(".");
     summary.hidden = false;
-    summary.textContent = `Tagesrätsel vom ${date} (Berliner Zeit).`;
+    summary.textContent = `Tagesrätsel vom ${date} (Berliner Zeit), Ausgabe ${daily.edition}.`;
+    element("#resume").textContent =
+      "Dein Spielstand bleibt in diesem Browser. Ab Mitternacht kannst du weiterspielen oder mit „Heute“ zum neuen Rätsel wechseln. Wenn du zurückkommst oder neu lädst, öffnet sich das aktuelle Rätsel.";
     if (round.finished)
       summary.textContent += ` Insgesamt waren ${daily.points} Punkte möglich. Die Lösungen sind ${daily.solutions.join(", ")}.`;
   }

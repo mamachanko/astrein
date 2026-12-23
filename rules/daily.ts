@@ -7,7 +7,7 @@ import {
 
 type Board = Readonly<{ letters: string; center: string }>;
 
-function availablePoints(solutions: readonly string[]) {
+export function availablePoints(solutions: readonly string[]) {
   return solutions.reduce((sum, word) => sum + answerPoints(word), 0);
 }
 
@@ -53,6 +53,12 @@ export type DrawEdition = Readonly<{
 // Two base-255 fingerprint cells encode editions from 0 up to this limit.
 const editionLimitExclusive = 255 ** 2;
 
+export function isEditionNumber(edition: number) {
+  return (
+    Number.isInteger(edition) && edition >= 0 && edition < editionLimitExclusive
+  );
+}
+
 // MurmurHash3's fmix32 finalizer, using unsigned 32-bit arithmetic.
 function mix(value: number) {
   value = Math.imul(value ^ (value >>> 16), 0x85ebca6b);
@@ -67,12 +73,7 @@ export function drawPuzzle(
   if (draw !== "fmix32-v1") throw new Error("Unsupported draw rule");
   if (!pool.length) throw new Error("No eligible puzzles in edition");
 
-  if (
-    !Number.isInteger(edition) ||
-    edition < 0 ||
-    edition >= editionLimitExclusive
-  )
-    throw new RangeError("Invalid edition");
+  if (!isEditionNumber(edition)) throw new RangeError("Invalid edition");
   const parsed = new Date(date);
   if (
     !/^\d{4}-\d{2}-\d{2}$/.test(date) ||

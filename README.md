@@ -39,6 +39,11 @@ For today's puzzle from the [test edition](web/round/test-edition.ts),
 append `/?daily` to the same server address. The title opens help with
 the Berlin puzzle date and required letter. After finishing, open help
 again to check the available points and every solution in A–Z order.
+The daily preview saves progress in this browser. Reload on the same
+Berlin date to resume or see the result. If you play past midnight,
+finish the old puzzle or tap **Heute** to move on. Reloading or returning
+from another app after midnight opens today's puzzle.
+
 The [draw rule](docs/daily-draw.md) and [worked examples](tests/daily-examples.ts)
 also run in Node.js. Both previews use hand-written examples.
 
