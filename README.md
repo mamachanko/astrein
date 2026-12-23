@@ -25,6 +25,23 @@ Network URL on the phone. Allow local network access if prompted. Stop the
 server when done. If there is no Network URL, check that the computer is
 connected to the LAN and that the network allows devices to reach one another.
 
+### Play the local round
+
+Run `npm run preview:round` and open the printed URL on your computer or
+phone. Tap the title for help. This rehearsal uses a small hand-written
+word list, with S required. Reload to start over.
+
+For a reproducible finish, enter WASSER, STERNWARTE, STRASSEN, RASEN,
+TASSEN, WESEN, WESTEN, STERNE, TASTEN, NESTER, TESTEN and ERNST. From
+75 points, STERN finishes at 80 and WARTENS finishes at 85.
+
+The round builds into `dist-round/`. The public build still starts at
+`web/index.html` and uploads only `dist/`. The title, tile lettering
+and control icons adapt the repository’s
+[MIT-licensed round reference](https://github.com/mamachanko/astrein/tree/55af11248c4a47c31abfec97048b41d1da8a8269/round)
+under the existing [copyright notice and license](LICENSE). Other text
+uses system fonts.
+
 ## Check a change
 
 Install the headless Chromium build once and again after Playwright upgrades.
@@ -42,19 +59,22 @@ npm run test:integration
 npm run test:e2e
 ```
 
-Playwright starts its own production preview on 127.0.0.1:4173. The HTTP to
-HTTPS redirect test runs only against Pages. To repeat a deployment check,
-check out the deployed commit, build it and run `ASTREIN_LIVE=1 npm run test:e2e`.
+Playwright serves the existing production build on 127.0.0.1:4173 and builds
+and serves the local round on 127.0.0.1:4174. Live checks omit the round.
+The HTTP to HTTPS redirect test runs only against Pages. To repeat a
+deployment check, check out the deployed commit, build it and run
+`ASTREIN_LIVE=1 npm run test:e2e`.
 
 ## Where things go
 
-- `web/` contains the Vite entry page, vanilla TypeScript and CSS. The
-  wordmark adapts [the round reference](https://github.com/mamachanko/astrein/tree/55af11248c4a47c31abfec97048b41d1da8a8269/round).
-- Keep future shared rules in `rules/` independent of browser and Node APIs.
+- `web/` contains the Vite entry page, vanilla TypeScript and CSS.
+  `web/round/` is the separate local preview.
+- Keep shared rules in `rules/` independent of browser and Node APIs.
   Add Node corpus tooling in `tools/corpus/` and the decoder in `cli/` as
   those features arrive. See the [glossary](GLOSSARY.md) for shared terms.
-- `tests/unit/` checks indexing behavior, `tests/integration/` inspects the
-  built HTML and `tests/browser/` exercises a fresh browser and direct HTTP requests.
+- `tests/unit/` checks game rules and indexing behavior. `tests/integration/`
+  inspects the built HTML and `tests/browser/` exercises a fresh browser
+  and direct HTTP requests.
 
 The repository and site are public. Keep local credentials, family data,
 archives, prototypes and experimental inputs outside the checkout. Review
