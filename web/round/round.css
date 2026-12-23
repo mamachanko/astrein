@@ -316,13 +316,22 @@ main h2,
 .reviewing #entry,
 .reviewing #board,
 .reviewing #actions,
-.finished #board,
-.finished #actions,
-.finished #draft {
+.finished:not(.finishing) #board,
+.finished:not(.finishing) #actions,
+.finished:not(.finishing) #draft {
   display: none;
 }
 
-.finished #entry {
+.finishing {
+  overflow: clip;
+}
+
+.finishing #board button,
+.finishing #shuffle {
+  opacity: 1;
+}
+
+.finished:not(.finishing) #entry {
   position: absolute;
 }
 .finished h2 {
@@ -459,6 +468,10 @@ li span {
   }
   main #finds {
     display: none;
+  }
+  /* Clip departing tiles at the edge of the play column. */
+  .finishing #board {
+    clip-path: inset(-100dvh -100vw -100dvh calc(50% - 25vw));
   }
   .finished h2 {
     grid-area: entry;

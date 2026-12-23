@@ -1,5 +1,6 @@
 import { berlinDate, drawPuzzle } from "../../rules/daily.ts";
 import { isIsogram, Round } from "../../rules/round.ts";
+import { playFinish } from "./finish.ts";
 import { enablePaging } from "./paging.ts";
 import { setupShuffle } from "./shuffle.ts";
 import { testEdition } from "./test-edition.ts";
@@ -57,7 +58,7 @@ function element<T extends Element = HTMLElement>(
   return match;
 }
 
-const board = element("#board");
+const board = element<HTMLFieldSetElement>("#board");
 const tile = element<HTMLTemplateElement>("#tile");
 const draft = element("#draft");
 const check = element<HTMLButtonElement>("#check");
@@ -146,12 +147,14 @@ remove.onclick = (event) => {
   if (event.detail === 0) edit(word.slice(0, -1));
 };
 
-const stopShuffling = setupShuffle(element("#shuffle"), outerTiles);
+const shuffle = element<HTMLButtonElement>("#shuffle");
+const stopShuffling = setupShuffle(shuffle, outerTiles);
 window.addEventListener("pagehide", stopShuffling);
 
 const finds = element("ol");
+const results = element("#finds");
 const paginate = enablePaging(
-  element("#finds"),
+  results,
   finds,
   element("#previous"),
   element("#next"),
@@ -214,8 +217,19 @@ check.onclick = () => {
 
   if (round.finished) {
     stopShuffling();
+    board.disabled = shuffle.disabled = true;
     main.classList.add("finished");
-    finish.focus();
+    playFinish({
+      main,
+      board,
+      progress,
+      draft,
+      actions: element("#actions"),
+      heading: finish,
+      results,
+      alongside: alongside.matches,
+    });
+    finish.focus({ preventScroll: true });
   } else {
     dismissFeedbackSoon();
   }
