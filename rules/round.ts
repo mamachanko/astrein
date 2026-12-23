@@ -10,6 +10,12 @@ export function isIsogram(word: string) {
   return word.length === 7 && new Set(word).size === 7;
 }
 
+export const targetScore = 80;
+
+export function answerPoints(word: string) {
+  return word.length === 4 ? 1 : isIsogram(word) ? 10 : word.length;
+}
+
 function spellingProblem({ letters, center }: Puzzle, word: string) {
   if (word.length < 4) return "too-short";
   for (const letter of word) {
@@ -43,7 +49,7 @@ export class Round {
   }
 
   get finished() {
-    return this.score >= 80;
+    return this.score >= targetScore;
   }
 
   submit(word: string) {
@@ -54,7 +60,7 @@ export class Round {
       return "duplicate";
     if (!this.puzzle.corpus.has(word)) return "unknown";
 
-    const points = word.length === 4 ? 1 : isIsogram(word) ? 10 : word.length;
+    const points = answerPoints(word);
     const answer = Object.freeze({ word, points });
     this.#answers.push(answer);
     return answer;
