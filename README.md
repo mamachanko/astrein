@@ -72,15 +72,40 @@ The HTTP to HTTPS redirect test runs only against Pages. To repeat a
 deployment check, check out the deployed commit, build it and run
 `ASTREIN_LIVE=1 npm run test:e2e`.
 
+## Decode a share locally
+
+Use Node.js 24 and the [invented edition](tests/fixtures/editions/1.json) to
+recover a complete round offline. Both commands print the same JSON.
+
+```sh
+ASTREIN_EDITIONS=tests/fixtures/editions node cli/astrein.ts decode <<'SHARE'
+https://astrein.maxbrauer.com
+30.03.2026
+80P · 12W · 1I
+🐾
+
+⠁⠂⠁⠁⠁⠁⠁
+⠁⠁⠁⠁⠁⠁⠁
+⠁⠁⠁⡉⠉⣶⡿
+SHARE
+
+ASTREIN_EDITIONS=tests/fixtures/editions node cli/astrein.ts decode \
+  --date 2026-03-30 --fingerprint '⠁⠂⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⡉⠉⣶⡿'
+```
+
+See the [decoder guide](cli/README.md) for the local data format, warnings
+and errors. A successful decode checks consistency with the supplied date
+and edition. It cannot prove who played or detect every edit.
+
 ## Where things go
 
 - `web/` contains the Vite entry page, vanilla TypeScript and CSS.
   `web/round/` is the separate local preview.
 - Keep shared rules in `rules/` independent of browser and Node APIs.
-  Add Node corpus tooling in `tools/corpus/` and the decoder in `cli/` as
-  those features arrive. See the [glossary](GLOSSARY.md) for shared terms.
+  Node corpus tools live in `tools/corpus/` and the decoder lives in `cli/`.
+  See the [glossary](GLOSSARY.md) for shared terms.
 - `tests/unit/` checks game rules and indexing behavior. `tests/integration/`
-  inspects the built HTML and `tests/browser/` exercises a fresh browser
+  checks the CLIs and built HTML. `tests/browser/` exercises a fresh browser
   and direct HTTP requests.
 
 The repository and site are public. Keep local credentials, family data,

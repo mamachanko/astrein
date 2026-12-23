@@ -5,18 +5,15 @@ import {
   encodeFingerprint,
   fingerprintEdition,
 } from "../../rules/fingerprint.ts";
+import { fingerprintExample } from "../fingerprint-example.ts";
 
 // Fixed vectors computed with the Python encoder in research/decoder/exercise.py
 // at 3b23dbff, using the invented solutions below.
-const letters = [..."AEINRST"];
-const short = letters.flatMap((a) =>
-  letters.flatMap((b) => letters.map((c) => `E${a}${b}${c}`)),
-);
-const last = "E".repeat(63);
+const { letters, center, corpus, short, last } = fingerprintExample;
 const puzzle = {
-  letters: "AEINRST",
-  center: "E",
-  corpus: new Set(["STEIRAN", last, ...short.toReversed()]),
+  letters,
+  center,
+  corpus: new Set(corpus),
   edition: 0,
   codec: "ordered-v1",
 };
@@ -64,10 +61,8 @@ test("recover the finishing answer, points and overshoot in discovery order", ()
 });
 
 test("80 one-point answers survive arbitrary line breaks in the highest edition", () => {
-  const block =
-    "⣿⣿⠁⠁⠁⠁⠁⠁⠆⡹⣽⣺⣽⣔⡘⣷⢠⣰⢏⣨⢽⠭⣑⠛⣭⣫⡃⡼⣁⢅⡼⢈⢌⣳⢕⡲⡡⡺⣨⠾⠨⢼⢄⠤⡄⡌⣈⡲⣚⣔⣃⠘⢈⣂⡍⣌⠙⡘⠍⡷⡥⣞⢤⡐⡼⣆⡃⢫⢒⢍⡨⣊⠍⡞⣍⡷⠌⠼⢗⠜⠩⣗⣫⠄⣄⠜⣟⡥⡥⣛⣢";
-  const words = short.slice(0, 80).reverse();
-  const daily = { ...puzzle, edition: 65_024 };
+  const { block, words, edition } = fingerprintExample;
+  const daily = { ...puzzle, edition };
   assert.equal(encodeFingerprint(daily, words), block);
   const wrapped = [...block].join(" \r\n\t");
   assert.equal(fingerprintEdition(wrapped), 65_024);
