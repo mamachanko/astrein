@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { button, enter, firstTwelve, tile } from "./play-round.ts";
+import { button, enter, firstTwelve, pager, tile } from "./play-round.ts";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
@@ -31,14 +31,19 @@ async function expectResult(page: Page) {
   await expect(page.getByText("85 / 80")).toBeVisible();
   await expect(button(page, "13 Wörter")).toBeVisible();
   await expect(page.getByRole("listitem").last()).toHaveText("WARTENS+10");
-  await button(page, "Vorige Seite").tap();
-  await expect(button(page, "Nächste Seite")).toBeEnabled();
+  const { previous, next } = pager(page);
+  await previous.tap();
+  await expect(next).toBeEnabled();
 }
 
-async function completeFinish(page: Page) {
+async function finishAnimations(page: Page) {
   await page.evaluate(() => {
     for (const animation of document.getAnimations()) animation.finish();
   });
+}
+
+async function completeFinish(page: Page) {
+  await finishAnimations(page);
   await expectResult(page);
 }
 
@@ -116,6 +121,31 @@ test("reduced motion goes straight to the result", async ({ page }) => {
   await expectResult(page);
 });
 
+test("hidden arrows ignore keyboard and touch until the finish is cancelled", async ({
+  page,
+}) => {
+  const { previous, next, announcement } = pager(page);
+  await finishAt(page, 0.25, 260);
+  await previous.press("Enter");
+  await expect(page.getByRole("heading", { name: "ASTREIN!" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(previous).not.toBeFocused();
+  await expect(next).not.toBeFocused();
+  await previous.tap({ force: true });
+
+  await page.evaluate(() => {
+    for (const animation of document.getAnimations()) animation.cancel();
+  });
+  await expect(tile(page, "S")).toBeHidden();
+  await expect(announcement).toHaveText("Seite 2 von 2");
+  await previous.press("Enter");
+  await expect(announcement).toHaveText("Seite 1 von 2");
+  await expect(next).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(announcement).toHaveText("Seite 2 von 2");
+  await expect(previous).toBeFocused();
+});
+
 test("turning on reduced motion interrupts a finish without losing the result", async ({
   page,
 }) => {
@@ -141,6 +171,31 @@ test("browsers without Web Animations still show the result", async ({
   });
   await button(page, "Wort prüfen").tap();
   await expectResult(page);
+});
+
+test.describe("landscape with the list beside play", () => {
+  test.use({ viewport: { width: 844, height: 510 } });
+  test("keep the pager usable throughout the finish without stealing focus", async ({
+    page,
+  }) => {
+    const { previous, next, announcement } = pager(page);
+    await expect(previous).toBeEnabled();
+    await finishAt(page, 0.25, 260);
+    await expect(tile(page, "S")).toBeVisible();
+    // Activate without focusing, as on browsers that don't focus tapped buttons.
+    await previous.dispatchEvent("click");
+    await expect(announcement).toHaveText("Seite 1 von 2");
+    await expect(page.getByRole("heading", { name: "ASTREIN!" })).toBeFocused();
+    await next.tap();
+    await expect(announcement).toHaveText("Seite 2 von 2");
+    await previous.press("Enter");
+    await expect(next).toBeFocused();
+    await finishAnimations(page);
+    await expect(tile(page, "S")).toBeHidden();
+    await expect(next).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(announcement).toHaveText("Seite 2 von 2");
+  });
 });
 
 test.describe("landscape phone", () => {

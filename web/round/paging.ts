@@ -17,8 +17,13 @@ export function enablePaging(
     for (const [i, row] of rows.entries()) {
       row.hidden = i < starts[page] || i >= end;
     }
+    const focused = document.activeElement;
     previous.disabled = page === 0;
     next.disabled = page === starts.length - 1;
+    if (focused === previous && previous.disabled && !next.disabled)
+      next.focus();
+    if (focused === next && next.disabled && !previous.disabled)
+      previous.focus();
     announcement.textContent = `Seite ${page + 1} von ${starts.length}`;
   }
 
