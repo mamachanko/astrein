@@ -2,6 +2,7 @@ import { berlinDate, drawPuzzle } from "../../rules/daily.ts";
 import { isIsogram, Round } from "../../rules/round.ts";
 import { playFinish } from "./finish.ts";
 import { glyphs, showFeedback } from "./lettering.ts";
+import { prepareOffline } from "./offline.ts";
 import { enablePaging } from "./paging.ts";
 import { setupRoswitha } from "./roswitha.ts";
 import { setupShuffle } from "./shuffle.ts";
@@ -241,6 +242,7 @@ const roswitha = setupRoswitha(
   element("#reply span"),
 );
 const dialog = element<HTMLDialogElement>("dialog");
+if (daily) void prepareOffline(element("#offline"));
 element("#required-letter").textContent =
   `Das rote ${round.puzzle.center} muss dabei sein.`;
 help.onclick = () => {

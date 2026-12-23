@@ -42,6 +42,15 @@ again to check the available points and every solution in A–Z order.
 The [draw rule](docs/daily-draw.md) and [worked examples](tests/daily-examples.ts)
 also run in Node.js. Both previews use hand-written examples.
 
+To try offline play, open `/?daily` on the printed **localhost** URL.
+Service workers need a secure context, so a phone using the plain HTTP
+Network URL can play online only. Tap the title and wait for **Offline
+spielbar**. The browser has then verified and stored the game and complete
+test edition. If the download fails, reload while connected to retry.
+Close the browser, stop the server and reopen the same URL in the same
+browser profile. New puzzles follow Berlin time for as long as the device
+keeps the files. If the browser clears them, open the link online again.
+
 The round builds into `dist-round/`. The public build still starts at
 `web/index.html` and uploads only `dist/`. The title, control icons and
 lettering on tiles and feedback messages adapt the repository’s
