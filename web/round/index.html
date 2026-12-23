@@ -18,7 +18,7 @@
       </h1>
       <header>
         <span id="score">0 / 80</span>
-        <span id="count">0 Wörter</span>
+        <button type="button" id="count" aria-controls="finds" disabled>0 Wörter</button>
         <progress value="0" max="80" aria-label="Punkte"></progress>
       </header>
       <section id="entry" aria-label="Eingabe">
@@ -45,7 +45,21 @@
         </button>
       </div>
       <h2 tabindex="-1">ASTREIN!</h2>
-      <ol aria-label="Gefundene Wörter"></ol>
+      <div id="finds">
+        <ol aria-label="Gefundene Wörter"></ol>
+        <footer>
+          <button type="button" id="previous" aria-label="Vorige Seite">
+            <svg aria-hidden="true" viewBox="0 0 40 40"><path d="M25 9L14 20l11 11"/></svg>
+          </button>
+          <output aria-label="Wörterliste" aria-atomic="true"></output>
+          <button type="button" id="back" aria-label="Zurück zum Spiel">
+            <svg aria-hidden="true" viewBox="0 0 40 40"><path d="M15 8L4 19l11 11M5 19h17c9 0 13 5 13 13"/></svg>
+          </button>
+          <button type="button" id="next" aria-label="Nächste Seite">
+            <svg aria-hidden="true" viewBox="0 0 40 40"><path d="M15 9l11 11-11 11"/></svg>
+          </button>
+        </footer>
+      </div>
     </main>
     <dialog aria-labelledby="help-title">
       <form method="dialog">
@@ -56,6 +70,7 @@
       <p>Tippe mindestens vier Buchstaben an. Das rote S muss dabei sein. Jeder Buchstabe darf mehrmals vorkommen.</p>
       <p>Schreibe Ä, Ö, Ü und ß als AE, OE, UE und SS.</p>
       <p>Tippe links auf Löschen für einen Buchstaben. Halte die Taste eine halbe Sekunde gedrückt, um alles zu löschen. Die Pfeile mischen die äußeren Buchstaben. Der Haken prüft dein Wort.</p>
+      <p>Siehst du deine gefundenen Wörter nicht? Tippe auf die Wortanzahl. Mit dem gebogenen Pfeil oder der Wortanzahl kommst du zurück zum Spiel.</p>
       <p>Vier Buchstaben bringen einen Punkt. Sonst zählt jeder Buchstabe einen Punkt. Verwendest du alle sieben genau einmal, ist das ein Isogramm und bringt insgesamt zehn Punkte.</p>
       <p>Diese Proberunde hat eine kleine Wortliste. Beim Neuladen beginnt sie von vorn.</p>
     </dialog>
