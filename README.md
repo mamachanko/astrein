@@ -64,3 +64,9 @@ variables as public. Never put secrets in them.
 
 See [publishing and troubleshooting](docs/publishing.md) for checks, branch
 protection, domain setup and recovery.
+
+## Refresh the example corpus
+
+Run `npm run corpus:refresh` to rebuild the invented examples and see which
+spellings changed. See [corpus maintenance](corpus/README.md) for adding a
+word, reviewing source credits and reproducing the CI check.

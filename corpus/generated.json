@@ -1,0 +1,24 @@
+{
+  "sha256": {
+    "additions.txt": "3a623ba08b4e34ff6f8e0abda4360695195ac067342af7242b6a7059f36f1951",
+    "example.txt": "ffc5294d1e5480fb1807d05808fdf2590bef947e6af4fc77760e3d1e3eab7748"
+  },
+  "words": {
+    "AESTE": [
+      "example.txt"
+    ],
+    "ANHOEREN": [
+      "example.txt"
+    ],
+    "GRUESSE": [
+      "additions.txt",
+      "example.txt"
+    ],
+    "OELE": [
+      "additions.txt"
+    ],
+    "TEEEI": [
+      "example.txt"
+    ]
+  }
+}
