@@ -241,36 +241,65 @@ test("unknown and repeated words clear the draft and keep the first score", asyn
   await expect(page.getByText("1 Wort", { exact: true })).toBeVisible();
 });
 
-for (const [last, points, total] of [
-  ["STERN", 5, 80],
-  ["WARTENS", 10, 85],
+for (const [last, points, total, reducedMotion] of [
+  ["STERN", 5, 80, "no-preference"],
+  ["WARTENS", 10, 85, "no-preference"],
+  ["WARTENS", 10, 85, "reduce"],
 ] as const) {
-  test(`finish at ${total} and show the final answer in discovery order`, async ({
+  const motion = reducedMotion === "reduce" ? "reduced" : "normal";
+  test(`finish at ${total} on the final answer's page with ${motion} motion`, async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.emulateMedia({ reducedMotion });
     for (const word of firstTwelve) await submit(page, word);
     await expect(page.getByText("75 / 80", { exact: true })).toBeVisible();
+    const finds = page.getByRole("listitem");
+    const announcement = page.getByRole("status", { name: "Wörterliste" });
+    if (reducedMotion === "reduce") {
+      await button(page, "12 Wörter").tap();
+      await expect(finds).toHaveCount(12);
+      await expect(announcement).toBeHidden();
+      await button(page, "Zurück zum Spiel").tap();
+    }
+
     await submit(page, last);
+    if (reducedMotion === "reduce") {
+      // Check the first view without waiting for a transparent list to fade in.
+      const visible = await finds.evaluateAll((rows) =>
+        rows
+          .filter((row) => row.checkVisibility({ opacityProperty: true }))
+          .map((row) => row.textContent),
+      );
+      expect(visible).toContain(`${last}+${points}`);
+    }
     await expect(page.getByRole("heading", { name: "ASTREIN!" })).toBeFocused();
     await expect(
       page.getByText(`${total} / 80`, { exact: true }),
     ).toBeVisible();
     await expect(page.getByText("13 Wörter", { exact: true })).toBeVisible();
-    const finds = page.getByRole("listitem");
-    const announcement = page.getByRole("status", { name: "Wörterliste" });
     await expect(announcement).toHaveText("Seite 2 von 2");
-    await expect(finds.last()).toContainText(last);
-    await expect(finds.last()).toContainText(`+${points}`);
+    await expect(finds.last()).toHaveText(`${last}+${points}`);
     await expect(finds.last()).toBeInViewport({ ratio: 1 });
     await expect(tile(page, "S")).toBeHidden();
     await expect(button(page, "Wort prüfen")).toBeHidden();
     const second = await finds.allTextContents();
     await button(page, "Vorige Seite").tap();
     await expect(announcement).toHaveText("Seite 1 von 2");
-    const all = [...(await finds.allTextContents()), ...second];
-    expect(all.map((find) => find.split("+")[0])).toEqual([
-      ...firstTwelve,
-      last,
+    expect([...(await finds.allTextContents()), ...second]).toEqual([
+      "WASSER+6",
+      "STERNWARTE+10",
+      "STRASSEN+8",
+      "RASEN+5",
+      "TASSEN+6",
+      "WESEN+5",
+      "WESTEN+6",
+      "STERNE+6",
+      "TASTEN+6",
+      "NESTER+6",
+      "TESTEN+6",
+      "ERNST+5",
+      `${last}+${points}`,
     ]);
     await button(page, "Nächste Seite").tap();
     await expect(finds).toHaveText(second);
