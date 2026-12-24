@@ -9,6 +9,7 @@ import { publishedDecoder } from "./release.ts";
 
 type Example = {
   share: string;
+  reshare?: string;
   block: string;
   expected: { puzzleDate: string; edition: number };
 };
@@ -16,7 +17,7 @@ type Example = {
 // The invented edition 0 result in the decoder guide. Keep this vector
 // independent of the current corpus, encoder and scoring implementation.
 const block = "⠁⠁⠁⠁⠁⠁⠁\n⠁⠁⠁⠁⠒⣺⣋\n⣆⠲⣺⡇⢑⣃⠡";
-const example = {
+export const example = {
   block,
   share: `https://astrein.maxbrauer.com
 29.03.2026
@@ -53,7 +54,7 @@ ${block}`,
 export function checkDecoder(
   source: string,
   cwd: string,
-  { share, block, expected }: Example = example,
+  { share, reshare, block, expected }: Example = example,
 ) {
   const cache = mkdtempSync(join(cwd, "npm-cache-"));
   const env = {
@@ -92,27 +93,30 @@ export function checkDecoder(
     join(cwd, "offline.mjs"),
     "globalThis.fetch = () => process.exit(1);",
   );
-  const offline = execFileSync(
-    join(cwd, "bin/astrein"),
-    ["decode", "--date", expected.puzzleDate, "--fingerprint", block],
-    {
+  function offline(args: string[], input?: string) {
+    const output = execFileSync(join(cwd, "bin/astrein"), ["decode", ...args], {
       cwd,
       env: { ...env, NODE_OPTIONS: "--import=./offline.mjs" },
+      input,
       encoding: "utf8",
-    },
-  );
-  assert.deepEqual(JSON.parse(offline), expected);
+    });
+    assert.deepEqual(JSON.parse(output), expected);
+  }
+  offline(["--date", expected.puzzleDate, "--fingerprint", block]);
+  if (reshare !== undefined) offline([], reshare);
 }
 
-if (import.meta.main) {
+export async function verifyPublished(result: Example) {
   const url = await publishedDecoder("mamachanko/astrein");
   const cwd = mkdtempSync(join(tmpdir(), "astrein-verify-"));
   try {
-    checkDecoder(url, cwd);
+    checkDecoder(url, cwd, result);
     console.log(
-      `Verified ${url} with edition 0 through npx and offline installation.`,
+      `Verified ${url} with edition ${result.expected.edition} through npx and offline installation.`,
     );
   } finally {
     rmSync(cwd, { force: true, recursive: true });
   }
 }
+
+if (import.meta.main) await verifyPublished(example);

@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 import { berlinDate } from "../../rules/daily.ts";
+import { example } from "../../tools/decoder/verify.ts";
 import { button, tile } from "./play-round.ts";
 
 test("an anonymous visitor can play today’s Berlin puzzle", async ({
@@ -14,7 +15,10 @@ test("an anonymous visitor can play today’s Berlin puzzle", async ({
   });
 
   const edition = page.waitForResponse(/\/editions\/\d+\.json$/);
-  const response = await page.goto("/");
+  // Pages receives the same HTTPS link as the edition 0 history message.
+  const link =
+    process.env.ASTREIN_LIVE === "1" ? example.share.split("\n")[0] : "/";
+  const response = await page.goto(link);
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL(`${baseURL}/`);
   await expect(page).toHaveTitle("Astrein – Das tägliche Wortspiel");

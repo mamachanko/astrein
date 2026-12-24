@@ -11,9 +11,11 @@ with write access.
 Only a passing run on `main` can publish. Runs on `main` queue through
 the live check. **Publish and verify edition** archives the verified corpus
 and supplies [the active and pending editions](editions.md#when-a-change-reaches-players)
-from verified downloads. **Verify the archived game before deployment**
-runs integration and browser checks on the final Pages artifact before
-**Deploy to Pages** can run.
+from verified downloads. **Publish and verify decoder** checks the public
+GitHub Release. **Verify the archived game before deployment** requires
+both publications and tests the final Pages artifact, including the
+[exact copied message](#check-sharing-before-deployment). Only then can
+**Deploy to Pages** run.
 The workflow checks the head of `main` before starting the archive,
 immediately before publishing a draft and before deploying to Pages.
 If a newer merge has landed at any of those checks, the run skips
@@ -118,13 +120,44 @@ a public GitHub Release, so no npm registry setup or credentials are needed.
    A mismatch in the date, puzzle, totals or any ordered answer fails the job.
 
 Run `npm run verify:decoder` from the checkout to repeat the public check
-without publishing anything. Before enabling a new sharing format, add
-its exact message and independently checked result to
-[the verification](../tools/decoder/verify.ts) and require this check
-before deploying the game.
+without publishing anything.
 
 For an interrupted publication, rerun **Astrein** on current `main`.
 Identical bytes resume the matching draft or verify the existing release.
 A changed tarball under an existing version fails. Investigate unexpected
 differences or a bad checksum before bumping the version in a corrective PR.
 Never replace historical assets or move their tags.
+
+## Check sharing before deployment
+
+On each release the [browser check](../tests/browser/sharing.spec.ts)
+plays an invented round from archived edition 0. It compares the copied
+message with the fixed example in the guide and adds a spelling that
+shifts the solution order in a simulated replacement. It disconnects
+the browser and opens the original result from history. Copy and
+simulated system sharing must reproduce the message without a network
+request. No message is sent. After deployment, the live check opens
+that same HTTPS link in a clean browser and plays today's puzzle.
+
+The published CLI reads the exact copy through npx and the later copy
+through an offline installation. Both must match the independently
+checked date, edition, puzzle, ordered words, points, flags and totals.
+The check also plays a past date with each active and pending edition
+in the final artifact and submits those copies to the published decoder.
+
+To repeat this check online, unpack the final `github-pages` artifact for
+the commit under test into `dist/` and run the following command.
+
+```sh
+ASTREIN_VERIFY_SHARING=1 npm run test:e2e -- --project site
+```
+
+Local builds use number 0 for the checkout's corpus. Their messages may
+require different data from the published archive. The ordinary PR checks
+use local fixtures and do not require a published candidate.
+
+Before changing the format, add a fixed example with independent expected
+answers to [the verification](../tools/decoder/verify.ts) and play that
+example in the browser check. Keep earlier examples. If the package,
+archive or a decode fails verification, Pages keeps the previous client.
+Fix the incompatibility through a PR and rerun the workflow.

@@ -92,15 +92,29 @@ test("the public version has a permanent tarball and checksum, even after a data
   assert.equal(server.releases.length, 1);
 });
 
-test("npx and an offline installation read the same result outside the checkout", () => {
-  const editions = join(directory, ".astrein", "editions");
+function recipientHome() {
+  const home = mkdtempSync(join(directory, "recipient-"));
+  const editions = join(home, ".astrein", "editions");
   mkdirSync(editions, { recursive: true });
   copyFileSync("tests/fixtures/editions/1.json", join(editions, "1.json"));
-  checkDecoder(tarball, directory, {
-    share,
-    expected,
-    block,
-  });
+  return home;
+}
+
+test("npx and an offline installation read the same result outside the checkout", () => {
+  checkDecoder(tarball, recipientHome(), { share, expected, block });
+});
+
+test("a successful first decode cannot mask a changed history message", () => {
+  assert.throws(
+    () =>
+      checkDecoder(tarball, recipientHome(), {
+        share,
+        expected,
+        block,
+        reshare: share.replace("80P", "81P"),
+      }),
+    /warnings/,
+  );
 });
 
 test("the decoder release command refuses branches and pull requests", () => {

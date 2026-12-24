@@ -1,6 +1,7 @@
 import sources from "../corpus/sources.json" with { type: "json" };
 import { berlinDate, type DrawEdition } from "../rules/daily.ts";
 import { openDaily } from "./round/daily-game.ts";
+import { nativePromptOpen, showShare } from "./round/sharing.ts";
 import { element } from "./round/view.ts";
 
 element("#credits").hidden = false;
@@ -35,7 +36,10 @@ async function download() {
     element<HTMLAnchorElement>("#notices").href = URL.createObjectURL(
       new Blob([data.notices], { type: "text/plain;charset=utf-8" }),
     );
-    return openDaily({ ...data, corpus: new Set(data.corpus) }, () => false);
+    return openDaily(
+      { ...data, corpus: new Set(data.corpus) },
+      nativePromptOpen,
+    );
   }
 }
 
@@ -43,7 +47,7 @@ export async function dailyGame() {
   for (;;) {
     try {
       const game = await download();
-      return { game, round: game.round, share: undefined };
+      return { game, round: game.round, share: showShare };
     } catch {
       const retry = element<HTMLDialogElement>("#load-error");
       retry.oncancel = (event) => event.preventDefault();

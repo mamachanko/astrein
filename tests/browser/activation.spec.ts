@@ -194,7 +194,7 @@ test("after a late deployment and interrupted retry an offline player finishes t
   for (const word of dailyExamples[1].solutions.slice(1))
     await submit(page, word);
   await expect(page.getByText("80 / 80")).toBeVisible();
-  await expect(button(page, "Ergebnis teilen")).toHaveCount(0);
+  await expect(button(page, "Ergebnis teilen")).toBeVisible();
   const old = await openHistory(page);
   await expect(old).toContainText("Ausgabe 1");
   const fingerprint = await old.getByLabel("Fingerabdruck").textContent();
@@ -207,7 +207,9 @@ test("after a late deployment and interrupted retry an offline player finishes t
   await expect(tile(page, "H", "H")).toBeVisible();
   for (const word of dailyExamples[2].solutions) await submit(page, word, "H");
   const history = await openHistory(page);
-  await expect(button(page, "Ergebnis teilen")).toHaveCount(0);
+  await expect(
+    history.getByRole("button", { name: "Ergebnis teilen" }),
+  ).toBeVisible();
   await expect(history).toContainText("Ausgabe 3");
   await expect(history.getByLabel("Fingerabdruck")).toHaveText(/^⠁⠄/);
   await history.getByRole("combobox").selectOption("31.03.2026");

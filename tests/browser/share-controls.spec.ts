@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
+import fixture from "../fixtures/editions/1.json" with { type: "json" };
 import { fingerprintExample } from "../fingerprint-example.ts";
 import { block, expected, share } from "../share-example.ts";
 import {
@@ -11,11 +12,26 @@ import {
   tile,
 } from "./play-round.ts";
 
+test.skip(
+  process.env.ASTREIN_LIVE === "1",
+  "Controlled local deployments only",
+);
+test.use({ hasTouch: true, serviceWorkers: "block" });
+
+test.beforeEach(async ({ page }) => {
+  await page.route("**/activation.json", (route) =>
+    route.fulfill({ json: { active: fixture.edition } }),
+  );
+  await page.route("**/editions/1.json", (route) =>
+    route.fulfill({ json: fixture }),
+  );
+});
+
 test("copy a spoiler-free result after midnight and decode it in discovery order", async ({
   page,
 }) => {
   await page.clock.install({ time: new Date("2026-03-30T21:58:00Z") });
-  await page.goto("/?daily");
+  await page.goto("/");
   await page.evaluate(() => {
     let text = "";
     Object.defineProperty(navigator, "clipboard", {
@@ -78,7 +94,7 @@ test("cancelling the share sheet after midnight keeps yesterday's result until a
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.setFixedTime(new Date("2026-03-30T21:59:59Z"));
-  await page.goto("/?daily");
+  await page.goto("/");
   for (const { word } of expected.answers.slice(0, -1))
     await submit(page, word);
   await page.clock.setFixedTime(new Date("2026-03-30T22:00:00Z"));
@@ -138,7 +154,7 @@ async function reopenResult(page: Page, date = expected.puzzleDate) {
       },
     ],
   );
-  await page.goto("/?daily");
+  await page.reload();
   await button(page, "Ergebnis teilen").tap();
   return page.getByRole("dialog", { name: "Dein Ergebnis" });
 }
