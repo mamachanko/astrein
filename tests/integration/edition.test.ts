@@ -21,6 +21,10 @@ test("the release archive carries the verified corpus, credits and ordered pool"
   assert.equal(data.spelling, "az-v1");
   assert.equal(data.scoring, "points-v1");
   assert.equal(data.solutionOrder, "az-v1");
+  assert.deepEqual(
+    data.eligibility,
+    JSON.parse(readFileSync("corpus/eligibility.json", "utf8")),
+  );
   assert.equal(data.notices, readFileSync("corpus/CREDITS.txt", "utf8"));
   const { words } = JSON.parse(readFileSync("corpus/generated.json", "utf8"));
   assert.deepEqual(data.corpus, Object.keys(words));

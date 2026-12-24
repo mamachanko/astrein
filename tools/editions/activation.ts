@@ -1,6 +1,12 @@
 import { execFileSync } from "node:child_process";
 import { berlinDate } from "../../rules/daily.ts";
-import { editionData, rulesV1 } from "./archive.ts";
+import {
+  editionData,
+  eligibility,
+  eligibilityFile,
+  familiarityFile,
+  rulesV1,
+} from "./archive.ts";
 
 type Change = { merged: string; edition: number };
 
@@ -39,10 +45,20 @@ function rulesAt(cwd: string, sha: string): typeof rulesV1 {
     : rulesV1;
 }
 
+function settingsAt(cwd: string, sha: string) {
+  if (git(cwd, "ls-tree", sha, "--", eligibilityFile))
+    return JSON.parse(git(cwd, "show", `${sha}:${eligibilityFile}`));
+}
+
 export function taggedEdition(cwd: string, sha: string) {
   const { words } = JSON.parse(git(cwd, "show", `${sha}:${generated}`));
   const notices = git(cwd, "show", `${sha}:${credits}`);
-  return editionData(words, notices, rulesAt(cwd, sha));
+  const settings = settingsAt(cwd, sha);
+  const selection =
+    settings === undefined
+      ? undefined
+      : eligibility(settings, git(cwd, "show", `${sha}:${familiarityFile}`));
+  return editionData(words, notices, rulesAt(cwd, sha), selection);
 }
 
 // A visual-only retry keeps the start of the uninterrupted run of inputs
@@ -52,8 +68,8 @@ export function mergedEditions(tags: Map<number, string>, cwd = process.cwd()) {
     throw new Error("Complete main history required for activation");
   function inputs(sha: string) {
     return (
-      git(cwd, "ls-tree", sha, "--", generated, credits) +
-      JSON.stringify(rulesAt(cwd, sha))
+      git(cwd, "ls-tree", sha, "--", generated, credits, familiarityFile) +
+      JSON.stringify([rulesAt(cwd, sha), settingsAt(cwd, sha)])
     );
   }
   const tagged = new Map(Array.from(tags, ([edition, sha]) => [sha, edition]));
@@ -66,6 +82,8 @@ export function mergedEditions(tags: Map<number, string>, cwd = process.cwd()) {
       "--",
       generated,
       credits,
+      eligibilityFile,
+      familiarityFile,
       ruleFile,
     )
       .trim()

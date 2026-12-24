@@ -4,18 +4,107 @@ import { hash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import test, { type TestContext } from "node:test";
+import { drawPuzzle } from "../../rules/daily.ts";
+import { decodeFingerprint } from "../../rules/fingerprint.ts";
+import { taggedEdition } from "../../tools/editions/activation.ts";
 import { editionData, rulesV1 } from "../../tools/editions/archive.ts";
 import {
   activationFor,
   gameFiles,
   publish,
 } from "../../tools/editions/publish.ts";
+import { downloadEdition } from "../../tools/editions/read.ts";
 import { writeManifest } from "../../tools/editions/site.ts";
 import { stageRecovery } from "../../tools/restore.ts";
 import { history } from "../merges.ts";
 import { ReleaseServer } from "../release-server.ts";
 
 const corpus = "corpus/generated.json";
+
+test("tuning eligibility alone preserves the old pool and activates the new one the next Berlin day", async (t) => {
+  const { cwd, change } = history(t);
+  const server = new ReleaseServer();
+  const snapshot = ["+SEES", "E".repeat(80), "S".repeat(90)].join("\n");
+  const words = Object.fromEntries(
+    ["STEIRAN", "A".repeat(70), "SEES", "E".repeat(80), "S".repeat(90)].map(
+      (word) => [word, ["test"]],
+    ),
+  );
+  const settings = (minimumCommonPoints: number) =>
+    JSON.stringify({
+      minimumCommonPoints,
+      minimumVeryCommonShortWords: 1,
+      familiaritySha256: hash("sha256", snapshot),
+    });
+  const first = "2026-03-26T14:00:00Z";
+  change("corpus/CREDITS.txt", "Example", first);
+  const original = change(corpus, JSON.stringify({ words }), first);
+  change("corpus/familiarity.txt", snapshot, "2026-03-27T14:00:00Z");
+  const filtered = change(
+    "corpus/eligibility.json",
+    settings(80),
+    "2026-03-27T15:00:00Z",
+  );
+  const tuned = change(
+    "corpus/eligibility.json",
+    settings(90),
+    "2026-03-29T22:00:00Z",
+  );
+  const run = { repository: "owner/game", token: "test", sha: tuned };
+  for (const [number, sha] of [original, filtered, tuned].entries()) {
+    server.main = sha;
+    const data = taggedEdition(cwd, sha);
+    assert.deepEqual(
+      data.pool.map((b) => b.center),
+      [["A", "E", "S"], ["E", "S"], ["S"]][number],
+    );
+    assert.equal(await publish(data, { ...run, sha }, server.fetch), number);
+  }
+  const archived = await downloadEdition(run.repository, 0, server.fetch);
+  const old = drawPuzzle(
+    { ...archived, corpus: new Set(archived.corpus) },
+    "2026-03-27",
+  );
+  assert.equal(old.center, "A");
+  assert.deepEqual(old.solutions, ["A".repeat(70), "STEIRAN"]);
+  const result = decodeFingerprint(
+    { ...old, codec: archived.codec },
+    `${"⠁".repeat(20)}⠅`,
+  );
+  assert.deepEqual(result.answers, [
+    { word: "STEIRAN", points: 10 },
+    { word: "A".repeat(70), points: 70 },
+  ]);
+
+  const plan = await activationFor(run, 2, "2026-03-30", server.fetch, cwd);
+  assert.deepEqual(plan, {
+    active: 1,
+    pending: { edition: 2, from: "2026-03-31" },
+  });
+  const staged = await gameFiles(run, plan, server.fetch, cwd);
+  const active = JSON.parse(staged["editions/1.json"]);
+  const pending = JSON.parse(staged["editions/2.json"]);
+  assert.deepEqual(active.corpus, pending.corpus);
+  assert.deepEqual(active.pool, [
+    { letters: "AEINRST", center: "E" },
+    { letters: "AEINRST", center: "S" },
+  ]);
+  assert.deepEqual(pending.pool, [{ letters: "AEINRST", center: "S" }]);
+  assert.deepEqual(
+    await activationFor(run, 2, "2026-03-31", server.fetch, cwd),
+    { active: 2 },
+  );
+});
+
+test("a tag with invalid eligibility settings cannot use the original draw", (t) => {
+  const { cwd, change } = history(t);
+  const day = "2026-03-26T14:00:00Z";
+  change("corpus/CREDITS.txt", notices, day);
+  change(corpus, JSON.stringify({ words }), day);
+  change("corpus/familiarity.txt", long, day);
+  const invalid = change("corpus/eligibility.json", "null", day);
+  assert.throws(() => taggedEdition(cwd, invalid), /eligibility minimums/i);
+});
 
 test("the first-parent merge dates survive deferred publication and a later client-only merge", async (t) => {
   const { cwd, change } = history(t);

@@ -183,6 +183,15 @@ variables as public. Never put secrets in them.
 See [publishing and troubleshooting](docs/publishing.md) for checks, branch
 protection, domain setup and recovery.
 
+## Tune daily puzzle eligibility
+
+Edit [the two minimums](corpus/eligibility.json) and run `npm run build`.
+The defaults require 160 points from common words and five very common
+short words for the chosen center. Leave the snapshot checksum alone.
+Run `node -p "require('./dist/editions/0.json').pool.length"` to see how
+many puzzles qualify locally. The [draw rules](docs/daily-draw.md) explain
+what counts. All solution words still count toward the 80-point goal.
+
 ## Refresh the German corpus
 
 Run `npm run corpus:refresh` to rebuild the word list and credits offline.

@@ -18,8 +18,8 @@ type Settings = Eligibility["settings"] & {
 
 export function eligibility(settings: Settings, snapshot: string) {
   for (const minimum of [
-    settings.minimumCommonPoints,
-    settings.minimumVeryCommonShortWords,
+    settings?.minimumCommonPoints,
+    settings?.minimumVeryCommonShortWords,
   ]) {
     if (!Number.isSafeInteger(minimum) || minimum < 0)
       throw new Error("Eligibility minimums must be nonnegative integers");
@@ -60,7 +60,16 @@ export function verifiedEdition() {
   );
   execFileSync(process.execPath, [refresh, "--check"]);
   const { words } = JSON.parse(readFileSync("corpus/generated.json", "utf8"));
-  return editionData(words, readFileSync("corpus/CREDITS.txt", "utf8"));
+  const selection = eligibility(
+    JSON.parse(readFileSync(eligibilityFile, "utf8")),
+    readFileSync(familiarityFile, "utf8"),
+  );
+  return editionData(
+    words,
+    readFileSync("corpus/CREDITS.txt", "utf8"),
+    rulesV1,
+    selection,
+  );
 }
 
 export type EditionData = ReturnType<typeof editionData>;
