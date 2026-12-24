@@ -17,30 +17,65 @@ function letterMask(word: string) {
   return bits;
 }
 
-export function buildPool(corpus: ReadonlySet<string>) {
+export type Eligibility = {
+  settings: {
+    minimumCommonPoints: number;
+    minimumVeryCommonShortWords: number;
+  };
+  common: ReadonlySet<string>;
+  veryCommonShort: ReadonlySet<string>;
+};
+
+function counts() {
+  return { points: 0, commonPoints: 0, veryCommonShortWords: 0 };
+}
+
+export function buildPool(
+  corpus: ReadonlySet<string>,
+  eligibility?: Eligibility,
+) {
+  const minimums = eligibility?.settings;
   const sets = new Set<string>();
-  const scores = new Map<number, number>();
+  const scores = new Map<number, ReturnType<typeof counts>>();
   for (const word of corpus) {
     if (!/^[A-Z]{4,}$/.test(word)) continue;
     if (isIsogram(word)) sets.add([...word].sort().join(""));
     const mask = letterMask(word);
-    scores.set(mask, (scores.get(mask) ?? 0) + answerPoints(word));
+    const score = scores.get(mask) ?? counts();
+    const points = answerPoints(word);
+    score.points += points;
+    if (eligibility?.common.has(word)) {
+      score.commonPoints += points;
+      if (word.length <= 5 && eligibility.veryCommonShort.has(word))
+        score.veryCommonShortWords++;
+    }
+    scores.set(mask, score);
   }
   const pool: Board[] = [];
   for (const letters of [...sets].sort()) {
     // All spellings with the same distinct letters qualify together. Visit
     // the 127 nonempty subsets of this board instead of scanning the corpus.
     const board = letterMask(letters);
-    const totals = Array<number>(7).fill(0);
+    const totals = Array.from({ length: 7 }, counts);
     for (let mask = board; mask; mask = (mask - 1) & board) {
-      const points = scores.get(mask);
-      if (!points) continue;
+      const score = scores.get(mask);
+      if (!score) continue;
       for (let i = 0; i < letters.length; i++) {
-        if (mask & letterMask(letters[i])) totals[i] += points;
+        if (!(mask & letterMask(letters[i]))) continue;
+        totals[i].points += score.points;
+        totals[i].commonPoints += score.commonPoints;
+        totals[i].veryCommonShortWords += score.veryCommonShortWords;
       }
     }
-    for (const [i, points] of totals.entries()) {
-      if (points >= targetScore) pool.push({ letters, center: letters[i] });
+    for (const [i, total] of totals.entries()) {
+      if (total.points < targetScore) continue;
+      if (
+        minimums &&
+        (total.commonPoints < minimums.minimumCommonPoints ||
+          total.veryCommonShortWords < minimums.minimumVeryCommonShortWords)
+      )
+        continue;
+      pool.push({ letters, center: letters[i] });
     }
   }
   if (!pool.length) throw new Error("No eligible puzzles in corpus");
