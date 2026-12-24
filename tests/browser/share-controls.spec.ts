@@ -289,27 +289,41 @@ test("show more below only while the result overflows after resizing or rotating
   await expect(more).toBeHidden();
 });
 
-test("swipe the message to reveal the rest of the fingerprint", async ({
+function atMessageEnd(node: Element) {
+  return (
+    node.scrollTop > 0 &&
+    node.scrollHeight - node.clientHeight - node.scrollTop <= 1
+  );
+}
+
+test("swipe through the enlarged message to the end of the fingerprint", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 400 });
   const dialog = await reopenResult(page);
+  await page.addStyleTag({ content: ":root {font-size: 200%}" });
   const preview = dialog.getByRole("region", { name: "Nachricht" });
   const more = dialog.getByRole("img", { name: "Weiter unten" });
   await expect(more).toBeVisible();
   const box = await preview.boundingBox();
   if (!box) throw new Error("Missing message");
   const touch = await page.context().newCDPSession(page);
-  await touch.send("Input.synthesizeScrollGesture", {
-    gestureSourceType: "touch",
-    x: box.x + box.width / 2,
-    y: box.y + box.height * 0.9,
-    yDistance: -box.height,
-  });
-  await expect(more).toBeHidden();
   await expect
-    .poll(() => preview.evaluate((node) => node.scrollTop))
-    .toBeGreaterThan(0);
+    .poll(
+      async () => {
+        await touch.send("Input.synthesizeScrollGesture", {
+          gestureSourceType: "touch",
+          preventFling: true,
+          x: box.x + box.width / 2,
+          y: box.y + box.height * 0.9,
+          yDistance: -box.height * 0.8,
+        });
+        return preview.evaluate(atMessageEnd);
+      },
+      { intervals: [100] },
+    )
+    .toBe(true);
+  await expect(more).toBeHidden();
 });
 
 test("scroll a long saved fingerprint without moving either action, even with large text", async ({
@@ -354,15 +368,7 @@ test("scroll a long saved fingerprint without moving either action, even with la
     await expect(more).toBeInViewport({ ratio: 1 });
     const before = [await copy.boundingBox(), await send.boundingBox()];
     await preview.getByRole("link").press("End");
-    await expect
-      .poll(() =>
-        preview.evaluate(
-          (node) =>
-            node.scrollTop > 0 &&
-            node.scrollHeight - node.clientHeight - node.scrollTop <= 1,
-        ),
-      )
-      .toBe(true);
+    await expect.poll(() => preview.evaluate(atMessageEnd)).toBe(true);
     await expect(more).toBeHidden();
     expect(
       await preview.evaluate((node) => node.scrollWidth <= node.clientWidth),
