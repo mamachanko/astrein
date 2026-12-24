@@ -8,10 +8,10 @@ Everyone playing the same **daily puzzle** can compare results, even if they pla
 The seven distinct letters from A–Z, **center letter**, rules and **solution words** shared by everyone playing a given **edition** on a **puzzle date**. Each letter can be used as often as needed.
 
 **Puzzle date**\
-The calendar date in Berlin on which a **daily puzzle** becomes available at midnight. Everyone gets the new puzzle at the same moment, wherever they play.
+The Berlin calendar date of a **daily puzzle**. The next puzzle becomes available worldwide at midnight in Berlin. Players who keep playing past midnight can finish their **round** with its original **puzzle date**.
 
 **Edition**\
-The **corpus** and rules for choosing a puzzle, spelling words, scoring a **round** and reading its **fingerprint**. Together, the **edition** and **puzzle date** identify the **daily puzzle** a player actually played.
+Each edition has a unique number and fixes the **corpus** and the ordered pool of eligible puzzles. It also fixes the rules for choosing a puzzle, spelling words, scoring **answers**, ordering **solution words** and decoding **fingerprints**. The edition number and **puzzle date** identify the **daily puzzle**.
 
 **Center letter**\
 The one letter of a **daily puzzle** that every **solution word** must contain at least once.
