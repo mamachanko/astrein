@@ -1,0 +1,105 @@
+#title {
+  grid-area: title;
+  height: 100%;
+  --portrait: 56px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--portrait);
+  align-items: center;
+  gap: 12px;
+  width: min(94%, calc(var(--logo) + var(--portrait) + 12px));
+}
+
+@media (min-width: 600px) and (min-height: 600px) {
+  #title {
+    --portrait: 74px;
+  }
+}
+
+h1 {
+  margin: 0;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  display: grid;
+  height: 85%;
+  align-items: center;
+  container-type: size;
+}
+
+#help,
+#reply {
+  grid-area: 1 / 1;
+  width: 100%;
+}
+
+#reply {
+  position: relative;
+  padding: 6px 8%;
+  min-height: max(44px, 21cqw);
+  /* Leave room for three lines and both edges of the tile. */
+  font-size: min(
+    calc(0.825rem + 1.8cqw),
+    10.5cqw,
+    calc((100cqh - 12px) / 3.45)
+  );
+  line-height: 1.15;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  transform-origin: right center;
+}
+
+#reply svg {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2.1;
+  overflow: visible;
+  filter: drop-shadow(0 2px var(--ink));
+}
+
+#reply span {
+  position: relative;
+}
+
+#title [inert] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+#reply[inert] span {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #help,
+  #reply {
+    transition:
+      opacity 115ms ease-out 54ms,
+      transform 145ms cubic-bezier(0.2, 0, 0, 1) 54ms,
+      visibility 0s 54ms;
+  }
+
+  #title [inert] {
+    transition:
+      opacity 82ms ease-in,
+      transform 82ms ease-in,
+      visibility 0s 82ms;
+  }
+
+  #help[inert] {
+    transform: translateY(-4px);
+  }
+
+  #reply[inert] {
+    transform: scale(0.97);
+  }
+
+  #reply span {
+    transition: opacity 95ms ease-out 82ms;
+  }
+
+  #reply[inert] span {
+    transition: opacity 50ms ease-in;
+  }
+}

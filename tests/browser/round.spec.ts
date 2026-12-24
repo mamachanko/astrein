@@ -1,0 +1,381 @@
+import { expect, type Page, test } from "@playwright/test";
+import { button, enter, firstTwelve, submit, tile } from "./play-round.ts";
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+});
+
+test("tap reusable letters on the board without a text field", async ({
+  page,
+}) => {
+  await expect(page.getByRole("progressbar")).toHaveAttribute("value", "0");
+  await expect(page.getByText("0 Wörter")).toBeVisible();
+  for (const letter of "WAESNRT")
+    await expect(tile(page, letter)).toBeVisible();
+  await expect(button(page, "Wort prüfen")).toBeDisabled();
+  await enter(page, "STRESS");
+  await expect(page.getByText("STRESS", { exact: true })).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await expect(button(page, "Wort prüfen")).toBeEnabled();
+});
+
+test("correct a draft, cancel by sliding off and hold for half a second to clear", async ({
+  page,
+}) => {
+  const remove = button(page, "Letzten Buchstaben löschen");
+  await enter(page, "STERR");
+  await remove.tap();
+  await expect(page.getByText("STER", { exact: true })).toBeVisible();
+
+  await page.clock.install();
+  await remove.hover();
+  await page.mouse.down();
+  await page.mouse.move(1, 1);
+  await page.clock.fastForward(501);
+  await remove.hover();
+  await page.mouse.up();
+  await expect(page.getByText("STER", { exact: true })).toBeVisible();
+
+  await page.mouse.down();
+  await page.clock.fastForward(501);
+  await expect(remove).toBeDisabled();
+  await page.mouse.up();
+  await expect(button(page, "Wort prüfen")).toBeDisabled();
+});
+
+const outerPositions = (page: Page) =>
+  Promise.all(
+    Array.from("WAENRT", (letter) => tile(page, letter).boundingBox()),
+  );
+
+async function pauseShuffleClock(page: Page) {
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1000);
+}
+
+async function touchMovingW(page: Page) {
+  await pauseShuffleClock(page);
+  await page.evaluate(() => {
+    Math.random = () => 0.1;
+  });
+  await button(page, "Buchstaben mischen").tap();
+  await page.clock.runFor(32);
+  const box = await tile(page, "W").boundingBox();
+  if (!box) throw new Error("Missing W");
+  const touch = await page.context().newCDPSession(page);
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+  });
+  return touch;
+}
+
+test("a touch enters the original tile once even as another moves underneath", async ({
+  page,
+}) => {
+  const touch = await touchMovingW(page);
+  await page.clock.runFor(96);
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await expect(page.getByText("W", { exact: true })).toBeVisible();
+});
+
+test("cancelling a touch leaves the moving tile available by keyboard", async ({
+  page,
+}) => {
+  const touch = await touchMovingW(page);
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchCancel",
+    touchPoints: [],
+  });
+  await expect(button(page, "Wort prüfen")).toBeDisabled();
+  await tile(page, "W").press("Enter");
+  await expect(page.getByText("W", { exact: true })).toBeVisible();
+});
+
+test("repeated taps let the current shuffle finish and queue just one more", async ({
+  page,
+}) => {
+  await pauseShuffleClock(page);
+  await enter(page, "ST");
+  const shuffle = button(page, "Buchstaben mischen");
+  const center = await tile(page, "S").boundingBox();
+  const start = await outerPositions(page);
+  await shuffle.tap();
+  await page.clock.runFor(96);
+  const moving = await outerPositions(page);
+  for (const box of moving) expect(start).not.toContainEqual(box);
+  await shuffle.tap();
+  await shuffle.tap();
+  expect(await outerPositions(page)).toEqual(moving);
+  expect(await tile(page, "S").boundingBox()).toEqual(center);
+  await enter(page, "R");
+
+  // The first shuffle has landed on the first frame after 200 ms.
+  await page.clock.runFor(112);
+  const first = await outerPositions(page);
+  for (const box of first) expect(start).toContainEqual(box);
+
+  // Press E as the second shuffle starts and release after it moves away.
+  await tile(page, "E").hover();
+  await page.mouse.down();
+  await page.clock.runFor(80);
+  for (const box of await outerPositions(page))
+    expect(start).not.toContainEqual(box);
+  expect(await tile(page, "S").boundingBox()).toEqual(center);
+  await page.clock.runFor(80);
+  await page.mouse.up();
+  await expect(page.getByText("STRE", { exact: true })).toBeVisible();
+
+  // At 448 ms the two 200 ms shuffles should both be over.
+  await page.clock.runFor(80);
+  const settled = await outerPositions(page);
+  for (const [i, box] of settled.entries()) {
+    expect(start).toContainEqual(box);
+    expect(box).not.toEqual(first[i]);
+  }
+  await page.clock.runFor(200);
+  expect(await outerPositions(page)).toEqual(settled);
+});
+
+test("turning on reduced motion settles an in-progress shuffle", async ({
+  page,
+}) => {
+  await pauseShuffleClock(page);
+  const start = await outerPositions(page);
+  await button(page, "Buchstaben mischen").tap();
+  await page.clock.runFor(96);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.runFor(16);
+  for (const box of await outerPositions(page))
+    expect(start).toContainEqual(box);
+});
+
+test("reduced motion moves all six outer letters immediately on every tap", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await pauseShuffleClock(page);
+  await enter(page, "ST");
+  let before = await outerPositions(page);
+  const center = await tile(page, "S").boundingBox();
+  const board = await page
+    .getByRole("group", { name: "Buchstaben" })
+    .boundingBox();
+  if (!center || !board) throw new Error("Missing center or board");
+  expect(center.x + center.width / 2).toBeCloseTo(board.x + board.width / 2, 1);
+  expect(center.y + center.height / 2).toBeCloseTo(
+    board.y + board.height / 2,
+    1,
+  );
+  for (let tap = 0; tap < 2; tap++) {
+    await button(page, "Buchstaben mischen").tap();
+    const after = await outerPositions(page);
+    for (const [i, position] of after.entries()) {
+      expect(before).toContainEqual(position);
+      expect(position).not.toEqual(before[i]);
+    }
+    before = after;
+  }
+  expect(await tile(page, "S").boundingBox()).toEqual(center);
+  await enter(page, "RESS");
+  await expect(page.getByText("STRESS", { exact: true })).toBeVisible();
+});
+
+test("correct the same draft until it includes the required center", async ({
+  page,
+}) => {
+  const message = page.getByRole("status");
+  await submit(page, "W");
+  await expect(message).toHaveText("Mindestens vier Buchstaben");
+  await expect(page.getByText("W", { exact: true })).toBeVisible();
+  await submit(page, "ARTEN");
+  await expect(message).toHaveText("Das S fehlt");
+  await expect(page.getByText("WARTEN", { exact: true })).toBeVisible();
+  await submit(page, "S");
+  await expect(
+    page.getByLabel("Eingabe").getByText("+10", { exact: true }),
+  ).toBeVisible();
+  await expect(message).toContainText("Isogramm");
+  await expect(page.getByRole("progressbar")).toHaveAttribute("value", "10");
+  await expect(page.getByText("1 Wort", { exact: true })).toBeVisible();
+  await enter(page, "S");
+  await expect(
+    page.getByLabel("Eingabe").getByText("+10", { exact: true }),
+  ).toBeHidden();
+  await expect(page.getByText("S", { exact: true })).toBeVisible();
+});
+
+test("unknown and repeated words clear the draft and keep the first score", async ({
+  page,
+}) => {
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1000);
+  const message = page.getByRole("status");
+  await submit(page, "STRESS");
+  await expect(
+    page.getByLabel("Eingabe").getByText("+6", { exact: true }),
+  ).toBeVisible();
+  for (const [word, notice] of [
+    ["STRESS", "Schon gefunden!"],
+    ["SSSS", "Nicht in der Wortliste"],
+  ]) {
+    await submit(page, word);
+    await expect(button(page, "Wort prüfen")).toBeDisabled();
+    await expect(message).toHaveText(notice);
+    await page.clock.fastForward(1199);
+    await expect(message).toHaveText(notice);
+    await page.clock.fastForward(1);
+    await expect(message).toBeEmpty();
+
+    await submit(page, word);
+    await enter(page, "S");
+    await expect(message).toHaveText("Dein Wort, S");
+    await page.clock.fastForward(1200);
+    await expect(page.getByText("S", { exact: true })).toBeVisible();
+    await button(page, "Letzten Buchstaben löschen").tap();
+  }
+  await expect(page.getByRole("progressbar")).toHaveAttribute("value", "6");
+  await expect(page.getByText("1 Wort", { exact: true })).toBeVisible();
+});
+
+for (const [last, points, total, reducedMotion] of [
+  ["STERN", 5, 80, "no-preference"],
+  ["WARTENS", 10, 85, "no-preference"],
+  ["WARTENS", 10, 85, "reduce"],
+] as const) {
+  const motion = reducedMotion === "reduce" ? "reduced" : "normal";
+  test(`finish at ${total} on the final answer's page with ${motion} motion`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.emulateMedia({ reducedMotion });
+    for (const word of firstTwelve) await submit(page, word);
+    await expect(page.getByText("75 / 80", { exact: true })).toBeVisible();
+    const finds = page.getByRole("listitem");
+    const announcement = page.getByRole("status", { name: "Wörterliste" });
+    if (reducedMotion === "reduce") {
+      await button(page, "12 Wörter").tap();
+      await expect(finds).toHaveCount(12);
+      await expect(announcement).toBeHidden();
+      await button(page, "Zurück zum Spiel").tap();
+    }
+
+    await submit(page, last);
+    if (reducedMotion === "reduce") {
+      // Check the first view without waiting for a transparent list to fade in.
+      const visible = await finds.evaluateAll((rows) =>
+        rows
+          .filter((row) => row.checkVisibility({ opacityProperty: true }))
+          .map((row) => row.textContent),
+      );
+      expect(visible).toContain(`${last}+${points}`);
+    }
+    await expect(page.getByRole("heading", { name: "ASTREIN!" })).toBeFocused();
+    await expect(
+      page.getByText(`${total} / 80`, { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText("13 Wörter", { exact: true })).toBeVisible();
+    await expect(announcement).toHaveText("Seite 2 von 2");
+    await expect(finds.last()).toHaveText(`${last}+${points}`);
+    await expect(finds.last()).toBeInViewport({ ratio: 1 });
+    await expect(tile(page, "S")).toBeHidden();
+    await expect(button(page, "Wort prüfen")).toBeHidden();
+    const second = await finds.allTextContents();
+    await button(page, "Vorige Seite").tap();
+    await expect(announcement).toHaveText("Seite 1 von 2");
+    expect([...(await finds.allTextContents()), ...second]).toEqual([
+      "WASSER+6",
+      "STERNWARTE+10",
+      "STRASSEN+8",
+      "RASEN+5",
+      "TASSEN+6",
+      "WESEN+5",
+      "WESTEN+6",
+      "STERNE+6",
+      "TASTEN+6",
+      "NESTER+6",
+      "TESTEN+6",
+      "ERNST+5",
+      `${last}+${points}`,
+    ]);
+    await button(page, "Nächste Seite").tap();
+    await expect(finds).toHaveText(second);
+  });
+}
+
+test("read the rules and return to the draft with larger text", async ({
+  page,
+}) => {
+  await page.addStyleTag({ content: ":root { font-size: 200% }" });
+  await enter(page, "ST");
+  const help = button(page, "Spielhilfe");
+  await help.tap();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("80 Punkte");
+  await expect(dialog).toContainText("Isogramm");
+  await expect(dialog).toContainText("ß");
+  await expect(button(page, "Schließen")).toBeInViewport();
+  await button(page, "Schließen").tap();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("ST", { exact: true })).toBeVisible();
+});
+
+for (const [width, height, size] of [
+  [320, 568, 100],
+  [390, 844, 200],
+  [568, 320, 100],
+  [844, 390, 200],
+  [820, 1180, 100],
+  [1180, 820, 200],
+]) {
+  test(`steady board at ${width} × ${height} with ${size}% text`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.addStyleTag({ content: `:root {font-size: ${size}%}` });
+    const board = page.getByRole("group", { name: "Buchstaben" });
+    const progress = page.getByRole("progressbar");
+    const initial = await board.boundingBox();
+    if (!initial) throw new Error("Missing board");
+    await submit(page, "S");
+    const message = page.getByRole("status");
+    await expect(message).toHaveText("Mindestens vier Buchstaben");
+    await expect(message).toBeInViewport({ ratio: 1 });
+    const note = await message.boundingBox();
+    if (!note) throw new Error("Missing correction");
+    expect(
+      note.y + note.height <= initial.y || note.x + note.width <= initial.x,
+    ).toBeTruthy();
+    expect(await board.boundingBox()).toEqual(initial);
+    const bar = await progress.boundingBox();
+    if (!bar) throw new Error("Missing progress");
+    if (width > height && height < 510)
+      expect(bar.x + bar.width).toBeLessThan(initial.x);
+    if (width > height && height >= 510)
+      expect(bar.x).toBeGreaterThan(initial.x + initial.width);
+    await button(page, "Letzten Buchstaben löschen").tap();
+    await enter(page, "WASSERSTRASSEN");
+    const word = page.getByText("WASSERSTRASSEN", { exact: true });
+    await expect(word).toBeInViewport({ ratio: 1 });
+    expect(
+      await word.evaluate((node) => node.scrollWidth <= node.clientWidth),
+    ).toBe(true);
+    expect(await board.boundingBox()).toEqual(initial);
+    for (const control of await page.getByRole("button").all()) {
+      await expect(control).toBeInViewport({ ratio: 1 });
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+    const draftSize = await word.evaluate(
+      (node) => getComputedStyle(node).fontSize,
+    );
+    await button(page, "Wort prüfen").tap();
+    await expect(
+      page.getByLabel("Eingabe").getByText("+14", { exact: true }),
+    ).toHaveCSS("font-size", draftSize);
+  });
+}

@@ -1,0 +1,34 @@
+{
+  "name": "astrein",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x",
+    "npm": "11.x"
+  },
+  "packageManager": "npm@11.21.3",
+  "scripts": {
+    "corpus:refresh": "node tools/corpus/refresh.ts",
+    "pack:decoder": "node tools/decoder/pack.ts",
+    "verify:decoder": "node tools/decoder/verify.ts",
+    "dev": "vite",
+    "lint": "biome lint .",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "node --test 'tests/unit/*.test.ts'",
+    "test:integration": "node --test 'tests/integration/*.test.ts'",
+    "test:e2e": "playwright test",
+    "build": "vite build",
+    "build:round": "vite build --mode round",
+    "preview:round": "npm run build:round && vite preview --mode round --host 0.0.0.0",
+    "preview": "npm run build && vite preview --host 0.0.0.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "parse5": "8.1.1",
+    "robots-parser": "3.1.2",
+    "typescript": "7.1.2",
+    "vite": "8.4.5"
+  }
+}

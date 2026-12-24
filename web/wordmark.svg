@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-136 -39 272 78" stroke="#193898" fill="#fffef9">
+  <title>Astrein</title>
+  <defs>
+    <path id="hex" d="M32-44Q44-26 54-6Q57 0 54 6Q44 26 32 44Q28 49 22 49Q0 51-22 49Q-28 49-32 44Q-44 26-54 6Q-57 0-54-6Q-44-26-32-44Q-28-49-22-49Q0-51 22-49Q28-49 32-44Z"/>
+    <g id="tile" stroke-width="2.6" transform="scale(.38)">
+      <use href="#hex" y="4" fill="#193898"/>
+      <use href="#hex"/>
+    </g>
+  </defs>
+  <g stroke-width="2.6" stroke-linecap="square">
+    <g transform="translate(-112 11) rotate(3)">
+      <use href="#tile"/>
+      <path transform="scale(.68) translate(-15.5 -19.5)" fill="none" stroke-width="3.8" d="M5 31L14 7H17L26 31M9 23H22"/>
+    </g>
+    <g transform="translate(-75 -2) rotate(-11)">
+      <use href="#tile"/>
+      <path transform="scale(.68) translate(-15.5 -19.5)" fill="none" stroke-width="3.8" d="M24 11C19 4 7 6 7 13C7 20 24 17 24 25C24 33 11 34 6 28"/>
+    </g>
+    <g transform="translate(-37.5 -2) rotate(-9)">
+      <use href="#tile"/>
+      <path transform="scale(.68) translate(-15.5 -19.5)" fill="none" stroke-width="3.8" d="M5 8H26M15.5 9V31"/>
+    </g>
+    <g transform="translate(0 -16) rotate(10)">
+      <use href="#tile"/>
+      <path transform="scale(.68) translate(-15.5 -19.5)" fill="none" stroke-width="3.8" d="M7 31V8H16C28 8 28 21 16 21H8M17 22L25 31"/>
+    </g>
+    <g transform="translate(37.5 3.5) rotate(-5)">
+      <use href="#tile" fill="#fa5e40"/>
+      <path transform="scale(.68) translate(-15.5 -19.5)" fill="none" stroke-width="3.8" stroke="#202038" d="M24 8H7V31H25M8 19H20"/>
+    </g>
+    <g transform="translate(75 -5) rotate(-9)">
+      <use href="#tile"/>
+      <path transform="scale(.68) translate(-15.5 -19.5)" fill="none" stroke-width="3.8" d="M9 8H22M15.5 9V30M9 31H22"/>
+    </g>
+    <g transform="translate(112 11) rotate(4)">
+      <use href="#tile"/>
+      <path transform="scale(.68) translate(-15.5 -19.5)" fill="none" stroke-width="3.8" d="M7 31V8L24 31V8"/>
+    </g>
+  </g>
+</svg>

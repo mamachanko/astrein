@@ -1,0 +1,62 @@
+// Fixed expectations for edition 1, checked independently with integer arithmetic.
+// Its pool, in order, is AEHMRST/H, AENRSTW/E, AENRSTW/S.
+const hamster = [
+  "HAERTER",
+  "HAERTET",
+  "HAMMER",
+  "HAMSTER",
+  "HART",
+  "HARTER",
+  "HASE",
+  "HASTE",
+  "HATTE",
+  "HATTEST",
+  "HERR",
+  "MATHE",
+  "MEHR",
+  "RAHM",
+  "THEATER",
+  "THEMA",
+  "THESE",
+];
+const wartens = [
+  "ERNST",
+  "NESTER",
+  "STERNE",
+  "STERNWARTE",
+  "STRASSEN",
+  "TASSEN",
+  "TASTEN",
+  "TESTEN",
+  "WARTENS",
+  "WASSER",
+  "WESEN",
+  "WESTEN",
+];
+
+export const dailyExamples = [
+  {
+    instant: "2026-03-28T23:00:00Z",
+    date: "2026-03-29",
+    letters: "AENRSTW",
+    center: "E",
+    solutions: wartens.toSpliced(10, 0, "WERT"),
+    points: 81,
+  },
+  {
+    instant: "2026-03-29T22:00:00Z",
+    date: "2026-03-30",
+    letters: "AENRSTW",
+    center: "S",
+    solutions: wartens,
+    points: 80,
+  },
+  {
+    instant: "2026-10-25T23:00:00Z",
+    date: "2026-10-26",
+    letters: "AEHMRST",
+    center: "H",
+    solutions: hamster,
+    points: 80,
+  },
+];
