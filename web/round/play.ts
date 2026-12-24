@@ -35,9 +35,18 @@ function showDraft(value: string, length = value.length) {
 }
 
 const warning = element("#save-warning");
+function showSaveStatus(notice = "") {
+  warning.textContent = notice;
+  element("#resume").textContent =
+    (notice || "Dein Spielstand bleibt in diesem Browser.") +
+    " Ab Mitternacht kannst du weiterspielen oder mit „Heute“ zum neuen Rätsel wechseln. Wenn du zurückkommst oder neu lädst, öffnet sich das aktuelle Rätsel.";
+}
+
+if (daily) showSaveStatus();
+
 function save(order?: number[]) {
   const notice = game?.save(word, order) ?? "";
-  if (warning.textContent !== notice) warning.textContent = notice;
+  if (warning.textContent !== notice) showSaveStatus(notice);
 }
 
 function edit(value: string) {
@@ -312,9 +321,6 @@ help.onclick = () => {
     const date = germanDate(daily.date);
     summary.hidden = false;
     summary.textContent = `Tagesrätsel vom ${date} (Berliner Zeit), Ausgabe ${daily.edition}.`;
-    element("#resume").textContent =
-      (warning.textContent || "Dein Spielstand bleibt in diesem Browser.") +
-      " Ab Mitternacht kannst du weiterspielen oder mit „Heute“ zum neuen Rätsel wechseln. Wenn du zurückkommst oder neu lädst, öffnet sich das aktuelle Rätsel.";
     if (round.finished && playedPuzzle)
       summary.textContent += ` Insgesamt waren ${playedPuzzle.points} Punkte möglich. Die Lösungen sind ${playedPuzzle.solutions.join(", ")}.`;
   }

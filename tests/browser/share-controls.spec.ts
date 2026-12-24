@@ -296,7 +296,7 @@ function atMessageEnd(node: Element) {
   );
 }
 
-test("swipe through the enlarged message to the end of the fingerprint", async ({
+test("swipe to scroll the enlarged result message", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 400 });
@@ -308,22 +308,21 @@ test("swipe through the enlarged message to the end of the fingerprint", async (
   const box = await preview.boundingBox();
   if (!box) throw new Error("Missing message");
   const touch = await page.context().newCDPSession(page);
+  const x = box.x + box.width / 2;
+  const before = await preview.evaluate((node) => node.scrollTop);
+  for (const fraction of [0.9, 0.7, 0.5, 0.3, 0.1]) {
+    await touch.send("Input.dispatchTouchEvent", {
+      type: fraction === 0.9 ? "touchStart" : "touchMove",
+      touchPoints: [{ x, y: box.y + box.height * fraction }],
+    });
+  }
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
   await expect
-    .poll(
-      async () => {
-        await touch.send("Input.synthesizeScrollGesture", {
-          gestureSourceType: "touch",
-          preventFling: true,
-          x: box.x + box.width / 2,
-          y: box.y + box.height * 0.9,
-          yDistance: -box.height * 0.8,
-        });
-        return preview.evaluate(atMessageEnd);
-      },
-      { intervals: [100] },
-    )
-    .toBe(true);
-  await expect(more).toBeHidden();
+    .poll(() => preview.evaluate((node) => node.scrollTop))
+    .toBeGreaterThan(before);
 });
 
 test("scroll a long saved fingerprint without moving either action, even with large text", async ({

@@ -175,6 +175,7 @@ dialog {
   padding: 0 1rem;
   width: min(26rem, 80%);
   max-height: 85dvh;
+  overscroll-behavior: contain;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -196,16 +197,15 @@ dialog {
   max-height: 94dvh;
   padding: min(1rem, 4vw);
   text-align: center;
-  overscroll-behavior: contain;
+  line-height: 1.2;
 }
 
 #today-title {
-  line-height: 1.2;
   margin: 0;
 }
 
 #today-warning {
-  margin: min(1rem, 3dvh) 0;
+  margin: min(1rem, 2dvh) 0;
 }
 
 dialog:where(#today-dialog) button {
@@ -684,7 +684,32 @@ main:has(+ #save-warning:not(:empty)) #board {
 }
 
 @media (orientation: portrait) and (height < 500px) {
+  #save-warning:not(:empty) {
+    padding-inline: 1%;
+    font-size: min(0.9rem, 4.6vw, 3.75dvh);
+  }
+
+  body:has(#save-warning:not(:empty)) {
+    grid-template-rows: minmax(352px, 1fr) auto;
+  }
+
   main:has(+ #save-warning:not(:empty)) {
     grid-template-rows: 56px 50px 88px minmax(0, 1fr) 48px;
+  }
+
+  /* A 136px board keeps the 44px letter targets separate. */
+  main:not(.finished):has(+ #save-warning:not(:empty)) {
+    grid-template-rows: 56px 50px minmax(62px, 88px) minmax(136px, 1fr) 48px;
+    --draft-size: min(5.8dvh + var(--enlargement), 6.5dvh);
+    --notice-size: min(3.35dvh + var(--enlargement), 3.5dvh);
+  }
+
+  main:has(+ #save-warning:not(:empty)) #finds {
+    width: 94%;
+    padding-block: 4px;
+  }
+
+  main:has(+ #save-warning:not(:empty)) ol {
+    font-size: min(1.15rem, 10vw);
   }
 }

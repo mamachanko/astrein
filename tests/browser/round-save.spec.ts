@@ -1,7 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { dailyExamples } from "../daily-examples.ts";
 import { expected, share } from "../share-example.ts";
-import { button, enter, helpButton, openHistory, submit } from "./play-round.ts";
+import {
+  button,
+  enter,
+  helpButton,
+  openHistory,
+  submit,
+  tile,
+} from "./play-round.ts";
 
 test.use({ reducedMotion: "reduce" });
 
@@ -46,6 +53,41 @@ test("warn about unsaved progress until the next successful save", async ({
   await page.reload();
   await expect(page.getByText("STE", { exact: true })).toBeVisible();
   await expect(page.getByText("6 / 80")).toBeVisible();
+});
+
+test("help tracks save status changes while it stays open", async ({
+  page,
+}) => {
+  const now = new Date(dailyExamples[1].instant);
+  await page.clock.install({ time: new Date(now.getTime() - 60000) });
+  await page.clock.pauseAt(now);
+  await page.goto("/?daily");
+  await enter(page, "WASSER");
+  const restore = await page.evaluateHandle(denyWrites, "astrein.");
+  await button(page, "Wort prüfen").tap();
+  await helpButton(page).tap();
+  const help = page.getByRole("dialog");
+  await expect(help).toContainText("Spielstand nicht gespeichert");
+  await restore.evaluate((allow) => allow());
+  await page.clock.fastForward(1200);
+  await expect(help).toContainText("Dein Spielstand bleibt");
+  await expect(help).not.toContainText("Spielstand nicht gespeichert");
+  await button(page, "Schließen").tap();
+  await expect(page.getByRole("alert")).toBeHidden();
+
+  await page.reload();
+  await expect(page.getByText("6 / 80")).toBeVisible();
+  await submit(page, "STERNE");
+  await helpButton(page).tap();
+  await expect(help).toContainText("Dein Spielstand bleibt");
+  await page.evaluate(denyWrites, "astrein.");
+  await page.clock.fastForward(1200);
+  await expect(help).toContainText("Spielstand nicht gespeichert");
+  await expect(help).not.toContainText("Dein Spielstand bleibt");
+  await button(page, "Schließen").tap();
+  await expect(page.getByRole("alert")).toContainText(
+    "Spielstand nicht gespeichert",
+  );
 });
 
 test("copy a finish missing from history and recover it from the saved round on reload", async ({
@@ -113,4 +155,28 @@ test("losing storage access mid-round keeps play and sharing available until rel
   );
   await page.reload();
   await expect(page.getByText("6 / 80")).toBeVisible();
+});
+
+test("keep tiles separate and the final answer readable above a save warning", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(dailyExamples[1].instant));
+  await page.setViewportSize({ width: 320, height: 400 });
+  await page.addInitScript(denyWrites, "astrein.");
+  await page.goto("/?daily");
+  for (const size of [100, 200]) {
+    await page.addStyleTag({ content: `:root {font-size: ${size}%}` });
+    await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
+    const top = await tile(page, "A").boundingBox();
+    const center = await tile(page, "S").boundingBox();
+    if (!top || !center) throw new Error("Missing tiles");
+    expect(top.y + top.height).toBeLessThanOrEqual(center.y);
+  }
+
+  for (const { word } of expected.answers) await submit(page, word);
+  await expect(page.getByRole("alert")).toContainText("Ergebnis fehlt");
+  await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
+  const last = page.getByRole("listitem").last();
+  await expect(last).toHaveText("WARTENS+10");
+  await expect(last).toBeInViewport({ ratio: 1 });
 });

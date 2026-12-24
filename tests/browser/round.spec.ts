@@ -345,6 +345,7 @@ for (const [last, points, total, reducedMotion] of [
 test("read the rules and return to the draft with larger text", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 320, height: 360 });
   await page.addStyleTag({ content: ":root { font-size: 200% }" });
   await enter(page, "ST");
   const help = helpButton(page);
@@ -353,6 +354,14 @@ test("read the rules and return to the draft with larger text", async ({
   await expect(dialog).toContainText("80 Punkte");
   await expect(dialog).toContainText("Isogramm");
   await expect(dialog).toContainText("ß");
+  await dialog.hover();
+  await page.mouse.wheel(0, 10000);
+  const end = dialog.getByText(/Beim Neuladen beginnt/);
+  await expect(end).toBeInViewport({ ratio: 1 });
+  await page.mouse.wheel(0, 400);
+  await page.mouse.wheel(0, -600);
+  await expect(end).not.toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await expect(button(page, "Schließen")).toBeInViewport();
   await button(page, "Schließen").tap();
   await expect(dialog).toBeHidden();
