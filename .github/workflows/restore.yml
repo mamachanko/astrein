@@ -1,0 +1,135 @@
+name: Restore client
+run-name: Restore client ${{ inputs.revision }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Full commit SHA of a verified main deployment
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# Share the publication queue with site.yml, including the live checks.
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && 'pages' || github.run_id }}
+  queue: max
+
+env:
+  ASTREIN_RESTORE: ${{ inputs.revision }}
+
+jobs:
+  verify:
+    name: Verify client and rehearse recovery
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      manifest: ${{ steps.stage.outputs.manifest }}
+      decoder: ${{ steps.select.outputs.decoder }}
+    steps:
+      - &latest
+        name: Require current main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "::error::main changed to $head. Start a new recovery on main."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - &node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Select a verified build
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/restore.ts select
+      - uses: actions/download-artifact@v8
+        with:
+          name: github-pages
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.select.outputs.run }}
+      - &unpack
+        run: mkdir dist && tar -xf artifact.tar -C dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: github-pages
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.select.outputs.newer }}
+          path: .rehearsal
+      - run: mkdir .rehearsal/newer && tar -xf .rehearsal/artifact.tar -C .rehearsal/newer
+      - name: Preserve the deployed activation and verify public editions
+        id: stage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/restore.ts stage
+      - run: npm ci
+      - run: npm run verify:decoder
+        env:
+          ASTREIN_DEPLOYED_DECODER: ${{ steps.select.outputs.decoder }}
+      - run: node --test tests/integration/site.test.ts
+      - &chromium
+        run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run test:e2e -- --project site
+        env:
+          ASTREIN_VERIFY_SHARING: "1"
+          ASTREIN_DEPLOYED: ${{ steps.select.outputs.deployed }}
+          ASTREIN_DEPLOYED_DECODER: ${{ steps.select.outputs.decoder }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    name: Restore to Pages
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && needs.verify.outputs.manifest != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Check that the deployment has not changed
+        env:
+          VERIFIED: ${{ needs.verify.outputs.manifest }}
+        run: |
+          curl -fsS -H 'Cache-Control: no-cache' https://astrein.maxbrauer.com/offline.json -o offline.json
+          echo "$VERIFIED  offline.json" | sha256sum --check
+      - *latest
+      - uses: actions/deploy-pages@v5
+        id: publish
+
+  live:
+    name: Verify restored public site
+    needs: [verify, deploy]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - *node
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: github-pages
+      - *unpack
+      - *chromium
+      - run: npm run test:e2e
+        env:
+          ASTREIN_LIVE: "1"
+          ASTREIN_DEPLOYED_DECODER: ${{ needs.verify.outputs.decoder }}

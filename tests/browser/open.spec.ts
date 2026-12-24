@@ -1,7 +1,8 @@
-import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { berlinDate } from "../../rules/daily.ts";
 import { example } from "../../tools/decoder/verify.ts";
+import { expectedRevision } from "../pages.ts";
 import { button, tile } from "./play-round.ts";
 
 test("an anonymous visitor can play today’s Berlin puzzle", async ({
@@ -57,12 +58,21 @@ test("an anonymous visitor can play today’s Berlin puzzle", async ({
   expect(errors).toEqual([]);
 });
 
-test("the browser received the expected commit", async ({ page }) => {
+test("the browser received the expected commit and edition manifest", async ({
+  page,
+  request,
+}) => {
   await page.goto("/");
   await expect(page.locator('head meta[name="revision"]')).toHaveAttribute(
     "content",
-    execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
+    expectedRevision(),
   );
+  if (process.env.ASTREIN_RESTORE) {
+    const manifest = await request.get("/offline.json");
+    expect(await manifest.text()).toBe(
+      readFileSync("dist/offline.json", "utf8"),
+    );
+  }
 });
 
 test("HTTP visitors are redirected to HTTPS", async ({ request, baseURL }) => {

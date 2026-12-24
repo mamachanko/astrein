@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import manifest from "../../cli/package.json" with { type: "json" };
 
-import { publishedDecoder } from "./release.ts";
+import { publishedDecoder, verificationRelease } from "./release.ts";
 
 type Example = {
   share: string;
@@ -85,7 +85,9 @@ export function checkDecoder(
   const installed = join(cwd, "lib/node_modules/astrein/package.json");
   assert.equal(
     JSON.parse(readFileSync(installed, "utf8")).version,
-    manifest.version,
+    source.startsWith("http")
+      ? verificationRelease().version
+      : manifest.version,
   );
 
   rmSync(cache, { force: true, recursive: true });

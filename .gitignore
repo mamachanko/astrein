@@ -13,3 +13,4 @@ playwright-report/
 Astrein-handoff/
 *.prototype.html
 dist-decoder/
+.rehearsal/

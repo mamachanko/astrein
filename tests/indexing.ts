@@ -15,3 +15,7 @@ export function hasNoindex(html: string): boolean {
     return attrs.name === "robots" && attrs.content === "noindex";
   });
 }
+
+export function checkNoindex(html: string, page: string) {
+  if (!hasNoindex(html)) throw new Error(`Missing noindex in ${page}`);
+}
