@@ -13,7 +13,7 @@ import { dailyExamples } from "../daily-examples.ts";
 import { checkNoindex } from "../indexing.ts";
 import { expectedRevision } from "../pages.ts";
 import { block, expected } from "../share-example.ts";
-import { button, enter, openHistory, submit, tile } from "./play-round.ts";
+import { button, enter, helpButton, openHistory, submit, tile } from "./play-round.ts";
 
 test.skip(
   process.env.ASTREIN_LIVE === "1",
@@ -115,7 +115,7 @@ test("a restored client reads a newer result offline and finishes its saved roun
 
   live = files(restored);
   await page.reload();
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText("Offline spielbar");
   live.clear();
   await context.setOffline(true);

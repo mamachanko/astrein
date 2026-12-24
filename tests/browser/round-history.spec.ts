@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { dailyExamples } from "../daily-examples.ts";
 import { share } from "../share-example.ts";
-import { button, enter, openHistory, pager, submit } from "./play-round.ts";
+import { button, enter, helpButton, openHistory, pager, submit } from "./play-round.ts";
 
 test.use({ reducedMotion: "reduce", timezoneId: "America/Los_Angeles" });
 
@@ -26,7 +26,7 @@ test("review the complete result offline without disturbing today's draft", asyn
   ];
   await page.clock.setFixedTime(new Date("2026-03-30T21:59:59Z"));
   await page.goto("/?daily");
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText("Offline spielbar");
   await expect(button(page, "Deine Ergebnisse")).toBeHidden();
   await button(page, "Schließen").tap();
@@ -158,7 +158,7 @@ test("ignore a completion with an expanded year instead of a puzzle date", async
   page,
 }) => {
   await openAfterUpdate(page, "+012345-05");
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   await expect(button(page, "Deine Ergebnisse")).toBeHidden();
 });
 
@@ -171,7 +171,7 @@ test("returning to a finished date keeps the original edition and the newer draf
   await page.reload();
   await expect(page.getByText("81 / 80")).toBeVisible();
   await expect(button(page, "Wort prüfen")).toBeHidden();
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText("Ausgabe 0");
   await expect(page.getByRole("dialog")).not.toContainText("Die Lösungen");
   await expect(page.getByRole("dialog")).not.toContainText("Das rote E");
@@ -278,7 +278,7 @@ test("ignore damaged and unfinished results without losing a new finish", async 
     );
   }, puzzle);
   await page.goto("/?daily");
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   await expect(button(page, "Deine Ergebnisse")).toBeHidden();
   await button(page, "Schließen").tap();
   await submit(page, "WESTEN");

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { berlinDate } from "../../rules/daily.ts";
 import { example } from "../../tools/decoder/verify.ts";
 import { expectedRevision } from "../pages.ts";
-import { button, tile } from "./play-round.ts";
+import { button, helpButton, tile } from "./play-round.ts";
 
 test("an anonymous visitor can play today’s Berlin puzzle", async ({
   page,
@@ -47,7 +47,7 @@ test("an anonymous visitor can play today’s Berlin puzzle", async ({
   for (const letter of word) await tile(page, letter, required).click();
   await button(page, "Wort prüfen").click();
   await expect(page.getByText("10 / 80")).toBeVisible();
-  await button(page, "Spielhilfe").click();
+  await helpButton(page).click();
   const help = page.getByRole("dialog");
   await expect(help).toContainText(
     berlinDate(new Date()).split("-").reverse().join("."),
@@ -91,7 +91,7 @@ test("visitors can read the word list license and all source notices", async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
-  await button(page, "Spielhilfe").click();
+  await helpButton(page).click();
   await page
     .getByText("Quellen der Wortliste", { exact: true })
     .click({ timeout: 3000 });

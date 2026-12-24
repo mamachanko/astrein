@@ -43,12 +43,15 @@ async function download() {
   }
 }
 
-export async function dailyGame() {
+export async function dailyGame(message: HTMLElement) {
   for (;;) {
+    message.textContent = "Rätsel wird geladen …";
     try {
       const game = await download();
+      message.textContent = "";
       return { game, round: game.round, share: showShare };
     } catch {
+      message.textContent = "";
       const retry = element<HTMLDialogElement>("#load-error");
       retry.oncancel = (event) => event.preventDefault();
       retry.showModal();

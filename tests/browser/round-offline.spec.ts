@@ -1,6 +1,6 @@
 import { chromium, expect, test } from "@playwright/test";
 import { dailyExamples } from "../daily-examples.ts";
-import { button, submit, tile } from "./play-round.ts";
+import { button, helpButton, submit, tile } from "./play-round.ts";
 
 test("one download lets a traveler reopen and play new Berlin puzzles offline", async ({
   baseURL,
@@ -21,7 +21,7 @@ test("one download lets a traveler reopen and play new Berlin puzzles offline", 
     const [page] = browser.pages();
     await page.clock.setFixedTime(new Date("2026-01-03T12:00:00Z"));
     await page.goto("/?daily");
-    await button(page, "Spielhilfe").tap();
+    await helpButton(page).tap();
     await expect(page.getByRole("dialog")).toContainText("Offline spielbar");
   }
 
@@ -30,7 +30,7 @@ test("one download lets a traveler reopen and play new Berlin puzzles offline", 
     const [page] = browser.pages();
     await page.clock.setFixedTime(new Date(instant));
     await page.goto("/?daily");
-    await button(page, "Spielhilfe").tap();
+    await helpButton(page).tap();
     await expect(page.getByRole("dialog")).toContainText("Offline spielbar");
     await expect(page.getByRole("dialog")).toContainText(
       date.split("-").reverse().join("."),
@@ -64,7 +64,7 @@ test("after cache eviction, only a complete download restores offline play", asy
   page,
 }) => {
   await page.goto("/?daily");
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   const help = page.getByRole("dialog");
   await expect(help).toContainText("Offline spielbar");
 
@@ -73,7 +73,7 @@ test("after cache eviction, only a complete download restores offline play", asy
   });
   await context.route("**/index.html", (route) => route.abort());
   await page.reload();
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   await expect(help).toContainText(
     "Das Spiel konnte nicht offline gespeichert werden",
   );
@@ -81,7 +81,7 @@ test("after cache eviction, only a complete download restores offline play", asy
 
   await context.unroute("**/index.html");
   await page.reload();
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   await expect(help).toContainText("Offline spielbar");
   await page.close();
 
@@ -107,7 +107,7 @@ test("an incomplete download leaves online play available and retries on reload"
     });
   });
   await page.goto("/?daily");
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   const help = page.getByRole("dialog");
   await expect(help).toContainText(
     "Das Spiel konnte nicht offline gespeichert werden",
@@ -119,6 +119,6 @@ test("an incomplete download leaves online play available and retries on reload"
 
   await context.unroute("**/assets/*.js");
   await page.reload();
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   await expect(help).toContainText("Offline spielbar");
 });

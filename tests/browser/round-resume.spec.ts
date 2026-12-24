@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { dailyExamples } from "../daily-examples.ts";
-import { button, enter, submit, switchApp, tile } from "./play-round.ts";
+import { button, enter, helpButton, submit, switchApp, tile } from "./play-round.ts";
 
 test.use({ timezoneId: "America/Los_Angeles", reducedMotion: "reduce" });
 
@@ -170,7 +170,7 @@ test("keep a shuffled draft and later finds when cancelling today's puzzle", asy
   expect(await positions(page)).toEqual(shuffled);
   await button(page, "1 Wort").tap();
   await expect(page.getByRole("listitem")).toHaveText("STERNE+6");
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText(
     "30.03.2026 (Berliner Zeit), Ausgabe 1",
   );
@@ -256,7 +256,7 @@ test("restoring a suspended tab skips missed puzzles and opens the Berlin date",
   );
   await expect(tile(page, "H", "H")).toBeVisible();
   await expect(button(page, "Wort prüfen")).toBeDisabled();
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText("31.03.2026");
 });
 
@@ -270,7 +270,7 @@ test("finish after midnight on the original date and edition, then refresh into 
   await page.clock.fastForward(1000);
   await submit(page, "EN");
   await expect(page.getByRole("heading", { name: "ASTREIN!" })).toBeVisible();
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   const help = page.getByRole("dialog");
   await expect(help).toContainText("30.03.2026");
   await expect(help).toContainText("Ausgabe 1");

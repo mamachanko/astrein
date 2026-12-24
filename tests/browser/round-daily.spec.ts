@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { dailyExamples } from "../daily-examples.ts";
-import { button, submit, tile } from "./play-round.ts";
+import { button, helpButton, submit, tile } from "./play-round.ts";
 
 test.use({ timezoneId: "America/Los_Angeles", reducedMotion: "reduce" });
 
@@ -23,7 +23,7 @@ for (const {
       await expect(tile(page, letter, center)).toBeVisible();
 
     const help = page.getByRole("dialog");
-    await button(page, "Spielhilfe").tap();
+    await helpButton(page).tap();
     await expect(help).toContainText(date.split("-").reverse().join("."));
     await expect(help).toContainText(`Das rote ${center} muss dabei sein`);
     await expect(help).not.toContainText(solutions[0]);
@@ -34,7 +34,7 @@ for (const {
     await expect(
       page.getByText(`${points} / 80`, { exact: true }),
     ).toBeVisible();
-    await button(page, "Spielhilfe").tap();
+    await helpButton(page).tap();
     await expect(help).toContainText(`${points} Punkte möglich`);
     await expect(help).toContainText(solutions.join(", "));
   });

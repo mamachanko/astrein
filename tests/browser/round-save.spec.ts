@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { dailyExamples } from "../daily-examples.ts";
 import { expected, share } from "../share-example.ts";
-import { button, enter, openHistory, submit } from "./play-round.ts";
+import { button, enter, helpButton, openHistory, submit } from "./play-round.ts";
 
 test.use({ reducedMotion: "reduce" });
 
@@ -34,7 +34,7 @@ test("warn about unsaved progress until the next successful save", async ({
     "Mindestens vier Buchstaben",
   );
   await expect(warning).toBeInViewport({ ratio: 1 });
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   const help = page.getByRole("dialog");
   await expect(help).toContainText("Offline spielbar");
   await expect(help).toContainText("Spielstand nicht gespeichert");
@@ -58,7 +58,7 @@ test("copy a finish missing from history and recover it from the saved round on 
   const warning = page.getByRole("alert");
   await expect(warning).toContainText("Ergebnis fehlt");
   await expect(warning).toBeInViewport({ ratio: 1 });
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   await expect(button(page, "Deine Ergebnisse")).toBeHidden();
   await expect(page.getByRole("dialog")).toContainText("Ergebnis fehlt");
   await button(page, "Schließen").tap();

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { button, enter, submit } from "./play-round.ts";
+import { button, enter, helpButton, submit } from "./play-round.ts";
 
 async function pauseClock(page: Page) {
   await page.clock.install({ time: 0 });
@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 test("Roswitha faces a playable title, centered together above the score", async ({
   page,
 }) => {
-  const title = button(page, "Spielhilfe");
+  const title = helpButton(page);
   const pet = button(page, "Roswitha anstupsen");
   await expect(pet).toBeInViewport({ ratio: 1 });
   const logo = await title.boundingBox();
@@ -27,12 +27,48 @@ test("Roswitha faces a playable title, centered together above the score", async
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
+test.describe("title with a pointer", () => {
+  test.use({ hasTouch: false });
+
+  test("the title reveals help on hover and keyboard focus without moving the score", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 400 });
+    const title = page.getByRole("heading", { level: 1 }).getByRole("button");
+    await expect(title).toHaveAccessibleName(
+      "Astrein – Spielhilfe und Ergebnisse",
+    );
+    const cue = title.getByText("Spielhilfe", { exact: true });
+    const score = page.getByText("0 / 80", { exact: true });
+    const before = await score.boundingBox();
+    await expect(cue).toBeHidden();
+    await title.hover();
+    await expect(cue).toBeVisible();
+    await page.mouse.move(0, 0);
+    await expect(cue).toBeHidden();
+    await page.keyboard.press("Tab");
+    await expect(title).toBeFocused();
+    await expect(cue).toBeVisible();
+    expect(await score.boundingBox()).toEqual(before);
+    const hint = await cue.boundingBox();
+    if (!hint || !before) throw new Error("Missing cue or score");
+    expect(hint.y + hint.height).toBeLessThanOrEqual(before.y);
+
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog", { name: "So geht’s" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(title).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(cue).toBeHidden();
+  });
+});
+
 test("a reply replaces just the title for 2.1 seconds and can be dismissed", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await pauseClock(page);
-  const title = button(page, "Spielhilfe");
+  const title = helpButton(page);
   const pet = button(page, "Roswitha anstupsen");
   const reply = page.getByRole("button", { name: /Na, du\?.*Schließen/ });
   await pet.tap();
@@ -79,7 +115,7 @@ test("every tap renews the streak until three quiet seconds or a new round", asy
 test("the draft shows the points while Roswitha celebrates only the isogram", async ({
   page,
 }) => {
-  const title = button(page, "Spielhilfe");
+  const title = helpButton(page);
   const entry = page.getByLabel("Eingabe");
   await submit(page, "STRESS");
   await expect(title).toBeVisible();
@@ -134,7 +170,7 @@ for (const [width, height] of [
     await submit(page, "NEST");
     await enter(page, "ST");
     const pet = button(page, "Roswitha anstupsen");
-    const title = button(page, "Spielhilfe");
+    const title = helpButton(page);
     const reply = page.getByRole("button", { name: /· Schließen/ });
     await pet.tap();
     const normal = await reply.evaluate((el) =>

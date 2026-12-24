@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { button, enter, firstTwelve, submit, tile } from "./play-round.ts";
+import { button, enter, firstTwelve, helpButton, submit, tile } from "./play-round.ts";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
@@ -347,7 +347,7 @@ test("read the rules and return to the draft with larger text", async ({
 }) => {
   await page.addStyleTag({ content: ":root { font-size: 200% }" });
   await enter(page, "ST");
-  const help = button(page, "Spielhilfe");
+  const help = helpButton(page);
   await help.tap();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("80 Punkte");

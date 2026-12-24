@@ -10,10 +10,11 @@ import { setupRoswitha } from "./roswitha.ts";
 import { setupShuffle } from "./shuffle.ts";
 import { element, germanDate } from "./view.ts";
 
+const message = element('#entry [role="status"]');
 const { game, round, share } =
   import.meta.env.MODE === "round"
     ? (await import("./rehearsal.ts")).preview()
-    : await (await import("../main.ts")).dailyGame();
+    : await (await import("../main.ts")).dailyGame(message);
 const daily = game?.result ?? game?.puzzle;
 
 const board = element<HTMLFieldSetElement>("#board");
@@ -21,7 +22,6 @@ const tile = element<HTMLTemplateElement>("#tile");
 const draft = element("#draft");
 const check = element<HTMLButtonElement>("#check");
 const remove = element<HTMLButtonElement>("#delete");
-const message = element('[role="status"]');
 const score = element("#score");
 const count = element<HTMLButtonElement>("#count");
 const progress = element<HTMLProgressElement>("progress");
@@ -112,6 +112,7 @@ remove.onclick = (event) => {
 };
 
 const shuffle = element<HTMLButtonElement>("#shuffle");
+shuffle.disabled = false;
 const stopShuffling = setupShuffle(shuffle, outerTiles, game?.order, save);
 window.addEventListener("pagehide", stopShuffling);
 
@@ -255,10 +256,11 @@ check.onclick = (event) => {
 };
 
 const help = element<HTMLButtonElement>("#help");
-help.disabled = false;
+const portrait = element<HTMLButtonElement>("#roswitha");
+help.disabled = portrait.disabled = false;
 const roswitha = setupRoswitha(
   help,
-  element("#roswitha"),
+  portrait,
   element("#reply"),
   element("#reply span"),
 );
