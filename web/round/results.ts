@@ -60,7 +60,7 @@ export function readResult(date: string) {
 
 export function saveResult(date: string, edition: number, round: Round) {
   const saved = readResult(date);
-  if (saved) return saved;
+  if (saved) return { result: saved, saved: true };
   const answers = resultAnswers(round);
   const result: Result = {
     date,
@@ -75,9 +75,9 @@ export function saveResult(date: string, edition: number, round: Round) {
   try {
     localStorage.setItem(prefix + date, JSON.stringify(result));
   } catch {
-    // The result is still visible in this tab when storage is unavailable.
+    return { result, saved: false };
   }
-  return result;
+  return { result, saved: true };
 }
 
 export function savedResults() {
