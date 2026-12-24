@@ -1,31 +1,99 @@
 /// <reference lib="webworker" />
 
-export {};
+import { isEditionNumber, isPuzzleDate } from "../../rules/daily.ts";
 declare const self: ServiceWorkerGlobalScope;
-// The round build supplies the filenames, integrity values and cache name.
-declare const files: Record<string, string>;
-declare const cacheName: string;
+
+const cacheName =
+  import.meta.env.MODE === "round" ? "astrein-rehearsal-v1" : "astrein-game-v1";
+const manifest = "offline.json";
+const activation = "activation.json";
+type Files = Record<string, string>;
+
+async function checkManifest(files: Files, cache: Cache, known: Files) {
+  if (
+    !files["index.html"] ||
+    !Object.values(files).every((digest) =>
+      /^sha256-[A-Za-z0-9+/]{43}=$/.test(digest),
+    )
+  )
+    throw new Error("Incomplete game manifest");
+  if (import.meta.env.MODE === "round") return;
+  const integrity = files[activation];
+  if (!integrity) throw new Error("Missing activation digest");
+  const cached =
+    integrity === known[activation] && (await cache.match(activation));
+  const response =
+    cached ||
+    (await fetch(activation, {
+      cache: "reload",
+      integrity,
+      signal: AbortSignal.timeout(3000),
+    }));
+  const { active, pending } = await response.json();
+  const included = (edition: number) =>
+    isEditionNumber(edition) && files[`editions/${edition}.json`];
+  if (
+    !response.ok ||
+    !included(active) ||
+    (pending !== undefined &&
+      (!included(pending?.edition) || !isPuzzleDate(pending.from)))
+  )
+    throw new Error("Incomplete activation plan");
+}
 
 async function prepare() {
   const cache = await caches.open(cacheName);
-  const missing = [];
-  for (const [path, integrity] of Object.entries(files)) {
-    if (!(await cache.match(path)))
-      missing.push(new Request(path, { integrity, cache: "reload" }));
+  const known: Files = (await (await cache.match(manifest))?.json()) ?? {};
+  const present = new Set((await cache.keys()).map((request) => request.url));
+  const has = (path: string) =>
+    present.has(new URL(path, self.registration.scope).href);
+  try {
+    const response = await fetch(manifest, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!response.ok) throw new Error("Missing game manifest");
+    const files: Files = await response.clone().json();
+    await checkManifest(files, cache, known);
+    const needed: Request[] = [];
+    for (const [path, integrity] of Object.entries(files))
+      if (known[path] !== integrity || !has(path))
+        needed.push(new Request(path, { integrity, cache: "reload" }));
+
+    // addAll commits these files together. A failed transfer cannot change
+    // either the installed page or the available editions.
+    if (needed.length) {
+      const digest = await crypto.subtle.digest(
+        "SHA-256",
+        await response.arrayBuffer(),
+      );
+      const integrity = `sha256-${btoa(String.fromCharCode(...new Uint8Array(digest)))}`;
+      needed.push(new Request(manifest, { integrity, cache: "reload" }));
+      await cache.addAll(needed);
+    }
+  } catch (error) {
+    if (!known["index.html"] || !Object.keys(known).every(has)) throw error;
+    await checkManifest(known, cache, known);
   }
-  if (missing.length) await cache.addAll(missing);
+}
+
+let updating: Promise<void> | undefined;
+function update() {
+  updating ??= prepare().finally(() => {
+    updating = undefined;
+  });
+  return updating;
 }
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(prepare());
+  event.waitUntil(update());
 });
 
-// The browser can evict files without unregistering this worker.
 self.addEventListener("message", (event) => {
   const [reply] = event.ports;
   if (event.data !== "prepare" || !reply) return;
   event.waitUntil(
-    prepare().then(
+    update().then(
       () => reply.postMessage(true),
       () => reply.postMessage(false),
     ),
@@ -36,20 +104,19 @@ const scope = new URL(self.registration.scope);
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET" || !request.url.startsWith(scope.href)) return;
-
   const url = new URL(request.url);
   let path = url.pathname.slice(scope.pathname.length);
   if (path === "" || path === "index.html") {
-    if (!url.searchParams.has("daily")) return;
+    if (import.meta.env.MODE === "round" && !url.searchParams.has("daily"))
+      return;
     path = "index.html";
   }
-  if (!Object.hasOwn(files, path)) return;
-  // Match by the install key. Vite varies responses by Origin, which can
-  // differ between a preload and the same page’s script or stylesheet.
-  event.respondWith(
-    caches
-      .open(cacheName)
-      .then((cache) => cache.match(path))
-      .then((cached) => cached ?? fetch(request)),
-  );
+  async function serve() {
+    // The first draw pins today's edition. Refresh before that draw, including
+    // on retry if a previous plan pointed at an evicted edition.
+    if (path === activation) await update();
+    const cache = await caches.open(cacheName);
+    return (await cache.match(path)) ?? fetch(request);
+  }
+  event.respondWith(serve());
 });

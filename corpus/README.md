@@ -17,8 +17,9 @@ The importer checks each decompressed input against the SHA-256 in
   A spelling stays as long as any source supplies it.
 - [CREDITS.txt](CREDITS.txt) contains the attribution, changes and license
   notices. Include this file with the corpus when packaging an edition.
-  The opening page links to the same file under **Quellen der Wortliste**.
-  The game build does not include the dictionary inputs or generated words.
+  The game ships each playable edition’s generated spellings and notices.
+  Open **Quellen der Wortliste** in the game’s help to read the notices.
+  The original dictionary inputs stay out of the game build.
 
 The importer normalizes Unicode to NFC, expands Ä/Ö/Ü/ß to AE/OE/UE/SS in
 either case and uppercases the result. It keeps A–Z spellings with at least

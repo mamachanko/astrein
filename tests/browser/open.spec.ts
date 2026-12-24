@@ -1,7 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
+import { berlinDate } from "../../rules/daily.ts";
+import { button, tile } from "./play-round.ts";
 
-test("a new visitor can read what Astrein is and when play starts", async ({
+test("an anonymous visitor can play today’s Berlin puzzle", async ({
   page,
   baseURL,
 }) => {
@@ -11,6 +13,7 @@ test("a new visitor can read what Astrein is and when play starts", async ({
     if (message.type() === "error") errors.push(message.text());
   });
 
+  const edition = page.waitForResponse(/\/editions\/\d+\.json$/);
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL(`${baseURL}/`);
@@ -19,9 +22,34 @@ test("a new visitor can read what Astrein is and when play starts", async ({
   await expect(
     page.getByRole("heading", { name: "Astrein", level: 1 }),
   ).toBeVisible();
-  await expect(page.getByText("Das tägliche Wortspiel")).toBeVisible();
-  await expect(page.getByText(/sieben Buchstaben/i)).toBeVisible();
-  await expect(page.getByText(/bald.*spielen/i)).toBeVisible();
+  const board = page.getByRole("group", { name: "Buchstaben" });
+  await expect(board.getByRole("button")).toHaveCount(7, { timeout: 15000 });
+  const center = board.getByRole("button", { name: /Pflichtbuchstabe/ });
+  const { corpus, edition: number } = await (await edition).json();
+  const letters = await board
+    .getByRole("button")
+    .evaluateAll((buttons) =>
+      buttons.map((button) => button.getAttribute("aria-label")?.[0]),
+    );
+  const required = (await center.getAttribute("aria-label"))?.[0];
+  const word = corpus.find(
+    (candidate: string) =>
+      candidate.length === 7 &&
+      new Set(candidate).size === 7 &&
+      [...candidate].every((letter) => letters.includes(letter)),
+  );
+  expect(word).toBeDefined();
+  for (const letter of word) await tile(page, letter, required).click();
+  await button(page, "Wort prüfen").click();
+  await expect(page.getByText("10 / 80")).toBeVisible();
+  await button(page, "Spielhilfe").click();
+  const help = page.getByRole("dialog");
+  await expect(help).toContainText(
+    berlinDate(new Date()).split("-").reverse().join("."),
+  );
+  await expect(help).toContainText(`Ausgabe ${number}.`);
+  await expect(help).not.toContainText("Proberunde");
+  await expect(help).toContainText("Offline spielbar", { timeout: 15000 });
   expect(errors).toEqual([]);
 });
 
@@ -49,6 +77,7 @@ test("visitors can read the word list license and all source notices", async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
+  await button(page, "Spielhilfe").click();
   await page
     .getByText("Quellen der Wortliste", { exact: true })
     .click({ timeout: 3000 });

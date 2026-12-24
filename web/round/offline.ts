@@ -11,6 +11,7 @@ export async function prepareOffline(hint: HTMLElement) {
   try {
     const registration = await navigator.serviceWorker.register(
       "./offline-worker.js",
+      { type: "module" },
     );
     const worker =
       registration.active ?? registration.waiting ?? registration.installing;
@@ -26,6 +27,8 @@ export async function prepareOffline(hint: HTMLElement) {
       worker.postMessage("prepare", [port2]);
     };
     worker.addEventListener("statechange", update);
+    window.addEventListener("online", update);
+    window.addEventListener("focus", update);
     update();
   } catch {
     show(false);

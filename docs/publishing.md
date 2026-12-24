@@ -5,19 +5,23 @@
 [The Astrein workflow](../.github/workflows/site.yml) runs on pull requests
 and again on the merged commit. The build inserts the full Git SHA in
 `<meta name="revision">` and archives only `dist/`. Integration tests and
-Playwright unpack that same Pages artifact. PRs have no deployment step
+Playwright unpack that candidate build. PRs have no deployment step
 with write access.
 
 Only a passing run on `main` can publish. Runs on `main` queue through
 the live check. **Publish and verify edition** archives the verified corpus
-and checks its permanent downloads before **Deploy to Pages** can run.
+and supplies [the active and pending editions](editions.md#when-a-change-reaches-players)
+from verified downloads. **Verify the archived game before deployment**
+runs integration and browser checks on the final Pages artifact before
+**Deploy to Pages** can run.
 The workflow checks the head of `main` before starting the archive,
 immediately before publishing a draft and before deploying to Pages.
 If a newer merge has landed at any of those checks, the run skips
 deployment. A build or test failure also leaves the previous site in place.
 
 After publication, **Verify public site** opens the HTTPS link in a new
-Chromium context, checks the revision and the HTTP redirect, and fetches
+Chromium context, plays a ten-point word on today’s board, checks offline
+readiness, the revision and the HTTP redirect, and fetches
 `/` and every built HTML path directly. The robots meta tag must be in the
 HTML head before JavaScript runs. If you add `robots.txt`, ensure crawlers
 can fetch the pages and see `noindex`. Anyone with the URL can visit.

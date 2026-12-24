@@ -84,8 +84,45 @@ creation. PRs run the release tests with an in-memory GitHub substitute.
 5. Before each deployment, including a retry or client revert, the job checks
    immutability and fetches both permanent files anonymously. It compares
    the full edition and a fixed historical draw, including all ordered
-   solutions, to the local build. Only then does the job output the verified
-   edition for Pages. The landing page still ships without the game corpus.
+   solutions, to the local build. For each playable edition, the job rebuilds
+   the pool from the generated words at its tag and checks the sources,
+   notices and rule identifiers from that commit. It uses the current reader
+   and never runs code from the tag.
+
+## When a change reaches players
+
+The archive job reads the full first-parent history of `main`. It matches
+the generated corpus, credits and rule identifiers from published edition
+tags against merges that changed those inputs. Commits from before the
+rule identifiers moved to `rules/v1.json` use the original v1 identifiers.
+Keep this history intact. When adding a rule version, update the input
+paths in [activation.ts](../tools/editions/activation.ts) alongside the
+reader and preserve the original identifiers. A visual change and a retry
+both keep the original activation date while the inputs stay unchanged.
+If unpublished inputs are superseded and later restored, the restoration
+starts a new wait until the following Berlin date.
+
+The initial edition starts the game. A later change becomes eligible at
+Berlin midnight after its merge. For example, two Monday merges leave
+Monday’s puzzle alone. A phone that downloads both updates uses the last
+one on Tuesday. If the second download fails, the first complete version
+still works. A Tuesday publication of Monday’s change is already eligible.
+
+The candidate build uses the current verified inputs as edition 0 locally.
+After the checks pass, the archive job verifies the permanent downloads of
+both the active edition and any pending replacement. It supplies
+`activation.json` and `editions/N.json` to the same tested client and
+recomputes the checksums in `offline.json`. The client needs the words,
+pool, draw identifier and notices. Full provenance stays in the archive.
+The final artifact passes integration and site browser tests before Pages
+can publish it.
+
+The browser checks for changes when opening the game, regaining focus
+or reconnecting. The worker stores changed files together after verifying
+their checksums. An incomplete download leaves the previous working game
+available. No worker forces a reload or expires a cache. New rounds use
+the eligible edition from the latest complete download. The saved round
+keeps its own solutions, and past results keep their original fingerprints.
 
 For a transient failure, rerun **Astrein** on current `main`. For a digest
 mismatch or mutable release, stop and inspect the failed run, tag and
