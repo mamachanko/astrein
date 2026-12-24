@@ -38,27 +38,29 @@ function git(cwd: string, ...args: string[]) {
   });
 }
 
-function rulesAt(cwd: string, sha: string): typeof rulesV1 {
-  // The first archived edition pre-dates the separate rule identifiers.
-  return git(cwd, "ls-tree", sha, "--", ruleFile)
-    ? JSON.parse(git(cwd, "show", `${sha}:${ruleFile}`))
-    : rulesV1;
-}
+function configurationAt(cwd: string, sha: string) {
+  function optionalJson(file: string, fallback?: typeof rulesV1) {
+    return git(cwd, "ls-tree", sha, "--", file)
+      ? JSON.parse(git(cwd, "show", `${sha}:${file}`))
+      : fallback;
+  }
 
-function settingsAt(cwd: string, sha: string) {
-  if (git(cwd, "ls-tree", sha, "--", eligibilityFile))
-    return JSON.parse(git(cwd, "show", `${sha}:${eligibilityFile}`));
+  // The first archived edition pre-dates separate rules and eligibility.
+  return {
+    rules: optionalJson(ruleFile, rulesV1),
+    settings: optionalJson(eligibilityFile),
+  };
 }
 
 export function taggedEdition(cwd: string, sha: string) {
   const { words } = JSON.parse(git(cwd, "show", `${sha}:${generated}`));
   const notices = git(cwd, "show", `${sha}:${credits}`);
-  const settings = settingsAt(cwd, sha);
+  const { rules, settings } = configurationAt(cwd, sha);
   const selection =
     settings === undefined
       ? undefined
       : eligibility(settings, git(cwd, "show", `${sha}:${familiarityFile}`));
-  return editionData(words, notices, rulesAt(cwd, sha), selection);
+  return editionData(words, notices, rules, selection);
 }
 
 // A visual-only retry keeps the start of the uninterrupted run of inputs
@@ -69,7 +71,7 @@ export function mergedEditions(tags: Map<number, string>, cwd = process.cwd()) {
   function inputs(sha: string) {
     return (
       git(cwd, "ls-tree", sha, "--", generated, credits, familiarityFile) +
-      JSON.stringify([rulesAt(cwd, sha), settingsAt(cwd, sha)])
+      JSON.stringify(configurationAt(cwd, sha))
     );
   }
   const tagged = new Map(Array.from(tags, ([edition, sha]) => [sha, edition]));
