@@ -304,6 +304,12 @@ button:focus-visible {
   background: var(--night);
 }
 
+@media (forced-colors: active) {
+  #board button:focus-visible {
+    background: CanvasText;
+  }
+}
+
 #board button:focus-visible svg {
   scale: 0.9;
 }

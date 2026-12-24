@@ -51,10 +51,6 @@ function edit(value: string) {
   check.disabled = remove.disabled = !word;
 }
 
-function dismissFeedbackSoon() {
-  dismissal = window.setTimeout(() => edit(""), 1200);
-}
-
 function makeTile(letter: string) {
   const button = element<HTMLButtonElement>(
     "button",
@@ -193,19 +189,24 @@ if (game) {
   showScore();
 }
 
-check.onclick = () => {
+function clearSubmission(event: MouseEvent) {
+  edit("");
+  if (event.detail === 0 && !round.finished)
+    element<HTMLButtonElement>("button:enabled", board).focus();
+}
+
+check.onclick = (event) => {
   if (round.finished) return;
   const result = round.submit(word);
   roswitha.react(result, round.puzzle.center);
   if (typeof result === "string") {
     if (result === "finished") return;
     if (result === "duplicate" || result === "unknown") {
-      edit("");
+      clearSubmission(event);
       showFeedback(
         message,
         result === "duplicate" ? "Schon gefunden!" : "Nicht in der Wortliste",
       );
-      dismissFeedbackSoon();
       return;
     }
     showFeedback(
@@ -218,7 +219,7 @@ check.onclick = () => {
     );
     return;
   }
-  edit("");
+  clearSubmission(event);
   finds.append(findRow(result));
   showScore();
   showDraft(`+${result.points}`, result.word.length);
@@ -239,7 +240,7 @@ check.onclick = () => {
     });
     finish.focus({ preventScroll: true });
   } else {
-    dismissFeedbackSoon();
+    dismissal = window.setTimeout(() => edit(""), 1200);
   }
 };
 
