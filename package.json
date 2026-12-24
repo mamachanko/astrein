@@ -9,6 +9,8 @@
   "packageManager": "npm@11.21.3",
   "scripts": {
     "corpus:refresh": "node tools/corpus/refresh.ts",
+    "pack:decoder": "node tools/decoder/pack.ts",
+    "verify:decoder": "node tools/decoder/verify.ts",
     "dev": "vite",
     "lint": "biome lint .",
     "typecheck": "tsc --noEmit",

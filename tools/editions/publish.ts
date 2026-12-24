@@ -1,68 +1,18 @@
 import { hash } from "node:crypto";
 import { editionLimitExclusive } from "../../rules/daily.ts";
+import {
+  type Client,
+  github,
+  immutableRelease,
+  publishDraft,
+  type Release,
+  releases as listReleases,
+  type Run,
+} from "../github.ts";
 import { activation, mergedEditions, taggedEdition } from "./activation.ts";
 import { archive, type EditionData } from "./archive.ts";
 import { downloadEdition, type Http, reproduce } from "./read.ts";
 import { playerData } from "./site.ts";
-
-type Run = { repository: string; token: string; sha: string };
-type Asset = {
-  label: string;
-  id: number;
-  name: string;
-  state: string;
-  digest: string;
-};
-type Release = {
-  id: number;
-  tag_name: string;
-  body: string;
-  assets: Asset[];
-  draft: boolean;
-  immutable: boolean;
-};
-
-function github({ repository, token }: Run, http: Http) {
-  async function request(url: string, init: RequestInit) {
-    const response = await http(url, {
-      ...init,
-      headers: { authorization: `Bearer ${token}`, ...init.headers },
-    });
-    if (!response.ok)
-      throw new Error(`GitHub returned ${response.status} for ${url}`);
-    return response;
-  }
-  const api = `https://api.github.com/repos/${repository}`;
-  return {
-    async json(path: string, method = "GET", data?: object) {
-      const response = await request(`${api}/${path}`, {
-        method,
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      return response.json();
-    },
-    async discardStarter(id: number) {
-      await request(`${api}/releases/assets/${id}`, { method: "DELETE" });
-    },
-    async readAsset(id: number) {
-      const response = await request(`${api}/releases/assets/${id}`, {
-        headers: { accept: "application/octet-stream" },
-      });
-      return Buffer.from(await response.arrayBuffer());
-    },
-    async upload(release: Release, name: string, bytes: Buffer, key: string) {
-      const url = `https://uploads.github.com/repos/${repository}/releases/${release.id}/assets?name=${name}&label=${key}`;
-      await request(url, {
-        method: "POST",
-        headers: { "content-type": "application/octet-stream" },
-        body: new Uint8Array(bytes),
-      });
-    },
-  };
-}
-
-type Client = ReturnType<typeof github>;
 
 function editionNumber(tag: string) {
   const match = /^edition-(0|[1-9]\d*)$/.exec(tag);
@@ -96,73 +46,14 @@ async function nextEdition(client: Client, releases: Map<number, Release>) {
 
 async function editions(client: Client) {
   const releases = new Map<number, Release>();
-  for (let page = 1; ; page++) {
-    const items: Release[] = await client.json(
-      `releases?per_page=100&page=${page}`,
-    );
-    for (const item of items) {
-      const edition = editionNumber(item.tag_name);
-      if (edition === undefined) continue;
-      if (releases.has(edition))
-        throw new Error(`Conflicting releases for ${item.tag_name}`);
-      releases.set(edition, item);
-    }
-    if (items.length < 100) return releases;
+  for (const item of await listReleases(client)) {
+    const edition = editionNumber(item.tag_name);
+    if (edition === undefined) continue;
+    if (releases.has(edition))
+      throw new Error(`Conflicting releases for ${item.tag_name}`);
+    releases.set(edition, item);
   }
-}
-
-async function prepareDraft(
-  client: Client,
-  release: Release,
-  data: EditionData,
-  edition: number,
-  key: string,
-) {
-  const tag = `edition-${edition}`;
-  const { bytes, checksum } = archive(data, edition);
-  const name = `${edition}.json.gz`;
-  const files = new Map([
-    [name, bytes],
-    [`${name}.sha256`, Buffer.from(checksum)],
-  ]);
-  if (
-    !release.draft ||
-    release.tag_name !== tag ||
-    release.body !== `Edition inputs SHA-256: ${key}` ||
-    release.assets.some((asset) => !files.has(asset.name))
-  )
-    throw new Error(`Unexpected draft for ${tag}`);
-  for (const [filename, expected] of files) {
-    const previous = release.assets.find((file) => file.name === filename);
-    if (previous?.state === "starter") await client.discardStarter(previous.id);
-    if (!previous || previous.state === "starter")
-      await client.upload(release, filename, expected, key);
-  }
-  const ready: Release = await client.json(`releases/${release.id}`);
-  if (
-    !ready.draft ||
-    ready.tag_name !== tag ||
-    ready.assets.length !== files.size
-  )
-    throw new Error(`Incomplete draft for ${tag}`);
-  for (const [filename, expected] of files) {
-    const asset = ready.assets.find((file) => file.name === filename);
-    if (
-      asset?.state !== "uploaded" ||
-      asset.label !== key ||
-      asset.digest !== `sha256:${hash("sha256", expected)}` ||
-      !(await client.readAsset(asset.id)).equals(expected)
-    )
-      throw new Error(`Draft checksum mismatch for ${filename}`);
-  }
-}
-
-async function immutableRelease(client: Client, edition: number) {
-  const tag = `edition-${edition}`;
-  const release: Release = await client.json(`releases/tags/${tag}`);
-  if (release.tag_name !== tag || release.draft || release.immutable !== true)
-    throw new Error(`Expected an immutable published release for ${tag}`);
-  return release;
+  return releases;
 }
 
 function verifier(edition: number, inputs: EditionData) {
@@ -198,26 +89,14 @@ export async function publish(data: EditionData, run: Run, http: Http = fetch) {
       sha: run.sha,
     });
   }
-  const release: Release =
-    existing?.[1] ??
-    (await client.json("releases", "POST", {
-      tag_name: tag,
-      target_commitish: run.sha,
-      name: `Astrein ${edition}`,
-      body,
-      draft: true,
-    }));
-  if (release.draft) {
-    await prepareDraft(client, release, data, edition, key);
-    const head = await client.json("commits/main");
-    if (head.sha !== run.sha) return;
-    await client.json(`releases/${release.id}`, "PATCH", {
-      draft: false,
-      make_latest: "false",
-    });
-  }
-
-  await immutableRelease(client, edition);
+  const published = await publishDraft(client, run, existing?.[1], {
+    tag,
+    name: `Astrein ${edition}`,
+    body,
+    key,
+    file: archive(data, edition),
+  });
+  if (!published) return;
   verify(await downloadEdition(run.repository, edition, http));
   return edition;
 }
@@ -235,7 +114,7 @@ export async function gameFiles(
   };
   for (const edition of [plan.active, plan.pending?.edition]) {
     if (edition === undefined) continue;
-    const release = await immutableRelease(client, edition);
+    const release = await immutableRelease(client, `edition-${edition}`);
     const sha = tags.get(edition);
     if (!sha) throw new Error(`Missing published tag for edition ${edition}`);
     const inputs = taggedEdition(cwd, sha);

@@ -114,6 +114,12 @@ The HTTP to HTTPS redirect test runs only against Pages. To repeat a
 deployment check, check out the deployed commit, build it and run
 `ASTREIN_LIVE=1 npm run test:e2e`.
 
+## Decode a share without a checkout
+
+Follow the [decoder guide](cli/README.md) to run `astrein decode` with
+npx or install it for offline use. Both use a pinned GitHub Release.
+The first result from each edition downloads its puzzle data.
+
 ## Decode a share locally
 
 Use Node.js 24 and the [invented edition](tests/fixtures/editions/1.json) to

@@ -53,10 +53,14 @@ export class ReleaseServer {
         return Response.json({ sha: this.main });
       if (
         request.method === "GET" &&
-        path === "git/matching-refs/tags/edition-"
+        path.startsWith("git/matching-refs/tags/")
       ) {
+        const prefix = path.replace("git/matching-refs/", "refs/");
         return Response.json(
-          Array.from(this.tags, ([ref, sha]) => ({ ref, object: { sha } })),
+          Array.from(this.tags, ([ref, sha]) => ({
+            ref,
+            object: { sha },
+          })).filter(({ ref }) => ref.startsWith(prefix)),
         );
       }
       if (request.method === "POST" && path === "git/refs") {

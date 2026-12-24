@@ -74,6 +74,12 @@ jobs:
       - if: matrix.name == 'Playwright'
         run: npx playwright install --with-deps chromium --only-shell
       - run: npm run ${{ matrix.command }}
+      - if: matrix.name == 'Integration tests' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: decoder
+          path: dist-decoder/*.tgz
+          if-no-files-found: error
 
   archive:
     name: Publish and verify edition
@@ -167,3 +173,27 @@ jobs:
       - run: npm run test:e2e
         env:
           ASTREIN_LIVE: "1"
+
+  decoder:
+    name: Publish and verify decoder
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.archive.outputs.edition != ''
+    needs: archive
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - *checkout
+      - *node
+      - uses: actions/download-artifact@v8
+        with:
+          name: decoder
+          path: dist-decoder
+      - *latest
+      - name: Publish the tested tarball and verify the anonymous downloads
+        id: release
+        if: steps.latest.outputs.sha == github.sha
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/decoder/release.ts
+      - if: steps.release.outputs.url != ''
+        run: npm run verify:decoder
