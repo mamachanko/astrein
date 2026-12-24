@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
+import { localFiles, writeManifest } from "./tools/editions/site.ts";
 
 const workerFile = "offline-worker.js";
 const offline: Plugin = {
@@ -15,37 +15,46 @@ const offline: Plugin = {
       fileName: workerFile,
     });
   },
-  generateBundle(_, bundle) {
-    const worker = bundle[workerFile];
-    if (worker.type !== "chunk") throw new Error("Missing offline worker");
-    const files: Record<string, string> = {};
-    for (const file of Object.values(bundle)) {
-      if (file.fileName === workerFile) continue;
-      const bytes = file.type === "chunk" ? file.code : file.source;
-      files[file.fileName] =
-        `sha256-${createHash("sha256").update(bytes).digest("base64")}`;
-    }
-    const manifest = JSON.stringify(files);
-    const build = createHash("sha256").update(manifest).digest("hex");
-    worker.code = `const files = ${manifest};
-const cacheName = "astrein-round-${build}";
-${worker.code}`;
+  writeBundle({ dir }) {
+    if (!dir) throw new Error("Missing output directory");
+    writeManifest(dir);
   },
 };
 
 export default defineConfig(({ mode }) => {
   const round = mode === "round";
   return {
-    root: round ? "web/round" : "web",
+    root: "web",
     appType: "mpa",
     publicDir: false,
     base: "./",
+    preview: { port: round ? 4174 : 4173 },
     build: {
-      outDir: round ? "../../dist-round" : "../dist",
+      outDir: round ? "../dist-round" : "../dist",
       emptyOutDir: true,
     },
     plugins: [
-      round && offline,
+      !round && {
+        name: "site-editions",
+        configureServer(server) {
+          const files: Record<string, string> = localFiles();
+          server.middlewares.use((request, response, next) => {
+            const path = request.url?.slice(1) ?? "";
+            if (!Object.hasOwn(files, path)) return next();
+            response.setHeader("Content-Type", "application/json");
+            response.end(files[path]);
+          });
+        },
+      },
+      !round && {
+        name: "site-files",
+        apply: "build",
+        buildStart() {
+          for (const [fileName, source] of Object.entries(localFiles()))
+            this.emitFile({ type: "asset", fileName, source });
+        },
+      },
+      offline,
       {
         name: "revision",
         transformIndexHtml() {

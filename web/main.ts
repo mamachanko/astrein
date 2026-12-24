@@ -1,15 +1,9 @@
-import noticeURL from "../corpus/CREDITS.txt?url&no-inline";
 import sources from "../corpus/sources.json" with { type: "json" };
-import wordmark from "./wordmark.svg";
+import { berlinDate, type DrawEdition } from "../rules/daily.ts";
+import { openDaily } from "./round/daily-game.ts";
+import { element } from "./round/view.ts";
 
-const heading = document.querySelector("h1");
-if (heading) {
-  const logo = new Image();
-  logo.alt = heading.textContent;
-  logo.src = wordmark;
-  heading.replaceChildren(logo);
-}
-
+element("#credits").hidden = false;
 const list = document.querySelector("#sources");
 for (const source of Object.values(sources)) {
   const paragraph = document.createElement("p");
@@ -20,5 +14,44 @@ for (const source of Object.values(sources)) {
   list?.append(paragraph);
 }
 
-const notices = document.querySelector<HTMLAnchorElement>("#notices");
-if (notices) notices.href = noticeURL;
+async function download() {
+  const plan = await fetch("./activation.json", { cache: "no-cache" });
+  if (!plan.ok) throw new Error("Missing activation");
+  const { active, pending } = await plan.json();
+  const current = () =>
+    pending && pending.from <= berlinDate(new Date())
+      ? pending.edition
+      : active;
+  for (;;) {
+    const number = current();
+    const response = await fetch(`./editions/${number}.json`);
+    const data: Omit<DrawEdition, "corpus"> & {
+      corpus: string[];
+      notices: string;
+    } = await response.json();
+    if (!response.ok || data.edition !== number)
+      throw new Error("Wrong edition");
+    if (number !== current()) continue;
+    element<HTMLAnchorElement>("#notices").href = URL.createObjectURL(
+      new Blob([data.notices], { type: "text/plain;charset=utf-8" }),
+    );
+    return openDaily({ ...data, corpus: new Set(data.corpus) }, () => false);
+  }
+}
+
+export async function dailyGame() {
+  for (;;) {
+    try {
+      const game = await download();
+      return { game, round: game.round, share: undefined };
+    } catch {
+      const retry = element<HTMLDialogElement>("#load-error");
+      retry.oncancel = (event) => event.preventDefault();
+      retry.showModal();
+      await new Promise<void>((resolve) => {
+        element("button", retry).onclick = () => resolve();
+      });
+      retry.close();
+    }
+  }
+}

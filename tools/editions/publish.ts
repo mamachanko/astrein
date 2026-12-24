@@ -1,7 +1,9 @@
 import { hash } from "node:crypto";
 import { editionLimitExclusive } from "../../rules/daily.ts";
+import { activation, mergedEditions, taggedEdition } from "./activation.ts";
 import { archive, type EditionData } from "./archive.ts";
 import { downloadEdition, type Http, reproduce } from "./read.ts";
+import { playerData } from "./site.ts";
 
 type Run = { repository: string; token: string; sha: string };
 type Asset = {
@@ -71,15 +73,21 @@ function editionNumber(tag: string) {
   return edition;
 }
 
-async function nextEdition(client: Client, releases: Map<number, Release>) {
-  const refs: { ref: string }[] = await client.json(
+async function editionTags(client: Client) {
+  const refs: { ref: string; object: { sha: string } }[] = await client.json(
     "git/matching-refs/tags/edition-",
   );
-  let highest = Math.max(-1, ...releases.keys());
-  for (const { ref } of refs) {
+  const tags = new Map<number, string>();
+  for (const { ref, object } of refs) {
     const number = editionNumber(ref.slice("refs/tags/".length));
-    if (number !== undefined) highest = Math.max(highest, number);
+    if (number !== undefined) tags.set(number, object.sha);
   }
+  return tags;
+}
+
+async function nextEdition(client: Client, releases: Map<number, Release>) {
+  const tags = await editionTags(client);
+  const highest = Math.max(-1, ...releases.keys(), ...tags.keys());
   const edition = highest + 1;
   if (edition >= editionLimitExclusive)
     throw new RangeError("Edition numbers exhausted");
@@ -149,6 +157,26 @@ async function prepareDraft(
   }
 }
 
+async function immutableRelease(client: Client, edition: number) {
+  const tag = `edition-${edition}`;
+  const release: Release = await client.json(`releases/tags/${tag}`);
+  if (release.tag_name !== tag || release.draft || release.immutable !== true)
+    throw new Error(`Expected an immutable published release for ${tag}`);
+  return release;
+}
+
+function verifier(edition: number, inputs: EditionData) {
+  const expected = { edition, ...inputs };
+  const date = "2026-03-29";
+  const puzzle = reproduce(expected, date);
+  return (downloaded: typeof expected) => {
+    if (JSON.stringify(downloaded) !== JSON.stringify(expected))
+      throw new Error("Downloaded edition differs from the verified inputs");
+    if (JSON.stringify(reproduce(downloaded, date)) !== JSON.stringify(puzzle))
+      throw new Error("Downloaded edition cannot reproduce the puzzle");
+  };
+}
+
 export async function publish(data: EditionData, run: Run, http: Http = fetch) {
   const client = github(run, http);
   const key = hash("sha256", JSON.stringify(data));
@@ -160,9 +188,7 @@ export async function publish(data: EditionData, run: Run, http: Http = fetch) {
   );
   const edition = existing?.[0] ?? (await nextEdition(client, releases));
   const tag = `edition-${edition}`;
-  const expected = { edition, ...data };
-  const date = "2026-03-29";
-  const puzzle = reproduce(expected, date);
+  const verify = verifier(edition, data);
 
   if (!existing) {
     // Atomic create. If a simultaneous publisher won, abort and retry from
@@ -191,17 +217,62 @@ export async function publish(data: EditionData, run: Run, http: Http = fetch) {
     });
   }
 
-  const published: Release = await client.json(`releases/tags/${tag}`);
-  if (
-    published.tag_name !== tag ||
-    published.draft ||
-    published.immutable !== true
-  )
-    throw new Error(`Expected an immutable published release for ${tag}`);
-  const downloaded = await downloadEdition(run.repository, edition, http);
-  if (JSON.stringify(downloaded) !== JSON.stringify(expected))
-    throw new Error("Downloaded edition differs from the verified inputs");
-  if (JSON.stringify(reproduce(downloaded, date)) !== JSON.stringify(puzzle))
-    throw new Error("Downloaded edition cannot reproduce the puzzle");
+  await immutableRelease(client, edition);
+  verify(await downloadEdition(run.repository, edition, http));
   return edition;
+}
+
+export async function gameFiles(
+  run: Run,
+  plan: ReturnType<typeof activation>,
+  http: Http = fetch,
+  cwd = process.cwd(),
+) {
+  const client = github(run, http);
+  const tags = await editionTags(client);
+  const files: Record<string, string> = {
+    "activation.json": JSON.stringify(plan),
+  };
+  for (const edition of [plan.active, plan.pending?.edition]) {
+    if (edition === undefined) continue;
+    const release = await immutableRelease(client, edition);
+    const sha = tags.get(edition);
+    if (!sha) throw new Error(`Missing published tag for edition ${edition}`);
+    const inputs = taggedEdition(cwd, sha);
+    const data = await downloadEdition(run.repository, edition, http);
+    verifier(edition, inputs)(data);
+    if (
+      release.body !==
+      `Edition inputs SHA-256: ${hash("sha256", JSON.stringify(inputs))}`
+    )
+      throw new Error(`Mismatched edition inputs for ${release.tag_name}`);
+    files[`editions/${edition}.json`] = playerData(data);
+  }
+  return files;
+}
+
+export async function activationFor(
+  run: Run,
+  edition: number,
+  today: string,
+  http: Http = fetch,
+  cwd = process.cwd(),
+) {
+  const client = github(run, http);
+  const releases = await editions(client);
+  const tags = new Map<number, string>();
+  for (const [number, sha] of await editionTags(client)) {
+    const release = releases.get(number);
+    if (!release || release.draft) continue;
+    if (!release.immutable) throw new Error(`Mutable edition ${number}`);
+    tags.set(number, sha);
+  }
+  for (const [number, release] of releases) {
+    if (!release.draft && !tags.has(number))
+      throw new Error(`Missing published tag for edition ${number}`);
+  }
+  const changes = mergedEditions(tags, cwd);
+  if (changes.at(-1)?.edition !== edition)
+    throw new Error("Archived edition does not match the latest merge");
+  return activation(changes, today);
 }

@@ -1,8 +1,10 @@
 # Astrein
 
 [Astrein](https://astrein.maxbrauer.com) is a daily German word game. Use seven
-letters to reach 80 points in as few words as possible. The opening page
-introduces the game while play is in development.
+letters to reach 80 points in as few words as possible. The public link
+opens today’s puzzle without signing in. Tap the title for help, the Berlin
+date, the edition number and the word list credits. Results stay on this
+device. Public sharing is disabled until the published decoder is verified.
 
 ## From a clean checkout
 
@@ -25,7 +27,20 @@ Network URL on the phone. Allow local network access if prompted. Stop the
 server when done. If there is no Network URL, check that the computer is
 connected to the LAN and that the network allows devices to reach one another.
 
-### Play the local round
+### Play the daily game
+
+The production preview uses the verified corpus in this checkout, numbered
+0 locally. Pages uses the [archived editions](docs/editions.md) and their
+assigned numbers. A new corpus first becomes eligible on the Berlin date
+after it merges. The browser keeps an open game on its original edition.
+
+On **localhost** or HTTPS, tap the title and wait for **Offline spielbar**.
+Close the browser, stop the server and reopen the same URL in the same profile.
+You can play new dates offline as long as the browser retains the files.
+Reconnect or reload to retry an interrupted update. A phone using a plain
+HTTP Network URL can play online only.
+
+### Rehearse a fixed or invented round
 
 Run `npm run preview:round` and open the printed URL on your computer or
 phone. Tap the title for help. This rehearsal uses a small hand-written
@@ -58,19 +73,10 @@ text manually. The link opens the public site. Use the
 to read the message. Anyone with that edition can recover the words.
 
 The [draw rule](docs/daily-draw.md) and [worked examples](tests/daily-examples.ts)
-also run in Node.js. Both previews use hand-written examples.
+also run in Node.js. Both rehearsals use hand-written examples.
 
-To try offline play, open `/?daily` on the printed **localhost** URL.
-Service workers need a secure context, so a phone using the plain HTTP
-Network URL can play online only. Tap the title and wait for **Offline
-spielbar**. The browser has then verified and stored the game and complete
-test edition. If the download fails, reload while connected to retry.
-Close the browser, stop the server and reopen the same URL in the same
-browser profile. New puzzles follow Berlin time for as long as the device
-keeps the files. If the browser clears them, open the link online again.
-
-The round builds into `dist-round/`. The public build still starts at
-`web/index.html` and uploads only `dist/`. The title, control icons and
+The rehearsal builds into `dist-round/`. Only the production game from
+`dist/` is uploaded to Pages. The title, control icons and
 lettering on tiles and feedback messages adapt the repository’s
 [MIT-licensed round reference](https://github.com/mamachanko/astrein/tree/55af11248c4a47c31abfec97048b41d1da8a8269/round)
 under the existing [copyright notice and license](LICENSE). The message
@@ -102,7 +108,8 @@ npm run test:e2e
 ```
 
 Playwright serves the existing production build on 127.0.0.1:4173 and builds
-and serves the local round on 127.0.0.1:4174. Live checks omit the round.
+and serves the local rehearsal on 127.0.0.1:4174. The live checks play the
+real daily game and skip the local rehearsal and simulated updates.
 The HTTP to HTTPS redirect test runs only against Pages. To repeat a
 deployment check, check out the deployed commit, build it and run
 `ASTREIN_LIVE=1 npm run test:e2e`.
@@ -135,7 +142,8 @@ and edition. It cannot prove who played or detect every edit.
 ## Where things go
 
 - `web/` contains the Vite entry page, vanilla TypeScript and CSS.
-  `web/round/` is the separate local preview.
+  `web/round/` contains the shared game, with `rehearsal.ts` and the test
+  edition reserved for the separate local preview.
 - Keep shared rules in `rules/` independent of browser and Node APIs.
   Node corpus tools live in `tools/corpus/` and the decoder lives in `cli/`.
   See the [glossary](GLOSSARY.md) for shared terms.

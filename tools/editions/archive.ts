@@ -8,10 +8,14 @@ import { rulesV1 } from "../../rules/edition.ts";
 
 export { rulesV1 };
 
-export function editionData(words: Record<string, string[]>, notices: string) {
+export function editionData(
+  words: Record<string, string[]>,
+  notices: string,
+  rules = rulesV1,
+) {
   const corpus = Object.keys(words).sort();
   return {
-    ...rulesV1,
+    ...rules,
     corpus,
     pool: buildPool(new Set(corpus)),
     sources: corpus.map((word) => words[word]),

@@ -166,6 +166,32 @@ dialog {
   overflow-wrap: anywhere;
 }
 
+#load-error {
+  padding: 1rem;
+  text-align: center;
+}
+
+#error-title {
+  font-size: 1.15rem;
+}
+
+dialog:where(#load-error) button {
+  text-decoration: underline;
+}
+
+#credits {
+  margin-bottom: 1rem;
+}
+
+#credits summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+#credits a {
+  color: inherit;
+}
+
 dialog::backdrop {
   background: #19389840;
 }

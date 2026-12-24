@@ -1,54 +1,20 @@
 import { formatFingerprint } from "../../rules/fingerprint.ts";
-import {
-  type Answer,
-  countIsograms,
-  isIsogram,
-  Round,
-} from "../../rules/round.ts";
-import { offerToday, openDaily } from "./daily-game.ts";
+import { type Answer, countIsograms, isIsogram } from "../../rules/round.ts";
+import { offerToday } from "./daily-game.ts";
 import { playFinish } from "./finish.ts";
 import { glyphs, showFeedback } from "./lettering.ts";
 import { prepareOffline } from "./offline.ts";
 import { enablePaging } from "./paging.ts";
 import { savedResults } from "./results.ts";
 import { setupRoswitha } from "./roswitha.ts";
-import { nativePromptOpen, showShare } from "./sharing.ts";
 import { setupShuffle } from "./shuffle.ts";
-import { testEdition } from "./test-edition.ts";
 import { element, germanDate } from "./view.ts";
 
-const game = new URLSearchParams(location.search).has("daily")
-  ? openDaily(testEdition, nativePromptOpen)
-  : undefined;
+const { game, round, share } =
+  import.meta.env.MODE === "round"
+    ? (await import("./rehearsal.ts")).preview()
+    : await (await import("../main.ts")).dailyGame();
 const daily = game?.result ?? game?.puzzle;
-const fixedPuzzle = {
-  letters: "WAENRTS",
-  center: "S",
-  corpus: new Set([
-    "NEST",
-    "REST",
-    "WEST",
-    "STRESS",
-    "STERN",
-    "WARTENS",
-    "WASSER",
-    "STERNWARTE",
-    "STRASSEN",
-    "RASEN",
-    "TASSEN",
-    "WESEN",
-    "WESTEN",
-    "STERNE",
-    "TASTEN",
-    "NESTER",
-    "TESTEN",
-    "ERNST",
-    "TESTSTART",
-    "WASSERSTRASSE",
-    "WASSERSTRASSEN",
-  ]),
-};
-const round = game?.round ?? new Round(fixedPuzzle);
 
 const board = element<HTMLFieldSetElement>("#board");
 const tile = element<HTMLTemplateElement>("#tile");
@@ -207,10 +173,10 @@ function showScore() {
     board.disabled = shuffle.disabled = true;
     main.classList.add("finished");
     const result = game?.result;
-    if (result) {
-      const share = element("#share-finish");
-      share.hidden = false;
-      share.onclick = () => showShare(result);
+    if (result && share) {
+      const button = element("#share-finish");
+      button.hidden = false;
+      button.onclick = () => share(result);
     }
   }
   if (words) paginate(words - 1);
@@ -273,7 +239,8 @@ check.onclick = () => {
   }
 };
 
-const help = element("#help");
+const help = element<HTMLButtonElement>("#help");
+help.disabled = false;
 const roswitha = setupRoswitha(
   help,
   element("#roswitha"),
@@ -291,7 +258,11 @@ function offerHistory() {
   historyButton.hidden = !results.length;
   function showDay() {
     const result = results[dates.selectedIndex];
-    element("#share-saved").onclick = () => showShare(result);
+    if (share) {
+      const button = element("#share-saved");
+      button.hidden = false;
+      button.onclick = () => share(result);
+    }
     const { answers, score, edition, fingerprint } = result;
     const isograms = countIsograms(answers);
     element("#edition").textContent = `Ausgabe ${edition}`;
