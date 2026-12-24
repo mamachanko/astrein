@@ -1,72 +1,7 @@
 import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
-import { type DrawEdition, drawPuzzle } from "../rules/daily.ts";
 import { decodeFingerprint, fingerprintEdition } from "../rules/fingerprint.ts";
-import {
-  countIsograms,
-  isIsogram,
-  resultAnswers,
-  targetScore,
-} from "../rules/round.ts";
-import { corpusSpelling } from "../rules/spelling.ts";
-
-function validBoard(board: DrawEdition["pool"][number]) {
-  return (
-    typeof board?.letters === "string" &&
-    /^[A-Z]{7}$/.test(board.letters) &&
-    [...new Set(board.letters)].sort().join("") === board.letters &&
-    typeof board.center === "string" &&
-    board.center.length === 1 &&
-    board.letters.includes(board.center)
-  );
-}
-
-function loadEdition(edition: number): DrawEdition & { codec: string } {
-  const directory =
-    process.env.ASTREIN_EDITIONS || join(homedir(), ".astrein", "editions");
-  const path = join(directory, `${edition}.json`);
-  let contents: string;
-  try {
-    contents = readFileSync(path, "utf8");
-  } catch {
-    throw new Error("Edition unavailable");
-  }
-  let data: Record<string, unknown>;
-  try {
-    data = JSON.parse(contents);
-  } catch {
-    throw new Error("Invalid edition data");
-  }
-  if (
-    data?.edition !== edition ||
-    typeof data.draw !== "string" ||
-    typeof data.codec !== "string" ||
-    !Array.isArray(data.corpus) ||
-    !data.corpus.length ||
-    !data.corpus.every(
-      (word: unknown) =>
-        typeof word === "string" && corpusSpelling(word) === word,
-    ) ||
-    !Array.isArray(data.pool) ||
-    !data.pool.length ||
-    !data.pool.every(validBoard)
-  )
-    throw new Error("Invalid edition data");
-  if (
-    data.spelling !== "az-v1" ||
-    data.scoring !== "points-v1" ||
-    data.solutionOrder !== "az-v1"
-  )
-    throw new Error("Unsupported edition rules");
-  return {
-    edition,
-    draw: data.draw,
-    codec: data.codec,
-    pool: data.pool,
-    corpus: new Set(data.corpus),
-  };
-}
+import { countIsograms, resultAnswers } from "../rules/round.ts";
+import { loadPuzzle } from "./editions.ts";
 
 const labels = [
   ["score", /\b(\d+)\s*P(?:unkte?)?\b/g],
@@ -74,15 +9,12 @@ const labels = [
   ["isogramCount", /\b(\d+)\s*I(?:sogramme?)?\b/g],
 ] as const;
 
-function decode(
+async function decode(
   edition: number,
   { date: puzzleDate, block, message }: ReturnType<typeof readInput>,
 ) {
-  const data = loadEdition(edition);
-  const puzzle = drawPuzzle(data, puzzleDate);
-  if (puzzle.points < targetScore || !puzzle.solutions.some(isIsogram))
-    throw new Error("Invalid edition data");
-  const round = decodeFingerprint({ ...puzzle, codec: data.codec }, block);
+  const puzzle = await loadPuzzle(edition, puzzleDate);
+  const round = decodeFingerprint(puzzle, block);
   const answers = resultAnswers(round);
   const result = {
     puzzleDate,
@@ -141,7 +73,7 @@ let edition: number | undefined;
 try {
   const input = readInput(process.argv.slice(2));
   edition = fingerprintEdition(input.block);
-  const result = decode(edition, input);
+  const result = await decode(edition, input);
   console.log(JSON.stringify(result, null, 2));
 } catch (error) {
   console.log(

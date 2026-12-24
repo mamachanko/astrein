@@ -45,10 +45,12 @@ lists all source IDs for `corpus[i]`. The `notices` string contains the
 [credits](../corpus/CREDITS.txt). Each `pool` entry contains `letters`
 and `center` in the [documented order](daily-draw.md).
 
-To decode a result offline, verify the checksum and put the expanded
-`N.json` in the [decoder's local editions directory](../cli/README.md#local-editions).
+The [decoder](../cli/README.md#local-editions) automatically fetches and
+verifies a missing edition the first time it reads a result. To prepare
+another device for offline use, copy the verified, expanded `N.json` to
+that device's local editions directory.
 
-The first rules are `draw: fmix32-v1`, `spelling: az-v1`, `scoring: points-v1`,
+The [first rules](../rules/v1.json) are `draw: fmix32-v1`, `spelling: az-v1`, `scoring: points-v1`,
 `solutionOrder: az-v1` and `codec: ordered-v1`. When changing a rule, give
 it a new identifier and retain the old implementation and test vectors.
 Extend [the reader](../tools/editions/read.ts) to select the matching

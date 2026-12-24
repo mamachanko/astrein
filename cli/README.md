@@ -1,7 +1,20 @@
 # Read a shared result
 
 Run the [offline example](../README.md#decode-a-share-locally) from the root of
-the checkout. The command reads only local files and makes no network requests.
+the checkout. It supplies its own invented edition, so it works without a
+network connection.
+
+To try a published edition, run this invented result twice, disconnecting
+before the second run.
+
+```sh
+node cli/astrein.ts decode --date 2026-03-29 \
+  --fingerprint '⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠒⣺⣋⣆⠲⣺⡇⢑⣃⠡'
+```
+
+Both runs should report edition 0, 80 points, 12 words and one isogram.
+The answers in order are WAGNIS, SINGSANG, SINNIG, WAXINGS, ANANAS,
+GASSI, AASIG, INSASSIN, INNINGS, SWINGING, GANGS and SWINGS.
 
 ## Inputs
 
@@ -17,9 +30,22 @@ two nonblank Braille cells identify the edition. Keep all padding and extra rows
 ## Local editions
 
 The decoder looks for `~/.astrein/editions/<edition>.json` using the decimal
-edition number. Set `ASTREIN_EDITIONS` to use a different directory. For
-example, [1.json](../tests/fixtures/editions/1.json) contains the invented
-corpus and three eligible boards from the daily draw examples.
+edition number. Set `ASTREIN_EDITIONS` to use a different directory for
+both reading and saving editions. Keep test editions in a separate directory,
+as in the [offline example](../README.md#decode-a-share-locally).
+
+If the file is missing, the decoder downloads only that edition and its
+SHA-256 checksum from the [permanent GitHub release](../docs/editions.md).
+Before saving the complete expanded JSON, the decoder verifies the
+compressed bytes, edition number, rules and puzzle. It also checks the
+order of words and boards and requires source IDs for every word along
+with the release notices. Later runs use the saved file without contacting
+GitHub, even after npm clears its cache. Each edition keeps its own file,
+including when two shares have the same date.
+
+You can also supply your own verified file. For example,
+[1.json](../tests/fixtures/editions/1.json) contains the invented corpus and
+three eligible boards from the daily draw examples.
 
 Use a UTF-8 JSON object with the following fields.
 
@@ -54,5 +80,9 @@ The calculated values stand. A plausible round cannot establish authenticity
 or guarantee the supplied date is correct.
 
 Exit 1 returns an `error` and no answers. Once the edition is known, the
-error includes its number. For an unavailable edition, supply the matching
-file and retry. The decoder never falls back to another edition.
+error includes its number. For example, `{"error":"Edition unavailable","edition":0}`
+means the decoder could not read, download, verify or save edition 0. Check
+the connection and directory permissions, then retry the same command.
+A failed download leaves other editions intact. For `Invalid edition data`,
+move the damaged local file aside and retry online. The decoder never
+falls back to another edition.

@@ -1,39 +1,10 @@
-import { hash } from "node:crypto";
-import { gunzipSync } from "node:zlib";
-import { drawPuzzle, editionLimitExclusive } from "../../rules/daily.ts";
-import { type EditionData, rulesV1 } from "./archive.ts";
+import { downloadEdition, type Http } from "../../cli/release.ts";
+import { drawPuzzle } from "../../rules/daily.ts";
+import { type Release, rulesV1 } from "../../rules/edition.ts";
 
-export type Http = (url: string, init?: RequestInit) => Promise<Response>;
-type Edition = EditionData & { edition: number };
+export { downloadEdition, type Http };
 
-export async function downloadEdition(
-  repository: string,
-  edition: number,
-  http: Http = fetch,
-): Promise<Edition> {
-  if (
-    !Number.isInteger(edition) ||
-    edition < 0 ||
-    edition >= editionLimitExclusive
-  )
-    throw new RangeError("Invalid edition");
-  const name = `${edition}.json.gz`;
-  const url = `https://github.com/${repository}/releases/download/edition-${edition}/${name}`;
-  const [download, checksum] = await Promise.all([
-    http(url),
-    http(`${url}.sha256`),
-  ]);
-  if (!download.ok || !checksum.ok)
-    throw new Error(`Cannot download edition ${edition}`);
-  const bytes = Buffer.from(await download.arrayBuffer());
-  if ((await checksum.text()) !== `${hash("sha256", bytes)}  ${name}\n`)
-    throw new Error(`Edition ${edition} checksum mismatch`);
-  const data = JSON.parse(gunzipSync(bytes).toString());
-  if (data.edition !== edition) throw new Error(`Wrong edition in ${name}`);
-  return data;
-}
-
-export function reproduce(data: Edition, date: string) {
+export function reproduce(data: Release, date: string) {
   for (const [rule, version] of Object.entries(rulesV1)) {
     if (data[rule as keyof typeof rulesV1] !== version)
       throw new Error(`Unsupported ${rule} rule`);
