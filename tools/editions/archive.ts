@@ -4,14 +4,9 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { buildPool } from "../../rules/daily.ts";
+import { rulesV1 } from "../../rules/edition.ts";
 
-export const rulesV1 = {
-  draw: "fmix32-v1",
-  codec: "ordered-v1",
-  spelling: "az-v1",
-  scoring: "points-v1",
-  solutionOrder: "az-v1",
-};
+export { rulesV1 };
 
 export function editionData(words: Record<string, string[]>, notices: string) {
   const corpus = Object.keys(words).sort();
