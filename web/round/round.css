@@ -173,11 +173,35 @@ dialog {
   text-align: center;
 }
 
-#error-title {
+#error-title,
+#today-title {
   font-size: 1.15rem;
 }
 
-dialog:where(#load-error) button {
+#today-dialog {
+  box-sizing: border-box;
+  width: min(28rem, 92vw);
+  max-width: none;
+  max-height: 94dvh;
+  padding: min(1rem, 4vw);
+  text-align: center;
+  overscroll-behavior: contain;
+}
+
+#today-title {
+  line-height: 1.2;
+  margin: 0;
+}
+
+#today-warning {
+  margin: min(1rem, 3dvh) 0;
+}
+
+dialog:where(#today-dialog) button {
+  width: 100%;
+}
+
+dialog:where(#load-error, #today-dialog) button {
   text-decoration: underline;
 }
 

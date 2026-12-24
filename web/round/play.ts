@@ -183,7 +183,17 @@ function showScore() {
 }
 
 if (game) {
-  offerToday(game.puzzle.date, element("#today"));
+  const today = element<HTMLButtonElement>("#today");
+  const prompt = element<HTMLDialogElement>("#today-dialog");
+  offerToday(game.puzzle.date, today);
+  today.onclick = () => {
+    if (round.finished || (!word && !round.answers.length))
+      return location.reload();
+    today.focus();
+    prompt.showModal();
+  };
+  element("#continue").onclick = () => prompt.close();
+  element("#switch").onclick = () => location.reload();
   if (!game.result) edit(game.draft);
   finds.append(...round.answers.map(findRow));
   showScore();

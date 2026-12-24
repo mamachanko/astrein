@@ -26,7 +26,6 @@ export function offerToday(date: string, button: HTMLButtonElement) {
     const hour = 3600000;
     window.setTimeout(checkDate, hour - (Date.now() % hour));
   }
-  button.onclick = () => location.reload();
   checkDate();
 }
 
