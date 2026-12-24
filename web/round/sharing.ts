@@ -8,8 +8,21 @@ const preview = element("#share-message");
 const link = element("a", preview);
 const dots = element("#dots");
 const manual = element<HTMLTextAreaElement>("#manual");
+const more = element("#share-more");
 const copy = element("#copy");
 const status = element("#share-status");
+
+function updateOverflow() {
+  const message = preview.hidden ? manual : preview;
+  more.hidden =
+    message.scrollHeight - message.clientHeight - message.scrollTop <= 1;
+}
+
+const resize = new ResizeObserver(updateOverflow);
+for (const message of [preview, manual]) {
+  resize.observe(message);
+  message.onscroll = updateOverflow;
+}
 
 let timeout: number | undefined;
 let latest = { pending: false };
@@ -40,7 +53,7 @@ copy.onclick = async () => {
     manual.value = text;
     manual.focus();
     manual.select();
-    status.textContent = "Text markiert";
+    status.textContent = "Text markiert. Jetzt manuell kopieren.";
     return;
   } finally {
     request.pending = false;

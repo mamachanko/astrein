@@ -4,6 +4,8 @@
   --paper: #fffef9;
   --lavender: #e2e7fa;
   --red: #fa5e40;
+  --success: #115a42;
+  --success-background: #d1f2de;
   color: var(--ink);
   background: var(--lavender);
   font-family: system-ui, sans-serif;
