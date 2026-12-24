@@ -122,8 +122,8 @@ jobs:
 
   verify:
     name: Verify the archived game before deployment
-    needs: archive
-    if: needs.archive.outputs.edition != ''
+    needs: [archive, decoder]
+    if: needs.archive.outputs.edition != '' && needs.decoder.outputs.url != ''
     runs-on: ubuntu-latest
     steps:
       - *checkout
@@ -137,6 +137,8 @@ jobs:
       - run: npm run test:integration
       - run: npx playwright install --with-deps chromium --only-shell
       - run: npm run test:e2e -- --project site
+        env:
+          ASTREIN_VERIFY_SHARING: "1"
 
   deploy:
     name: Deploy to Pages
@@ -179,6 +181,8 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.archive.outputs.edition != ''
     needs: archive
     runs-on: ubuntu-latest
+    outputs:
+      url: ${{ steps.release.outputs.url }}
     permissions:
       contents: write
     steps:

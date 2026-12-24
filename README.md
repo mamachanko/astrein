@@ -3,8 +3,20 @@
 [Astrein](https://astrein.maxbrauer.com) is a daily German word game. Use seven
 letters to reach 80 points in as few words as possible. The public link
 opens today’s puzzle without signing in. Tap the title for help, the Berlin
-date, the edition number and the word list credits. Results stay on this
-device. Public sharing is disabled until the published decoder is verified.
+date, the edition number and the word list credits. Saved results stay
+in this browser.
+
+## Share a result
+
+After finishing, tap **Ergebnis teilen**. For a past result, tap the
+title, open **Deine Ergebnisse**, choose the date and tap the share icon.
+You can review and copy a saved result offline.
+
+**Kopieren** and **Teilen** use the same text. If system sharing is
+unavailable, use the copy button. If clipboard access fails, copy the
+selected text manually. The link opens today's puzzle. The message keeps
+the original Berlin date and score. The fingerprint hides spoilers, but
+anyone can [recover the words](#decode-a-share-without-a-checkout).
 
 ## From a clean checkout
 
@@ -59,18 +71,10 @@ Berlin date to resume or see the result. If you play past midnight,
 finish the old puzzle or tap **Heute** to move on. Reloading or returning
 from another app after midnight opens today's puzzle.
 
-After your first daily finish, tap the title and **Deine Ergebnisse**.
-Choose a completed date to review the score, answers and fingerprint.
-The history stays in this browser and works offline. Close the result
-and help to continue your current draft.
-
-In `/?daily`, tap **Ergebnis teilen** after finishing, or the share icon
-beside **Deine Ergebnisse** for the selected date. In **Dein Ergebnis**,
-the left button copies the message and the right button opens system
-sharing where available. If clipboard access fails, copy the selected
-text manually. The link opens the public site. Use the
-[local decoder](#decode-a-share-locally) with the matching test edition
-to read the message. Anyone with that edition can recover the words.
+In `/?daily`, [share a result](#share-a-result) as on the public site.
+The link opens the public game. Use the [local decoder](#decode-a-share-locally)
+with the matching test edition to read the rehearsal message. Keep preview
+results separate from public games because local edition numbers can differ.
 
 The [draw rule](docs/daily-draw.md) and [worked examples](tests/daily-examples.ts)
 also run in Node.js. Both rehearsals use hand-written examples.
@@ -119,6 +123,19 @@ deployment check, check out the deployed commit, build it and run
 Follow the [decoder guide](cli/README.md) to run `astrein decode` with
 npx or install it for offline use. Both use a pinned GitHub Release.
 The first result from each edition downloads its puzzle data.
+
+### Handoff for Roswitha
+
+Keep the previous game's scores and statistics separate from Astrein.
+For example, an old score of 85 points in nine words stays on record
+even when the words are unknown. Leave missing answers unknown.
+
+For Astrein, decode the complete message and use its original Berlin
+puzzle date and edition. If the same player sends the
+[invented 29 March result](cli/README.md#try-it-with-npx) again on
+30 March, count it once on 29 March in edition 0. Another player's
+identical result counts separately. Ask when the game, player or
+result is unclear.
 
 ## Decode a share locally
 
