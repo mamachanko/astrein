@@ -1,0 +1,11 @@
+{
+  "name": "astrein",
+  "version": "1.0.0",
+  "description": "Decode a shared Astrein result and check its score",
+  "license": "MIT",
+  "repository": "github:mamachanko/astrein",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "bin": { "astrein": "astrein.js" },
+  "files": ["astrein.js"]
+}

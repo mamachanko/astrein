@@ -1,10 +1,10 @@
 import { execFileSync } from "node:child_process";
-import { hash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { buildPool } from "../../rules/daily.ts";
 import { rulesV1 } from "../../rules/edition.ts";
+import { releaseFile } from "../github.ts";
 
 export { rulesV1 };
 
@@ -36,6 +36,5 @@ export type EditionData = ReturnType<typeof editionData>;
 
 export function archive(data: EditionData, edition: number) {
   const bytes = gzipSync(JSON.stringify({ edition, ...data }));
-  const checksum = `${hash("sha256", bytes)}  ${edition}.json.gz\n`;
-  return { bytes, checksum };
+  return releaseFile(`${edition}.json.gz`, bytes);
 }

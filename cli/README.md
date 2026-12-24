@@ -1,14 +1,41 @@
-# Read a shared result
+# Read a shared Astrein result
 
-Run the [offline example](../README.md#decode-a-share-locally) from the root of
-the checkout. It supplies its own invented edition, so it works without a
-network connection.
+Use Node.js 24 and npm 11. The decoder comes from a public GitHub Release.
+No repository checkout, browser, registry account or token is needed.
+Pin the release URL in your script so an update is always deliberate.
 
-To try a published edition, run this invented result twice, disconnecting
-before the second run.
+## Try it with npx
+
+Run this invented example while connected. The first run downloads the
+decoder and the verified archive for edition 0.
 
 ```sh
-node cli/astrein.ts decode --date 2026-03-29 \
+decoder=https://github.com/mamachanko/astrein/releases/download/decoder-v1.0.0/astrein-1.0.0.tgz
+npx --yes --package="$decoder" astrein decode <<'SHARE'
+https://astrein.maxbrauer.com
+29.03.2026
+80P · 12W · 1I
+🐾
+
+⠁⠁⠁⠁⠁⠁⠁
+⠁⠁⠁⠁⠒⣺⣋
+⣆⠲⣺⡇⢑⣃⠡
+SHARE
+```
+
+## Install for offline use
+
+In the same shell, install the pinned decoder while connected.
+
+```sh
+npm install --global "$decoder"
+```
+
+The first result for each missing edition needs a connection. After the
+example above, disconnect and try the same result with explicit flags.
+
+```sh
+astrein decode --date 2026-03-29 \
   --fingerprint '⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠒⣺⣋⣆⠲⣺⡇⢑⣃⠡'
 ```
 
@@ -18,10 +45,10 @@ GASSI, AASIG, INSASSIN, INNINGS, SWINGING, GANGS and SWINGS.
 
 ## Inputs
 
-- Pipe one message into `node cli/astrein.ts decode`. Include exactly one
+- Pipe one message into `astrein decode`. Include exactly one
   Berlin puzzle date (`DD.MM.YYYY` or `YYYY-MM-DD`) outside one Braille
   fingerprint. The surrounding wording and field order can change.
-- Alternatively use `node cli/astrein.ts decode --date YYYY-MM-DD --fingerprint BLOCK`.
+- Alternatively use `astrein decode --date YYYY-MM-DD --fingerprint BLOCK`.
   Quote the complete block as one argument.
 
 Both modes ignore spaces, tabs, CR and LF inside the fingerprint. The first
@@ -32,10 +59,10 @@ two nonblank Braille cells identify the edition. Keep all padding and extra rows
 The decoder looks for `~/.astrein/editions/<edition>.json` using the decimal
 edition number. Set `ASTREIN_EDITIONS` to use a different directory for
 both reading and saving editions. Keep test editions in a separate directory,
-as in the [offline example](../README.md#decode-a-share-locally).
+as in the [offline example](https://github.com/mamachanko/astrein#decode-a-share-locally).
 
 If the file is missing, the decoder downloads only that edition and its
-SHA-256 checksum from the [permanent GitHub release](../docs/editions.md).
+SHA-256 checksum from the [permanent GitHub release](https://github.com/mamachanko/astrein/blob/main/docs/editions.md).
 Before saving the complete expanded JSON, the decoder verifies the
 compressed bytes, edition number, rules and puzzle. It also checks the
 order of words and boards and requires source IDs for every word along
@@ -44,7 +71,7 @@ GitHub, even after npm clears its cache. Each edition keeps its own file,
 including when two shares have the same date.
 
 You can also supply your own verified file. For example,
-[1.json](../tests/fixtures/editions/1.json) contains the invented corpus and
+[1.json](https://github.com/mamachanko/astrein/blob/main/tests/fixtures/editions/1.json) contains the invented corpus and
 three eligible boards from the daily draw examples.
 
 Use a UTF-8 JSON object with the following fields.
@@ -52,7 +79,7 @@ Use a UTF-8 JSON object with the following fields.
 | Field | Value |
 | --- | --- |
 | `edition` | Integer from 0 to 65024 matching the filename and fingerprint |
-| `draw` | `fmix32-v1` from the [daily draw](../docs/daily-draw.md) |
+| `draw` | `fmix32-v1` from the [daily draw](https://github.com/mamachanko/astrein/blob/main/docs/daily-draw.md) |
 | `spelling` | `az-v1` for expanded uppercase A–Z spellings |
 | `scoring` | `points-v1` for four-letter words worth one, isograms worth ten and other words worth their length |
 | `solutionOrder` | `az-v1` for ascending A–Z solution order |
@@ -86,3 +113,9 @@ the connection and directory permissions, then retry the same command.
 A failed download leaves other editions intact. For `Invalid edition data`,
 move the damaged local file aside and retry online. The decoder never
 falls back to another edition.
+
+## License
+
+The executable and rules are available under the included MIT license.
+Edition files are separate downloads and contain their own source credits
+and license notices.
