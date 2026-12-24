@@ -64,6 +64,7 @@
       </div>
       <div id="finds" class="answers"></div>
     </main>
+    <div id="save-warning" role="alert"></div>
     <dialog id="load-error" aria-labelledby="error-title">
       <h2 id="error-title">Das Rätsel konnte nicht geladen werden.</h2>
       <button type="button">Erneut versuchen</button>
@@ -106,13 +107,15 @@
         </button>
         <button type="submit" aria-label="Schließen">×</button>
       </form>
-      <div>
-        <select aria-label="Rätseltag"></select>
-        <span id="edition"></span>
+      <div id="result-summary">
+        <div>
+          <select aria-label="Rätseltag"></select>
+          <span id="edition"></span>
+        </div>
+        <p id="totals" aria-live="polite"></p>
+        <section id="fingerprint" aria-label="Fingerabdruck"></section>
       </div>
-      <p id="totals" aria-live="polite"></p>
       <div class="answers"></div>
-      <section id="fingerprint" aria-label="Fingerabdruck"></section>
     </dialog>
     <dialog id="sharing" aria-labelledby="share-title">
       <form method="dialog">

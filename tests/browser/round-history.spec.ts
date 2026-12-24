@@ -114,10 +114,17 @@ test("a saved finish takes precedence over a stale draft when storage fills up",
   });
   await button(page, "Wort prüfen").tap();
   await expect(page.getByText("80 / 80")).toBeVisible();
+  await expect(page.getByRole("alert")).toBeHidden();
+  await expect(button(page, "Ergebnis teilen")).toBeVisible();
   await page.reload();
   await expect(page.getByText("80 / 80")).toBeVisible();
   await expect(page.getByRole("listitem").last()).toHaveText("WESTEN+6");
   await expect(button(page, "Wort prüfen")).toBeHidden();
+  const history = await openHistory(page);
+  await history.getByRole("button", { name: "Ergebnis teilen" }).tap();
+  await expect(page.getByRole("region", { name: "Nachricht" })).toContainText(
+    "80P · 12W · 1I",
+  );
 });
 
 async function openAfterUpdate(page: Page, date = dailyExamples[0].date) {
@@ -208,12 +215,24 @@ test("keep a completed day from before the update when the corpus changes", asyn
   const fingerprint = result.getByRole("region", { name: "Fingerabdruck" });
   for (const [width, height] of [
     [568, 320],
+    [320, 400],
     [320, 568],
   ]) {
     await page.setViewportSize({ width, height });
+    if (width > height) await expect(next).toBeInViewport({ ratio: 1 });
+    const totals = result.getByText("80 Punkte · 12 Wörter · 1 Isogramm");
+    const spacing = await totals.evaluate((node) => {
+      const { fontSize, lineHeight } = getComputedStyle(node);
+      return parseFloat(lineHeight) / parseFloat(fontSize);
+    });
+    expect(spacing).toBeGreaterThanOrEqual(1.4);
     await fingerprint.scrollIntoViewIfNeeded();
     await expect(fingerprint).toBeVisible();
     await expect(fingerprint).toBeInViewport({ ratio: 0.99 });
+    await expect(
+      result.getByRole("button", { name: "Schließen" }),
+    ).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
   }
 });
 

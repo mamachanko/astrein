@@ -34,12 +34,18 @@ function showDraft(value: string, length = value.length) {
   draft.style.setProperty("--length", String(Math.max(1, length)));
 }
 
+const warning = element("#save-warning");
+function save(order?: number[]) {
+  const notice = game?.save(word, order) ?? "";
+  if (warning.textContent !== notice) warning.textContent = notice;
+}
+
 function edit(value: string) {
   cancelDelete();
   window.clearTimeout(dismissal);
   message.className = "spoken";
   word = value;
-  game?.save(word);
+  save();
   message.textContent = word ? `Dein Wort, ${word.split("").join(" ")}` : "";
   showDraft(word);
   check.disabled = remove.disabled = !word;
@@ -110,9 +116,7 @@ remove.onclick = (event) => {
 };
 
 const shuffle = element<HTMLButtonElement>("#shuffle");
-const stopShuffling = setupShuffle(shuffle, outerTiles, game?.order, (order) =>
-  game?.save(word, order),
-);
+const stopShuffling = setupShuffle(shuffle, outerTiles, game?.order, save);
 window.addEventListener("pagehide", stopShuffling);
 
 function setupFinds(container: HTMLElement) {
@@ -306,7 +310,8 @@ help.onclick = () => {
     summary.hidden = false;
     summary.textContent = `Tagesrätsel vom ${date} (Berliner Zeit), Ausgabe ${daily.edition}.`;
     element("#resume").textContent =
-      "Dein Spielstand bleibt in diesem Browser. Ab Mitternacht kannst du weiterspielen oder mit „Heute“ zum neuen Rätsel wechseln. Wenn du zurückkommst oder neu lädst, öffnet sich das aktuelle Rätsel.";
+      (warning.textContent || "Dein Spielstand bleibt in diesem Browser.") +
+      " Ab Mitternacht kannst du weiterspielen oder mit „Heute“ zum neuen Rätsel wechseln. Wenn du zurückkommst oder neu lädst, öffnet sich das aktuelle Rätsel.";
     if (round.finished && playedPuzzle)
       summary.textContent += ` Insgesamt waren ${playedPuzzle.points} Punkte möglich. Die Lösungen sind ${playedPuzzle.solutions.join(", ")}.`;
   }
