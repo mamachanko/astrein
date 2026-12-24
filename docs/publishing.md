@@ -9,10 +9,12 @@ Playwright unpack that same Pages artifact. PRs have no deployment step
 with write access.
 
 Only a passing run on `main` can publish. Runs on `main` queue through
-the live check. Just before publishing, the job verifies that the commit is
-still the head of `main`. Rerunning an old job cannot publish over a newer
-merge. A build or test failure skips deployment and leaves the previous
-site in place.
+the live check. **Publish and verify edition** archives the verified corpus
+and checks its permanent downloads before **Deploy to Pages** can run.
+The workflow checks the head of `main` before starting the archive,
+immediately before publishing a draft and before deploying to Pages.
+If a newer merge has landed at any of those checks, the run skips
+deployment. A build or test failure also leaves the previous site in place.
 
 After publication, **Verify public site** opens the HTTPS link in a new
 Chromium context, checks the revision and the HTTP redirect, and fetches
@@ -24,6 +26,9 @@ can fetch the pages and see `noindex`. Anyone with the URL can visit.
 
 These settings live outside Git. Repository administration, access to the
 owner's GitHub Pages settings and DNS access for `maxbrauer.com` are needed.
+
+Before merging edition publication, enable [immutable releases](editions.md#before-the-first-merge).
+Only the archive job needs contents write access.
 
 1. Enable GitHub Actions. Run the workflow on a PR to register the job
    names. In **Settings → Rules → Rulesets**, target the default branch
@@ -55,6 +60,8 @@ check failures separately.
 - **PR blocked** — bring the branch up to date, check the six job names
   and run the [local commands](../README.md#check-a-change). Build before
   running the integration and browser tests.
+- **Archive failed** — follow [edition recovery](editions.md#publication-and-recovery).
+  Pages keeps serving the previous deployment.
 - **Deployment failed** — check the Pages source, environment branch policy,
   workflow permissions and the `github-pages` artifact. For a transient
   failure or an expired artifact, run **Astrein → Run workflow** on current

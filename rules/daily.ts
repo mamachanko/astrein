@@ -11,18 +11,36 @@ export function availablePoints(solutions: readonly string[]) {
   return solutions.reduce((sum, word) => sum + answerPoints(word), 0);
 }
 
+function letterMask(word: string) {
+  let bits = 0;
+  for (const letter of word) bits |= 1 << (letter.charCodeAt(0) - 65);
+  return bits;
+}
+
 export function buildPool(corpus: ReadonlySet<string>) {
   const sets = new Set<string>();
+  const scores = new Map<number, number>();
   for (const word of corpus) {
-    if (isIsogram(word) && /^[A-Z]+$/.test(word))
-      sets.add([...word].sort().join(""));
+    if (!/^[A-Z]{4,}$/.test(word)) continue;
+    if (isIsogram(word)) sets.add([...word].sort().join(""));
+    const mask = letterMask(word);
+    scores.set(mask, (scores.get(mask) ?? 0) + answerPoints(word));
   }
   const pool: Board[] = [];
   for (const letters of [...sets].sort()) {
-    for (const center of letters) {
-      const solutions = solutionWords({ letters, center, corpus });
-      if (availablePoints(solutions) >= targetScore)
-        pool.push({ letters, center });
+    // All spellings with the same distinct letters qualify together. Visit
+    // the 127 nonempty subsets of this board instead of scanning the corpus.
+    const board = letterMask(letters);
+    const totals = Array<number>(7).fill(0);
+    for (let mask = board; mask; mask = (mask - 1) & board) {
+      const points = scores.get(mask);
+      if (!points) continue;
+      for (let i = 0; i < letters.length; i++) {
+        if (mask & letterMask(letters[i])) totals[i] += points;
+      }
+    }
+    for (const [i, points] of totals.entries()) {
+      if (points >= targetScore) pool.push({ letters, center: letters[i] });
     }
   }
   if (!pool.length) throw new Error("No eligible puzzles in corpus");
@@ -51,7 +69,7 @@ export type DrawEdition = Readonly<{
 }>;
 
 // Two base-255 fingerprint cells encode editions from 0 up to this limit.
-const editionLimitExclusive = 255 ** 2;
+export const editionLimitExclusive = 255 ** 2;
 
 export function isEditionNumber(edition: number) {
   return (
