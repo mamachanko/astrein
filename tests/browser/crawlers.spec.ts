@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import robotsParser from "robots-parser";
-import { hasNoindex } from "../indexing.ts";
+import { checkNoindex } from "../indexing.ts";
 import { builtPages } from "../pages.ts";
 
 test("crawlers can fetch each noindex page directly", async ({ request }) => {
@@ -16,6 +16,6 @@ test("crawlers can fetch each noindex page directly", async ({ request }) => {
     expect(response.status(), page).toBe(200);
     expect(response.headers()["content-type"], page).toContain("text/html");
     expect(rules.isAllowed(response.url(), "*"), page).toBe(true);
-    expect(hasNoindex(await response.text()), page).toBe(true);
+    checkNoindex(await response.text(), page);
   }
 });

@@ -119,6 +119,7 @@ jobs:
         if: steps.release.outputs.edition != ''
         with:
           path: dist
+          retention-days: 30
 
   verify:
     name: Verify the archived game before deployment

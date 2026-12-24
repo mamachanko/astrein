@@ -10,11 +10,27 @@ import {
   type Run,
 } from "../github.ts";
 
-const { version } = manifest;
-if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version))
-  throw new Error("Expected a stable decoder version");
-const tag = `decoder-v${version}`;
-const filename = `astrein-${version}.tgz`;
+export function decoderRelease(version: string) {
+  if (
+    typeof version !== "string" ||
+    !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)
+  )
+    throw new Error("Expected a stable decoder version");
+  return {
+    version,
+    tag: `decoder-v${version}`,
+    filename: `astrein-${version}.tgz`,
+  };
+}
+
+export function verificationRelease() {
+  const deployed = process.env.ASTREIN_DEPLOYED_DECODER;
+  return decoderRelease(
+    process.env.ASTREIN_RESTORE && deployed ? deployed : manifest.version,
+  );
+}
+
+const { version, tag, filename } = decoderRelease(manifest.version);
 
 export async function publishDecoder(
   bytes: Buffer,
@@ -50,6 +66,9 @@ export async function publishedDecoder(
   http: Http = fetch,
   expected?: Buffer,
 ) {
+  const { tag, filename } = expected
+    ? decoderRelease(version)
+    : verificationRelease();
   const url = `https://github.com/${repository}/releases/download/${tag}/${filename}`;
   const [tarball, digest] = await Promise.all([
     http(url),

@@ -75,7 +75,8 @@ check failures separately.
 - **Public check failed** — publication may already have succeeded. Check
   DNS, the certificate, the redirect and the revision below. Compare the SHA
   to the run's commit. Rerun the failed job after DNS or certificate changes
-  have propagated. For a broken page, fix or revert it through a PR.
+  have propagated. For a broken client, [restore a verified build](restore.md)
+  or ship a compatible fix through a PR.
 
 ```sh
 dig +short TXT _github-pages-challenge-mamachanko.astrein.maxbrauer.com
