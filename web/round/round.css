@@ -593,3 +593,34 @@ li span {
     grid-area: 2 / 2 / -1 / 3;
   }
 }
+
+body:has(#save-warning:not(:empty)) {
+  box-sizing: border-box;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+main:has(+ #save-warning:not(:empty)) {
+  width: 100%;
+  height: 100%;
+}
+
+main:has(+ #save-warning:not(:empty)) #board {
+  width: auto;
+  height: min(100%, calc(var(--board) * 344 / 324));
+}
+
+#save-warning:not(:empty) {
+  padding: 0.3em 3%;
+  background: var(--paper);
+  font-size: min(0.9rem, 5vw);
+  text-align: center;
+  text-wrap: balance;
+}
+
+@media (orientation: portrait) and (height < 500px) {
+  main:has(+ #save-warning:not(:empty)) {
+    grid-template-rows: 56px 50px 88px minmax(0, 1fr) 48px;
+  }
+}

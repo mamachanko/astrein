@@ -114,10 +114,17 @@ test("a saved finish takes precedence over a stale draft when storage fills up",
   });
   await button(page, "Wort prüfen").tap();
   await expect(page.getByText("80 / 80")).toBeVisible();
+  await expect(page.getByRole("alert")).toBeHidden();
+  await expect(button(page, "Ergebnis teilen")).toBeVisible();
   await page.reload();
   await expect(page.getByText("80 / 80")).toBeVisible();
   await expect(page.getByRole("listitem").last()).toHaveText("WESTEN+6");
   await expect(button(page, "Wort prüfen")).toBeHidden();
+  const history = await openHistory(page);
+  await history.getByRole("button", { name: "Ergebnis teilen" }).tap();
+  await expect(page.getByRole("region", { name: "Nachricht" })).toContainText(
+    "80P · 12W · 1I",
+  );
 });
 
 async function openAfterUpdate(page: Page, date = dailyExamples[0].date) {
