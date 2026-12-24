@@ -77,12 +77,19 @@ async function prepare() {
   }
 }
 
-let updating: Promise<void> | undefined;
+let latest = Promise.resolve();
+let queued = false;
 function update() {
-  updating ??= prepare().finally(() => {
-    updating = undefined;
-  });
-  return updating;
+  // A reconnect can arrive while the offline request is still failing.
+  // Share a queued check, but never one that has already started.
+  if (queued) return latest;
+  queued = true;
+  function run() {
+    queued = false;
+    return prepare();
+  }
+  latest = latest.then(run, run);
+  return latest;
 }
 
 self.addEventListener("install", (event) => {

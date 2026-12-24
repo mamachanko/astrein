@@ -1,6 +1,6 @@
 import { hash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { expect, test, type BrowserContext } from "@playwright/test";
+import { expect, test, type BrowserContext, type Route } from "@playwright/test";
 import { dailyExamples } from "../daily-examples.ts";
 import { button, enter, openHistory, submit, tile } from "./play-round.ts";
 
@@ -133,6 +133,28 @@ test("a prefetched edition waits for Berlin midnight even when Tuesday starts of
   await expect(page.getByRole("dialog")).toContainText(
     "31.03.2026 (Berliner Zeit), Ausgabe 3",
   );
+});
+
+test("reconnecting retries a download even while the previous check is failing", async ({
+  context,
+  page,
+}) => {
+  const server = await deployments(context);
+  server.deploy(1);
+  await page.clock.setFixedTime(monday);
+  await page.goto("/");
+  await button(page, "Spielhilfe").tap();
+  await expect(page.getByRole("dialog")).toContainText("Offline spielbar");
+
+  const pending = Promise.withResolvers<Route>();
+  await context.route("**/offline.json", pending.resolve, { times: 1 });
+  await page.evaluate(() => window.dispatchEvent(new FocusEvent("focus")));
+  const interrupted = await pending.promise;
+  const before = server.attempts;
+  server.deploy(3);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await interrupted.abort();
+  await expect.poll(() => server.attempts).toBeGreaterThan(before);
 });
 
 test("after a late deployment and interrupted retry an offline player finishes the original round", async ({
