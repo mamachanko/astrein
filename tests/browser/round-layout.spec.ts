@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { dailyExamples } from "../daily-examples.ts";
-import { button, tile } from "./play-round.ts";
+import { button, enter, submit, tile } from "./play-round.ts";
 
 test.use({ reducedMotion: "reduce" });
 
@@ -40,3 +40,88 @@ for (const puzzle of dailyExamples.slice(0, 2)) {
     }
   });
 }
+
+for (const [width, height] of [
+  [420, 712],
+  [320, 400],
+  [320, 568],
+  [390, 844],
+]) {
+  test(`center the first letter, word and points at ${width} × ${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await expect(tile(page, "W")).toBeVisible();
+    const bar = await page.getByRole("progressbar").boundingBox();
+    const top = await page
+      .locator("#board .hex")
+      .evaluateAll((tiles) =>
+        Math.min(...tiles.map((tile) => tile.getBoundingClientRect().top)),
+      );
+    if (!bar) throw new Error("Missing progress bar");
+    const middle = (bar.y + bar.height + top) / 2;
+    for (const [letters, text] of [
+      ["W", "W"],
+      ["ASSER", "WASSER"],
+      ["", "+6"],
+    ]) {
+      if (letters) await enter(page, letters);
+      else await button(page, "Wort prüfen").tap();
+      const entry = await page
+        .getByLabel("Eingabe")
+        .getByText(text, { exact: true })
+        .boundingBox();
+      if (!entry) throw new Error(`Missing ${text}`);
+      expect(Math.abs(entry.y + entry.height / 2 - middle), text).toBeLessThan(
+        3,
+      );
+    }
+  });
+}
+
+test("keep the play row through review, completion and sharing", async ({
+  page,
+}) => {
+  const puzzle = dailyExamples[1];
+  await page.clock.setFixedTime(new Date(puzzle.instant));
+  await page.goto("/?daily");
+  const controls = [
+    "Letzten Buchstaben löschen",
+    "Buchstaben mischen",
+    "Wort prüfen",
+  ];
+  const boxes = await Promise.all(
+    controls.map((name) => button(page, name).boundingBox()),
+  );
+  const check = boxes[2];
+  if (!check) throw new Error("Missing check button");
+  const middle = check.y + check.height / 2;
+  async function expectAligned(name: string) {
+    const box = await button(page, name).boundingBox();
+    if (!box) throw new Error(`Missing ${name}`);
+    expect
+      .soft(Math.abs(box.y + box.height / 2 - middle), name)
+      .toBeLessThan(1);
+  }
+  await submit(page, puzzle.solutions[0]);
+  await button(page, "1 Wort").tap();
+  await expectAligned("Zurück zum Spiel");
+  await button(page, "Zurück zum Spiel").tap();
+  for (const word of puzzle.solutions.slice(1)) {
+    for (const letter of word) await tile(page, letter).press("Enter");
+    await button(page, "Wort prüfen").press("Enter");
+  }
+  await expectAligned("Vorige Seite");
+  await expectAligned("Nächste Seite");
+  await button(page, "Ergebnis teilen").tap();
+  for (const [i, name] of ["Schließen", "Kopieren", "Teilen"].entries()) {
+    const action = button(page, name);
+    await expect(action).toBeInViewport({ ratio: 1 });
+    expect.soft(await action.boundingBox(), name).toEqual(boxes[i]);
+  }
+  await button(page, "Schließen").tap();
+  await expect(
+    page.getByRole("dialog", { name: "Dein Ergebnis" }),
+  ).toBeHidden();
+});
