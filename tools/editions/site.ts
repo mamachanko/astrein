@@ -23,7 +23,13 @@ export function localFiles() {
 export function writeManifest(directory: string) {
   const files: Record<string, string> = {};
   for (const file of globSync(
-    ["index.html", "assets/*", "activation.json", "editions/*.json"],
+    [
+      "index.html",
+      "offline-worker.js",
+      "assets/*",
+      "activation.json",
+      "editions/*.json",
+    ],
     { cwd: directory },
   ).sort()) {
     const bytes = readFileSync(join(directory, file));
