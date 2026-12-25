@@ -1,10 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { hash } from "node:crypto";
-import { appendFileSync, globSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { isEditionNumber, isPuzzleDate } from "../rules/daily.ts";
-import { gameFiles } from "./editions/publish.ts";
-import { stageGame } from "./editions/site.ts";
+import { appendFileSync, readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { github, type Http, publicationRun, type Run } from "./github.ts";
 
 function git(cwd: string, ...args: string[]) {
@@ -12,12 +9,13 @@ function git(cwd: string, ...args: string[]) {
 }
 
 function requireMain(cwd: string, revision: string) {
-  if (
-    !git(cwd, "rev-list", "--first-parent", "HEAD")
-      .split("\n")
-      .includes(revision)
-  )
-    throw new Error("The client must be in the first-parent history of main");
+  const commits = git(cwd, "rev-list", "--first-parent", "HEAD")
+    .trim()
+    .split("\n");
+  const index = commits.indexOf(revision);
+  if (index < 0)
+    throw new Error("The revision must be in the first-parent history of main");
+  return commits.slice(index + 1);
 }
 
 export async function verifiedBuild(
@@ -39,7 +37,6 @@ export async function verifiedBuild(
     `^${revision}`,
     "--",
     "rules",
-    "corpus/sources.json",
     "web/main.ts",
     "web/round/daily-game.ts",
     "web/round/results.ts",
@@ -49,7 +46,7 @@ export async function verifiedBuild(
   );
   if (changed)
     throw new Error(
-      "Rules, sources, sharing, saves or offline support changed. Ship a compatible fix.",
+      "Rules, sharing, saves or offline support changed. Ship a compatible fix.",
     );
 
   return deploymentRun(run, revision, "target", http);
@@ -75,20 +72,41 @@ async function deploymentRun(
     )
       continue;
     const { jobs } = await client.json(`actions/runs/${build.id}/jobs`);
+    const results = new Map(
+      jobs.map(({ name, conclusion }: { name: string; conclusion: string }) => [
+        name,
+        conclusion,
+      ]),
+    );
     const required = [
+      "Lint",
+      "Type check",
+      "Unit tests",
       "Production build",
+      "Integration tests",
+      "Playwright",
+      "Verify the archived game before deployment",
       "Deploy to Pages",
-      role === "target"
-        ? "Verify public site"
-        : "Verify the archived game before deployment",
     ];
+    if (!required.every((name) => results.get(name) === "success")) continue;
+    const liveCheck = results.get("Verify public site");
     if (
-      required.every((name) =>
-        jobs.some(
-          (job: { name: string; conclusion: string }) =>
-            job.name === name && job.conclusion === "success",
-        ),
-      )
+      liveCheck !== build.conclusion ||
+      (liveCheck !== "success" &&
+        !(role === "deployed" && liveCheck === "failure"))
+    )
+      continue;
+    const { artifacts } = await client.json(
+      `actions/runs/${build.id}/artifacts`,
+    );
+    const pages = artifacts.filter(
+      (item: { name: string }) => item.name === "github-pages",
+    );
+    if (
+      pages.length === 1 &&
+      pages[0].expired === false &&
+      pages[0].workflow_run?.id === build.id &&
+      pages[0].workflow_run.head_sha === revision
     )
       return build.id;
   }
@@ -101,55 +119,68 @@ async function live(http: Http, path: string) {
     redirect: "error",
   });
   if (!response.ok) throw new Error(`Cannot read deployed ${path}`);
-  return response.text();
+  return Buffer.from(await response.arrayBuffer());
 }
 
 export async function deployedBuild(
   run: Run,
+  target: string,
   http: Http = fetch,
   cwd = process.cwd(),
 ) {
   const html = await live(http, "index.html");
   const revision = /<meta name="revision" content="([a-f0-9]{40})">/.exec(
-    html,
+    html.toString(),
   )?.[1];
   if (!revision) throw new Error("Missing deployed revision");
-  requireMain(cwd, revision);
+  if (!requireMain(cwd, revision).includes(target))
+    throw new Error("The target must be older than the deployed revision");
   const id = await deploymentRun(run, revision, "deployed", http);
   return { revision, id };
 }
 
 export async function stageRecovery(
-  run: Run,
+  target: string,
+  deployed: string,
   http: Http = fetch,
   cwd = process.cwd(),
 ) {
-  const plan = JSON.parse(await live(http, "activation.json"));
-  if (
-    !isEditionNumber(plan?.active) ||
-    (plan.pending !== undefined &&
-      (!isEditionNumber(plan.pending?.edition) ||
-        !isPuzzleDate(plan.pending.from)))
-  )
-    throw new Error("Invalid deployed activation plan");
-  const deployed = await live(http, "offline.json");
-  const manifest = JSON.parse(deployed);
-  const files = await gameFiles(run, plan, http, cwd);
-  for (const [file, contents] of Object.entries(files))
-    if (manifest[file] !== `sha256-${hash("sha256", contents, "base64")}`)
-      throw new Error(`Deployed data differs from verified downloads: ${file}`);
-  const newer = join(cwd, ".rehearsal/newer");
-  for (const file of ["index.html", ...globSync("assets/*", { cwd: newer })]) {
-    const bytes = readFileSync(join(newer, file));
-    if (manifest[file] !== `sha256-${hash("sha256", bytes, "base64")}`)
-      throw new Error(
-        `Deployed client differs from rehearsal artifact: ${file}`,
-      );
+  function artifact(path: string, revision: string) {
+    const directory = join(cwd, path);
+    const index = readFileSync(join(directory, "index.html"));
+    if (!index.includes(`<meta name="revision" content="${revision}">`))
+      throw new Error(`Unexpected revision in ${path}`);
+    const manifest = readFileSync(join(directory, "offline.json"));
+    const files = JSON.parse(manifest.toString());
+    const missing = new Set(Object.keys(files));
+    for (const entry of readdirSync(directory, {
+      recursive: true,
+      withFileTypes: true,
+    })) {
+      if (entry.isDirectory()) continue;
+      const filename = join(entry.parentPath, entry.name);
+      const file = relative(directory, filename);
+      if (!entry.isFile()) throw new Error(`Unexpected file type: ${file}`);
+      if (file === "offline.json") continue;
+      const digest = hash("sha256", readFileSync(filename), "base64");
+      if (files[file] !== `sha256-${digest}`)
+        throw new Error(`Integrity check failed: ${path}/${file}`);
+      missing.delete(file);
+    }
+    if (missing.size || !files["offline-worker.js"])
+      throw new Error(`Missing files in ${path}: ${[...missing].join(", ")}`);
+    return { manifest: hash("sha256", manifest), index: hash("sha256", index) };
   }
-  writeFileSync(join(cwd, ".rehearsal/deployed.json"), deployed);
-  stageGame(join(cwd, "dist"), files);
-  console.log("Preserving verified editions", plan);
-  return hash("sha256", deployed);
+  artifact("dist", target);
+  const current = artifact(".rehearsal/newer", deployed);
+  if (
+    hash("sha256", await live(http, "index.html")) !== current.index ||
+    hash("sha256", await live(http, "offline.json")) !== current.manifest
+  )
+    throw new Error(
+      "Deployed site differs from the selected rehearsal artifact",
+    );
+  return current;
 }
 
 if (import.meta.main) {
@@ -158,17 +189,19 @@ if (import.meta.main) {
     process.env.GITHUB_REF !== "refs/heads/main"
   )
     throw new Error("Recovery requires a manual run on main");
-  const run = publicationRun();
-  const { repository, output } = run;
+  const output = process.env.GITHUB_OUTPUT;
+  if (!output) throw new Error("Missing GitHub output");
   const revision = process.env.ASTREIN_RESTORE;
-  if (!revision) throw new Error("A client revision is required");
+  if (!revision) throw new Error("A game revision is required");
 
   if (process.argv[2] === "select") {
+    const run = publicationRun();
+    const { repository } = run;
     const id = await verifiedBuild(run, revision);
     console.log(
       `Restoring ${revision} from https://github.com/${repository}/actions/runs/${id}`,
     );
-    const deployed = await deployedBuild(run);
+    const deployed = await deployedBuild(run, revision);
     console.log(
       `Rehearsing saves from ${deployed.revision} using run ${deployed.id}`,
     );
@@ -177,7 +210,9 @@ if (import.meta.main) {
       `run=${id}\nnewer=${deployed.id}\ndeployed=${deployed.revision}\n`,
     );
   } else if (process.argv[2] === "stage") {
-    const manifest = await stageRecovery(run);
-    appendFileSync(output, `manifest=${manifest}\n`);
+    const deployed = process.env.ASTREIN_DEPLOYED;
+    if (!deployed) throw new Error("Missing deployed revision");
+    const { manifest, index } = await stageRecovery(revision, deployed);
+    appendFileSync(output, `manifest=${manifest}\nindex=${index}\n`);
   } else throw new Error("Expected select or stage");
 }

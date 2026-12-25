@@ -1,5 +1,5 @@
-name: Restore client
-run-name: Restore client ${{ inputs.revision }}
+name: Restore game
+run-name: Restore game ${{ inputs.revision }}
 
 on:
   workflow_dispatch:
@@ -22,7 +22,7 @@ env:
 
 jobs:
   verify:
-    name: Verify client and rehearse recovery
+    name: Verify both games and rehearse recovery
     if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
@@ -30,6 +30,7 @@ jobs:
       actions: read
     outputs:
       manifest: ${{ steps.stage.outputs.manifest }}
+      index: ${{ steps.stage.outputs.index }}
     steps:
       - &latest
         name: Require current main
@@ -69,10 +70,10 @@ jobs:
           run-id: ${{ steps.select.outputs.newer }}
           path: .rehearsal
       - run: mkdir .rehearsal/newer && tar -xf .rehearsal/artifact.tar -C .rehearsal/newer
-      - name: Preserve the deployed activation and verify public editions
+      - name: Verify both complete artifacts against their revisions and the live site
         id: stage
         env:
-          GH_TOKEN: ${{ github.token }}
+          ASTREIN_DEPLOYED: ${{ steps.select.outputs.deployed }}
         run: node tools/restore.ts stage
       - run: npm ci
       - run: node --test tests/integration/site.test.ts
@@ -88,7 +89,7 @@ jobs:
   deploy:
     name: Restore to Pages
     needs: verify
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && needs.verify.outputs.manifest != ''
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && needs.verify.outputs.manifest != '' && needs.verify.outputs.index != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -100,10 +101,13 @@ jobs:
     steps:
       - name: Check that the deployment has not changed
         env:
-          VERIFIED: ${{ needs.verify.outputs.manifest }}
+          MANIFEST: ${{ needs.verify.outputs.manifest }}
+          INDEX: ${{ needs.verify.outputs.index }}
         run: |
           curl -fsS -H 'Cache-Control: no-cache' https://astrein.maxbrauer.com/offline.json -o offline.json
-          echo "$VERIFIED  offline.json" | sha256sum --check
+          curl -fsS -H 'Cache-Control: no-cache' https://astrein.maxbrauer.com/index.html -o index.html
+          echo "$MANIFEST  offline.json" | sha256sum --check
+          echo "$INDEX  index.html" | sha256sum --check
       - *latest
       - uses: actions/deploy-pages@v5
         id: publish

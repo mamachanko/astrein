@@ -1,15 +1,38 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { hash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { deployedBuild, verifiedBuild } from "../../tools/restore.ts";
+import {
+  deployedBuild,
+  stageRecovery,
+  verifiedBuild,
+} from "../../tools/restore.ts";
 import { history } from "../merges.ts";
+
+function successfulDeployment() {
+  return [
+    "Lint",
+    "Type check",
+    "Unit tests",
+    "Production build",
+    "Integration tests",
+    "Playwright",
+    "Verify the archived game before deployment",
+    "Deploy to Pages",
+    "Verify public site",
+  ].map((name) => ({ name, conclusion: "success" }));
+}
 
 test("only a main build with a successful deployment and public check can be restored", async (t) => {
   const { cwd, change } = history(t);
   const revision = change("index.html", "known-good", "2026-03-26T14:00:00Z");
-  const sha = change("index.html", "later build", "2026-03-26T15:00:00Z");
+  const sha = change(
+    "corpus/sources.json",
+    "later build",
+    "2026-03-26T15:00:00Z",
+  );
   const run = { repository: "owner/game", sha, token: "test" };
   const build = {
     head_repository: { full_name: run.repository },
@@ -19,11 +42,13 @@ test("only a main build with a successful deployment and public check can be res
     event: "push",
     conclusion: "success",
   };
-  const jobs = [
-    { name: "Production build", conclusion: "success" },
-    { name: "Deploy to Pages", conclusion: "success" },
-    { name: "Verify public site", conclusion: "success" },
-  ];
+  const jobs = successfulDeployment();
+  const artifact = {
+    name: "github-pages",
+    expired: false,
+    workflow_run: { id: 21, head_sha: revision },
+  };
+  let artifacts = [artifact];
   const actions = async (url: string, init?: RequestInit) => {
     const { pathname, searchParams } = new URL(url);
     assert.equal(new Request(url, init).method, "GET");
@@ -31,6 +56,8 @@ test("only a main build with a successful deployment and public check can be res
       assert.equal(searchParams.get("head_sha"), revision);
       return Response.json({ workflow_runs: [build] });
     }
+    if (pathname === "/repos/owner/game/actions/runs/21/artifacts")
+      return Response.json({ artifacts });
     assert.equal(pathname, "/repos/owner/game/actions/runs/21/jobs");
     return Response.json({ jobs });
   };
@@ -45,6 +72,18 @@ test("only a main build with a successful deployment and public check can be res
     job.conclusion = "success";
   }
   assert.equal(await verifiedBuild(run, revision, actions, cwd), 21);
+  for (artifacts of [
+    [],
+    [{ ...artifact, name: "candidate" }],
+    [{ ...artifact, expired: true }],
+    [{ ...artifact, workflow_run: { id: 21, head_sha: sha } }],
+  ]) {
+    await assert.rejects(
+      verifiedBuild(run, revision, actions, cwd),
+      /verified build/i,
+    );
+  }
+  artifacts = [artifact];
   for (const change of [
     { event: "pull_request" },
     { head_branch: "other" },
@@ -110,18 +149,12 @@ for (const path of ["web/main.ts", "web/round/sharing.ts"])
 
 test("the rehearsal uses the deployed build even after a public check failure and an unpublished merge", async (t) => {
   const { cwd, change } = history(t);
+  const prior = change("index.html", "known-good", "2026-03-25T14:00:00Z");
   const deployed = change("index.html", "deployed", "2026-03-26T14:00:00Z");
   const sha = change("index.html", "unpublished", "2026-03-27T14:00:00Z");
   const run = { repository: "owner/game", token: "test", sha };
-  const jobs = [
-    { name: "Production build", conclusion: "success" },
-    {
-      name: "Verify the archived game before deployment",
-      conclusion: "success",
-    },
-    { name: "Deploy to Pages", conclusion: "success" },
-    { name: "Verify public site", conclusion: "failure" },
-  ];
+  const jobs = successfulDeployment();
+  jobs.at(-1)!.conclusion = "failure";
   const actions = async (url: string, init?: RequestInit) => {
     const { pathname, searchParams, host } = new URL(url);
     const request = new Request(url, init);
@@ -146,13 +179,101 @@ test("the rehearsal uses the deployed build even after a public check failure an
         ],
       });
     }
+    if (pathname === "/repos/owner/game/actions/runs/33/artifacts")
+      return Response.json({
+        artifacts: [
+          {
+            name: "github-pages",
+            expired: false,
+            workflow_run: { id: 33, head_sha: deployed },
+          },
+        ],
+      });
     assert.equal(pathname, "/repos/owner/game/actions/runs/33/jobs");
     return Response.json({ jobs });
   };
-  assert.deepEqual(await deployedBuild(run, actions, cwd), {
+  for (const target of [deployed, sha])
+    await assert.rejects(deployedBuild(run, target, actions, cwd), /older/i);
+  assert.deepEqual(await deployedBuild(run, prior, actions, cwd), {
     revision: deployed,
     id: 33,
   });
-  jobs[2].conclusion = "skipped";
-  await assert.rejects(deployedBuild(run, actions, cwd), /verified build/i);
+  for (const job of jobs) {
+    const saved = job.conclusion;
+    job.conclusion = "skipped";
+    await assert.rejects(
+      deployedBuild(run, prior, actions, cwd),
+      /verified build/i,
+    );
+    job.conclusion = saved;
+  }
+});
+
+test("recovery verifies two complete games and leaves the target bytes untouched", async (t) => {
+  const { cwd } = history(t);
+  const target = "a".repeat(40);
+  const deployed = "b".repeat(40);
+  function game(path: string, revision: string, data: string) {
+    const directory = join(cwd, path);
+    mkdirSync(join(directory, "assets"), { recursive: true });
+    const files: Record<string, string> = {
+      "index.html": `<meta name="revision" content="${revision}">`,
+      "assets/game.js": "client",
+      "offline-worker.js": "worker",
+      "game.json": data,
+    };
+    const manifest: Record<string, string> = {};
+    for (const [file, contents] of Object.entries(files)) {
+      writeFileSync(join(directory, file), contents);
+      manifest[file] = `sha256-${hash("sha256", contents, "base64")}`;
+    }
+    files["offline.json"] = JSON.stringify(manifest);
+    writeFileSync(join(directory, "offline.json"), files["offline.json"]);
+    return files;
+  }
+  const original = game("dist", target, "previous corpus");
+  const current = game(".rehearsal/newer", deployed, "current corpus");
+  const live = { ...current };
+  const site = async (url: string, init?: RequestInit) => {
+    const request = new Request(url, init);
+    assert.equal(request.method, "GET");
+    assert.equal(request.headers.get("authorization"), null);
+    assert.equal(new URL(url).origin, "https://astrein.maxbrauer.com");
+    const path = new URL(url).pathname.slice(1);
+    assert.ok(path === "offline.json" || path === "index.html");
+    return new Response(live[path]);
+  };
+  const verify = () => stageRecovery(target, deployed, site, cwd);
+  assert.deepEqual(await verify(), {
+    manifest: hash("sha256", current["offline.json"]),
+    index: hash("sha256", current["index.html"]),
+  });
+  for (const [file, contents] of Object.entries(original))
+    assert.equal(readFileSync(join(cwd, "dist", file), "utf8"), contents);
+
+  await assert.rejects(stageRecovery(deployed, target, site, cwd), /revision/i);
+  for (const [dir, files] of [
+    ["dist", original],
+    [".rehearsal/newer", current],
+  ] as const) {
+    for (const file of ["assets/game.js", "offline-worker.js", "game.json"]) {
+      const path = join(cwd, dir, file);
+      writeFileSync(path, "corrupt");
+      await assert.rejects(verify(), /integrity/i);
+      unlinkSync(path);
+      await assert.rejects(verify(), /missing/i);
+      writeFileSync(path, files[file]);
+    }
+    const manifest = JSON.parse(files["offline.json"]);
+    delete manifest["assets/game.js"];
+    writeFileSync(join(cwd, dir, "offline.json"), JSON.stringify(manifest));
+    await assert.rejects(verify(), /integrity/i);
+    writeFileSync(join(cwd, dir, "offline.json"), files["offline.json"]);
+  }
+
+  for (const file of ["offline.json", "index.html"]) {
+    live[file] += " ";
+    await assert.rejects(verify(), /deployed/i);
+    live[file] = current[file];
+  }
 });
