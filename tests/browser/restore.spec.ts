@@ -1,4 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
+import { hash } from "node:crypto";
 import {
   cpSync,
   globSync,
@@ -173,10 +174,17 @@ test("a failed build leaves the served revision intact and recovery clears a pub
   );
   writeFileSync(join(cwd, "web/round/offline-worker.ts"), "export {};");
   writeFileSync(join(cwd, "corpus/sources.json"), "{}");
+  const snapshot = dailyExamples[1].solutions.join("\n");
+  writeFileSync(join(cwd, "corpus/familiarity.txt"), snapshot);
   writeFileSync(
-    join(cwd, "corpus/additions.txt"),
-    dailyExamples[1].solutions.join("\n"),
+    join(cwd, "corpus/eligibility.json"),
+    JSON.stringify({
+      minimumCommonPoints: 80,
+      minimumVeryCommonShortWords: 0,
+      familiaritySha256: hash("sha256", snapshot),
+    }),
   );
+  writeFileSync(join(cwd, "corpus/additions.txt"), snapshot);
 
   const good =
     '<head><meta name="revision" content="verified"><meta name="robots" content="noindex"></head>';

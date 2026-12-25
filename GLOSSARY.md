@@ -11,7 +11,10 @@ The seven distinct letters from A–Z, **center letter**, rules and **solution w
 The Berlin calendar date of a **daily puzzle**. The next puzzle becomes available worldwide at midnight in Berlin. Players who keep playing past midnight can finish their **round** with its original **puzzle date**.
 
 **Edition**\
-Each edition has a unique number and fixes the **corpus** and the ordered pool of eligible puzzles. It also fixes the rules for choosing a puzzle, spelling words, scoring **answers**, ordering **solution words** and decoding **fingerprints**. The edition number and **puzzle date** identify the **daily puzzle**.
+Each edition has a unique number and fixes the **corpus** and the ordered pool of **eligible puzzles**. It also fixes the rules for choosing a puzzle, spelling words, scoring **answers**, ordering **solution words** and decoding **fingerprints**. The edition number and **puzzle date** identify the **daily puzzle**.
+
+**Eligible puzzle**\
+A set of seven distinct **letters** paired with a **center letter** that qualifies for an **edition**’s daily draw. The same seven letters can qualify with one center and fail with another.
 
 **Center letter**\
 The one letter of a **daily puzzle** that every **solution word** must contain at least once.
@@ -27,6 +30,12 @@ All the German words and word forms Astrein recognizes, spelled exactly as playe
 
 **Solution word**\
 Any word in the **corpus** that uses only letters from the **daily puzzle**, includes the **center letter** and is at least four letters long. A puzzle’s **solution words** include every such word, even if nobody plays it.
+
+**Common word**\
+A word in the **corpus** that Astrein treats as familiar enough to count toward puzzle eligibility. Less frequent **solution words** still earn their full points during a **round**.
+
+**Very common short word**\
+A **common word** of four or five **letters** that meets a higher frequency threshold. It counts toward puzzle eligibility whenever it is a **solution word**, regardless of when anyone finds it.
 
 **Answer**\
 A **solution word** the game has accepted from a player in a **round**.

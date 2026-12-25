@@ -85,3 +85,39 @@ The [license change](https://github.com/DuyguA/german-morph-dictionaries/commit/
 says CC BY-SA 4.0 while the [README](https://github.com/DuyguA/german-morph-dictionaries/blob/1780890c0fd25a989201c96000af323cd201fa5c/README.md#license)
 says MIT. The ZIP contains no separate notice. Confirm which terms cover
 the dictionary itself before redistributing any of it.
+
+## Puzzle eligibility
+
+The [frequency snapshot](familiarity.txt) classifies existing Astrein
+spellings for [puzzle eligibility](README.md#word-frequency).
+It adds no spellings to the corpus. The initial snapshot contains 17,842
+common words, including 1,188 very common short words. The client receives
+only the resulting pool alongside its usual corpus and credits.
+
+The snapshot uses [Astrein's corpus](CREDITS.txt) and Robyn Speer's
+[wordfreq 3.1.1](https://pypi.org/project/wordfreq/3.1.1/) German frequency
+estimates. Credit the [freely available SUBTLEX data](http://crr.ugent.be/programs-data/subtitle-frequencies)
+by Marc Brysbaert and colleagues, [OpenSubtitles](https://www.opensubtitles.org/),
+[Google Books Ngrams](https://books.google.com/ngrams), Wikipedia, the
+University of Leeds Centre for Translation Studies and ParaCrawl.
+See [wordfreq's source notices](https://github.com/rspeer/wordfreq#license).
+The derived snapshot is available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+Use Duygu Altinok's [German Morphological Dictionaries](#german-morphological-dictionaries)
+as a lookup to exclude unknown forms and forms tagged `NNP`. The snapshot
+contains only Astrein spellings and the short-word markers. The dictionary
+analyses and raw frequencies stay out of the repository.
+
+To reproduce the snapshot, download the pinned `morf_dict.zip` above.
+From the project root, run the following with [uv](https://docs.astral.sh/uv/).
+Only snapshot regeneration needs Python and wordfreq.
+
+```sh
+uv run --no-project --python 3.12 --with wordfreq==3.1.1 python tools/corpus/familiarity.py /path/to/morf_dict.zip > /tmp/astrein-familiarity.txt
+diff -u corpus/familiarity.txt /tmp/astrein-familiarity.txt
+shasum -a 256 /tmp/astrein-familiarity.txt
+```
+
+For an intentional update, review the differences, replace the snapshot
+and set `familiaritySha256` in [eligibility.json](eligibility.json) to
+the new digest. Changing either puzzle minimum leaves the digest alone.
