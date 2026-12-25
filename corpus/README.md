@@ -24,7 +24,34 @@ The importer checks each decompressed input against the SHA-256 in
 The importer normalizes Unicode to NFC, expands Ä/Ö/Ü/ß to AE/OE/UE/SS in
 either case and uppercases the result. It keeps A–Z spellings with at least
 four letters and at most seven distinct letters. Letters can repeat without
-limit. There are no grammar, familiarity or content filters.
+limit. There are no grammar, familiarity or content filters on accepted words.
+
+## Word frequency
+
+The candidate pool for the [daily draw](../docs/daily-draw.md) uses a fixed
+[frequency snapshot](familiarity.txt) to decide which puzzles qualify.
+Each line names a common spelling. A leading `+` marks a very common
+short word. Only spellings still present in the corpus count. New words
+are playable immediately in the edition that adds them, even if they
+have no frequency classification.
+
+The snapshot uses German wordfreq 3.1.1 estimates and the German
+Morphological Dictionaries. Require a dictionary entry and exclude forms
+with any proper-name analysis. Keep forms occurring at least once per
+million words. After Astrein spelling conversion, mark four- and five-letter
+words occurring at least ten times per million. If spellings coincide,
+use the highest qualifying frequency. These estimates help select puzzles.
+They never change what a player can submit.
+
+[eligibility.json](eligibility.json) pins the snapshot and sets two minimums
+for each center. A very common short solution counts toward both the common
+point total and the short word count. The edition 0 corpus with this initial
+snapshot and minimums of 160 points and five words yielded 24,714 pairs.
+The count can change when tuning either minimum.
+
+Building a pool with the checked-in snapshot works offline.
+See [the source notes](SOURCES.md#puzzle-eligibility) for provenance and
+regeneration.
 
 ## Add a word
 

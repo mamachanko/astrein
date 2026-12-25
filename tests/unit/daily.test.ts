@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { berlinDate, buildPool, drawPuzzle } from "../../rules/daily.ts";
-import { answerPoints, solutionWords } from "../../rules/round.ts";
+import { answerPoints, Round, solutionWords } from "../../rules/round.ts";
 import { testEdition } from "../../web/round/test-edition.ts";
 import { dailyExamples } from "../daily-examples.ts";
 
@@ -34,6 +34,42 @@ test("no eligible puzzle reports an empty pool, even with non-A–Z spellings", 
     "Ä".repeat(70),
   ]);
   assert.throws(() => buildPool(corpus), /no eligible puzzle/i);
+});
+
+test("each center needs both enough common points and enough very common short words", () => {
+  const veryCommonShort = new Set(["REST", "NEST", "RAST", "NASE", "ERNST"]);
+  const long = "S".repeat(151);
+  const shorter = "S".repeat(150);
+  const common = new Set([...veryCommonShort, long, "T".repeat(160)]);
+  const corpus = new Set([...common, "WARTENS", "STRESS", "S".repeat(64)]);
+  const eligibility = {
+    settings: { minimumCommonPoints: 160, minimumVeryCommonShortWords: 5 },
+    common,
+    veryCommonShort,
+  };
+  // S has exactly 151 + 4 + 5 points. T has more points but misses NASE.
+  const pool = buildPool(corpus, eligibility);
+  assert.deepEqual(pool, [{ letters: "AENRSTW", center: "S" }]);
+  const round = new Round({ ...pool[0], corpus });
+  assert.deepEqual(round.submit("WARTENS"), { word: "WARTENS", points: 10 });
+  assert.deepEqual(round.submit("STRESS"), { word: "STRESS", points: 6 });
+  round.submit("S".repeat(64));
+  assert.equal(round.score, 80);
+  assert.ok(round.finished);
+
+  assert.deepEqual(
+    buildPool(corpus, {
+      ...eligibility,
+      settings: { minimumCommonPoints: 161, minimumVeryCommonShortWords: 4 },
+    }),
+    [{ letters: "AENRSTW", center: "T" }],
+  );
+
+  // S still has five short words but only 159 common points.
+  common.delete(long);
+  common.add(shorter);
+  corpus.add(shorter);
+  assert.throws(() => buildPool(corpus, eligibility), /no eligible puzzles/i);
 });
 
 test("the Berlin puzzle changes at midnight on both 23- and 25-hour days", () => {

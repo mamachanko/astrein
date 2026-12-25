@@ -17,18 +17,18 @@ is off, a mutable release can be created and the Pages deployment will stop.
 ## Reproduce a shared puzzle
 
 Use the original Berlin puzzle date and the decimal edition from the
-fingerprint. For example, after edition 0 has shipped, run this from a
-checkout with Node.js 24.
+fingerprint. For example, run this from a checkout with Node.js 24.
 
 ```sh
-node tools/editions/read.ts 0 2026-03-29
+node tools/editions/read.ts 0 2026-12-24
 ```
 
 This downloads the numbered archive and checksum without credentials.
 It verifies the compressed bytes and edition, checks rule support and
 prints the letters, center, total available points and every solution in
-A–Z order. An unavailable edition fails. The reader never switches to a
-different one.
+A–Z order. This example returns AIJKNUV with K in the center, 37 solutions
+and 113 points. An unavailable edition fails. The reader never switches
+to a different one.
 
 For decimal number `N`, use the permanent files below. Replace every
 `N` with that number without leading zeros.
@@ -92,15 +92,23 @@ creation. PRs run the release tests with an in-memory GitHub substitute.
 ## When a change reaches players
 
 The archive job reads the full first-parent history of `main`. It matches
-the generated corpus, credits and rule identifiers from published edition
-tags against merges that changed those inputs. Commits from before the
-rule identifiers moved to `rules/v1.json` use the original v1 identifiers.
+the generated corpus, credits, eligibility inputs and rule identifiers
+from published edition tags against merges that changed those inputs.
+Commits that predate `rules/v1.json` use the original v1 identifiers.
 Keep this history intact. When adding a rule version, update the input
 paths in [activation.ts](../tools/editions/activation.ts) alongside the
 reader and preserve the original identifiers. A visual change and a retry
 both keep the original activation date while the inputs stay unchanged.
 If unpublished inputs are superseded and later restored, the restoration
 starts a new wait until the following Berlin date.
+
+The [eligibility thresholds](daily-draw.md#which-puzzles-qualify) and word
+frequency snapshot belong to the edition that used them. When verifying
+a release, rebuild its pool using those inputs at its tag. Tags from before
+the frequency checks use the original 80-point rule. Changing the thresholds
+alone can create a new edition even when the corpus stays identical.
+The game and decoder use the archived pool directly, so tuning eligibility
+never changes an earlier date’s puzzle or the meaning of a fingerprint.
 
 The initial edition starts the game. A later change becomes eligible at
 Berlin midnight after its merge. For example, two Monday merges leave
