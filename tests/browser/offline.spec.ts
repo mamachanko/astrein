@@ -106,6 +106,14 @@ test("returning online on Tuesday picks up Monday's deployment before the first 
   await expect(reopened.getByRole("dialog")).toContainText(
     "31.03.2026 (Berliner Zeit).",
   );
+  await reopened.getByText("Quellen der Wortliste", { exact: true }).tap();
+  await expect(reopened.getByRole("link", { name: "Liste H" })).toHaveAttribute(
+    "href",
+    "https://example.org/H",
+  );
+  await expect(reopened.getByText(/Lizenz H/)).toBeVisible();
+  await reopened.getByRole("link", { name: /Alle Hinweise/ }).tap();
+  await expect(reopened.getByText("Hinweise H")).toBeVisible();
 });
 
 test("a stalled transfer leaves the cached game playable and the next update can finish", async ({
@@ -243,6 +251,7 @@ test.describe("tile lettering", () => {
       const letters = center + alphabet.replace(center, "").slice(0, 6);
       return route.fulfill({
         json: {
+          sources: {},
           notices: "Example",
           corpus: [letters, center.repeat(70)],
           pool: [{ letters, center }],

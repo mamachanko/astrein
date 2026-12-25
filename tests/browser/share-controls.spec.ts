@@ -23,6 +23,7 @@ test.beforeEach(async ({ page }) => {
       json: {
         corpus: [...testData.corpus].sort(),
         pool: testData.pool,
+        sources: {},
         notices: "Example",
       },
     }),
