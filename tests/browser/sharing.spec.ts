@@ -72,7 +72,10 @@ test("a family member scans the shared PNG and an offline reshare preserves the 
   page,
 }) => {
   test.slow();
-  let puzzle = { ...fixture, pool: [{ letters: sample.letters, center: sample.center }] };
+  let puzzle = {
+    ...fixture,
+    pool: [{ letters: sample.letters, center: sample.center }],
+  };
   await page.route("**/activation.json", (route) =>
     route.fulfill({ json: { active: fixture.edition } }),
   );

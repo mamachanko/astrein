@@ -82,7 +82,7 @@ test("reopen a completed daily puzzle at its result without replay", async ({
 });
 
 for (const [start, hours, center] of [
-  ["2026-03-28T23:00:00Z", 23, "H"],
+  ["2027-03-27T23:00:00Z", 23, "S"],
   ["2029-10-27T22:00:00Z", 25, "H"],
 ] as const) {
   test(`offer today's puzzle without interrupting play after a ${hours}-hour Berlin day`, async ({

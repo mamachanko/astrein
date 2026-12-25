@@ -119,10 +119,7 @@ function startRound(data: PuzzleData, date: string) {
   return { game, round: new Round({ ...puzzle, corpus }) };
 }
 
-export function openDaily(
-  data: PuzzleData,
-  nativePromptOpen: () => boolean,
-) {
+export function openDaily(data: PuzzleData, nativePromptOpen: () => boolean) {
   let latest = storedGame();
   const date = berlinDate(new Date());
   let result = readResult(date);
@@ -189,9 +186,7 @@ export function openDaily(
       game.order = action;
       game.events += "M";
     }
-    const finish = round.finished
-      ? saveResult(date, round, game)
-      : undefined;
+    const finish = round.finished ? saveResult(date, round, game) : undefined;
     if (finish) result = finish.result;
     game.draft = draft;
     game.answers = round.answers.map((answer) => answer.word);

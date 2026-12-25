@@ -246,7 +246,7 @@ test("ignore incompatible saves without deleting other storage", async ({
       localStorage.setItem(
         "astrein.daily",
         JSON.stringify({
-          puzzle: { ...puzzle, edition: 1 },
+          puzzle,
           answers: ["ERNST"],
           draft: "ST",
         }),
@@ -255,7 +255,6 @@ test("ignore incompatible saves without deleting other storage", async ({
         `astrein.result.${puzzle.date}`,
         JSON.stringify({
           date: puzzle.date,
-          edition: 1,
           answers,
           score: 80,
         }),

@@ -3,8 +3,7 @@
 [Astrein](https://astrein.maxbrauer.com) is a daily German word game. Use seven
 letters to reach 80 points in as few words as possible. The public link
 opens today’s puzzle without signing in. Tap the title for help, the Berlin
-date, the edition number and the word list credits. Saved results stay
-in this browser.
+date and the word list credits. Saved results stay in this browser.
 
 ## Share a result
 
@@ -44,10 +43,12 @@ connected to the LAN and that the network allows devices to reach one another.
 
 ### Play the daily game
 
-The production preview uses the verified corpus in this checkout, numbered
-0 locally. Pages uses the [archived editions](docs/editions.md) and their
-assigned numbers. A new corpus first becomes eligible on the Berlin date
-after it merges. The browser keeps an open game on its original edition.
+The production preview uses the verified corpus in this checkout. Devices
+with the same ordered pool draw the same board for a Berlin date. A device
+with an older download can draw a different board. Once you start playing,
+the board and solution list stay the same through updates. Compare results
+by date, sorted letters and center, as described in the
+[family standings](GLOSSARY.md#family-standings).
 
 On **localhost** or HTTPS, tap the title and wait for **Offline spielbar**.
 Close the browser, stop the server and reopen the same URL in the same profile.
@@ -65,7 +66,7 @@ For a reproducible finish, enter WASSER, STERNWARTE, STRASSEN, RASEN,
 TASSEN, WESEN, WESTEN, STERNE, TASTEN, NESTER, TESTEN and ERNST. From
 75 points, STERN finishes at 80 and WARTENS finishes at 85.
 
-For today's puzzle from the [test edition](web/round/test-edition.ts),
+For today's puzzle from the [rehearsal pool](web/round/test-data.ts),
 append `/?daily` to the same server address. The title opens help with
 the Berlin puzzle date and required letter. After finishing, open help
 again to check the available points and every solution in A–Z order.
@@ -132,8 +133,8 @@ image offline without opening the link. Signal needs no integration.
 ## Where things go
 
 - `web/` contains the Vite entry page, vanilla TypeScript and CSS.
-  `web/round/` contains the shared game, with `rehearsal.ts` and the test
-  edition reserved for the separate local preview.
+  `web/round/` contains the shared game, with `rehearsal.ts` and
+  `test-data.ts` reserved for the separate local preview.
 - Keep shared rules in `rules/` independent of browser and Node APIs.
   Node corpus tools live in `tools/corpus/`.
   See the [glossary](GLOSSARY.md) for shared terms.
