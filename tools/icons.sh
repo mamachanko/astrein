@@ -8,7 +8,7 @@ icon() {
   rsvg-convert --background-color '#e2e7fa' \
     --page-width "$size" --page-height "$size" --left "$inset" --top "$inset" \
     --width "$portrait" --height "$portrait" web/round/roswitha.svg \
-    --output "web/public/assets/roswitha-${3:-$size}.png"
+    --output "web/icons/roswitha-${3:-$size}.png"
 }
 
 icon 180 22

@@ -95,7 +95,7 @@ The self-contained [SVG](web/round/roswitha.svg) includes the study’s
 [MIT copyright and permission notice](LICENSE).
 The header and favicon share that SVG. After changing it, run
 `sh tools/icons.sh` with librsvg’s `rsvg-convert` to refresh the
-home-screen PNGs under the same license.
+[home-screen PNGs](web/icons/) under the same license.
 
 ## Check a change
 

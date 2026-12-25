@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
+test.skip(!!process.env.ASTREIN_RESTORE, "Earlier clients predate the icons");
+
 async function iconPixels(page: Page, src: string, size: number) {
   expect(new URL(src).origin).toBe(new URL(page.url()).origin);
   return page.evaluate(
