@@ -1,5 +1,5 @@
 import { expect, type Locator, test } from "@playwright/test";
-import { button, enter, submit } from "./play-round.ts";
+import { button, cobalt, draftInk, enter, submit, tile } from "./play-round.ts";
 
 const fontSize = (target: Locator) =>
   target.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
@@ -26,6 +26,7 @@ for (const [width, height] of [
     const word = page.getByText("S", { exact: true });
     const normal = await fontSize(message);
     const normalScore = await fontSize(score);
+    const [normalInk] = await draftInk(page);
     const normalDraft = await fontSize(word);
     await page.addStyleTag({ content: ":root {font-size: 200%}" });
     expect(await fontSize(score)).toBeGreaterThan(normalScore);
@@ -33,12 +34,15 @@ for (const [width, height] of [
     const enlarged = await fontSize(message);
     expect(enlarged).toBeGreaterThan(normal);
     const bar = await page.getByRole("progressbar").boundingBox();
-    const draft = await word.boundingBox();
+    const [draft] = await draftInk(page);
+    expect(draft.bottom - draft.top).toBeGreaterThan(
+      normalInk.bottom - normalInk.top,
+    );
     const note = await message.boundingBox();
     if (!bar || !draft || !note || !start) throw new Error("Missing feedback");
     if (width < height)
-      expect(draft.y).toBeGreaterThanOrEqual(bar.y + bar.height);
-    expect(note.y).toBeGreaterThanOrEqual(draft.y + draft.height);
+      expect(draft.top).toBeGreaterThanOrEqual(bar.y + bar.height);
+    expect(note.y).toBeGreaterThanOrEqual(draft.bottom);
     expect(
       note.y + note.height <= start.y || note.x + note.width <= start.x,
     ).toBe(true);
@@ -71,4 +75,73 @@ test("the checkmark looks pressed and submits only with a draft", async ({
   const enabled = await pressCheck();
   expect(enabled.pressed).not.toEqual(enabled.before);
   await expect(message).toHaveText("Mindestens vier Buchstaben");
+});
+
+test("the missing-center correction keeps the cobalt arc editable", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await enter(page, "WARTENS");
+  await button(page, "Letzten Buchstaben löschen").tap();
+  await button(page, "Wort prüfen").tap();
+  await expect(page.getByRole("status")).toHaveText("Das S fehlt");
+  await expect(page.locator("#draft")).toHaveText("WARTEN");
+  const ink = await draftInk(page);
+  expect(new Set(ink.map((mark) => mark.color))).toEqual(new Set([cobalt]));
+  expect(ink[2].y).toBeLessThan(ink[0].y);
+  await submit(page, "S");
+  await expect(page.getByLabel("Eingabe").getByText("+10")).toBeVisible();
+  expect(await draftInk(page)).toEqual([]);
+});
+
+test("rapid edits redirect the moving arc and reduced motion settles it immediately", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const draft = page.locator("#draft");
+  await enter(page, "W");
+  await expect
+    .poll(() =>
+      draft.evaluate(
+        (node) => node.getAnimations({ subtree: true }).length === 0,
+      ),
+    )
+    .toBe(true);
+  const [start] = await draftInk(page);
+  await enter(page, "A");
+  const animations = await draft.evaluate((node) => {
+    const animations = node.getAnimations({ subtree: true });
+    for (const animation of animations) {
+      animation.pause();
+      animation.currentTime = 50;
+    }
+    return animations.some((animation) => animation.playState === "paused");
+  });
+  expect(animations).toBe(true);
+  const [moving, arriving] = await draftInk(page);
+  expect(moving.left).toBeLessThan(start.left);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect
+    .poll(async () => (await draftInk(page))[0].left)
+    .toBeLessThan(moving.left);
+  expect((await draftInk(page))[1].y).toBeLessThan(arriving.y);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  for (const letter of "SSER") await tile(page, letter).press("Enter");
+  await button(page, "Letzten Buchstaben löschen").press("Enter");
+  await tile(page, "R").press("Enter");
+  await expect(draft).toHaveText("WASSER");
+  await expect(page.getByRole("status")).toHaveText("Dein Wort, W A S S E R");
+  await expect
+    .poll(() =>
+      draft.evaluate(
+        (node) => node.getAnimations({ subtree: true }).length === 0,
+      ),
+    )
+    .toBe(true);
+  const settled = await draftInk(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await button(page, "Letzten Buchstaben löschen").press("Enter");
+  await tile(page, "R").press("Enter");
+  expect(await draftInk(page)).toEqual(settled);
 });

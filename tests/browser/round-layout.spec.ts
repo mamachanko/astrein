@@ -1,6 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { dailyExamples } from "../daily-examples.ts";
-import { button, enter, submit, tile } from "./play-round.ts";
+import {
+  button,
+  cobalt,
+  coral,
+  draftInk,
+  enter,
+  rowInk,
+  submit,
+  tile,
+} from "./play-round.ts";
 
 test.use({ reducedMotion: "reduce" });
 
@@ -29,6 +38,12 @@ for (const puzzle of dailyExamples.slice(0, 2)) {
       const last = page.getByRole("listitem").last();
       await expect(last).toHaveText("WESTEN+6");
       await expect(last).toBeInViewport({ ratio: 1 });
+      const accent = (await rowInk(last)).filter(
+        (mark) => mark.color === coral,
+      );
+      expect(accent.map((mark) => mark.letter).join("")).toBe(
+        puzzle.center === "E" ? "EE" : "S",
+      );
       const first = await page.getByRole("listitem").first().boundingBox();
       if (!bar || !title || !share || !first) throw new Error("Missing finish");
       expect(title.y).toBeGreaterThan(bar.y + bar.height);
@@ -53,6 +68,7 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await page.goto("/");
     await expect(tile(page, "W")).toBeVisible();
+    await expect(page.locator("#draft")).toBeEmpty();
     const bar = await page.getByRole("progressbar").boundingBox();
     const top = await page
       .locator("#board .hex")
@@ -68,10 +84,31 @@ for (const [width, height] of [
     ]) {
       if (letters) await enter(page, letters);
       else await button(page, "Wort prüfen").tap();
-      const entry = await page
-        .getByLabel("Eingabe")
-        .getByText(text, { exact: true })
-        .boundingBox();
+      const ink = await draftInk(page);
+      if (letters) {
+        expect(ink.map((mark) => mark.color)).toEqual(
+          text === "W"
+            ? [cobalt]
+            : [cobalt, cobalt, coral, coral, cobalt, cobalt],
+        );
+        const left = Math.min(...ink.map((mark) => mark.left));
+        const right = Math.max(...ink.map((mark) => mark.right));
+        const high = Math.min(...ink.map((mark) => mark.top));
+        const low = Math.max(...ink.map((mark) => mark.bottom));
+        expect(Math.abs((left + right) / 2 - width / 2)).toBeLessThan(3);
+        expect(Math.abs((high + low) / 2 - middle)).toBeLessThan(3);
+        if (text === "WASSER") {
+          expect(ink[2].y).toBeLessThan(Math.min(ink[0].y, ink[5].y) - 3);
+          await expect(page.getByLabel("Eingabe")).toMatchAriaSnapshot(`
+            - region "Eingabe":
+              - text: WASSER
+              - status: Dein Wort, W A S S E R
+          `);
+        }
+      } else expect(ink).toEqual([]);
+      const draft = page.locator("#draft");
+      await expect(draft).toHaveText(text);
+      const entry = await draft.boundingBox();
       if (!entry) throw new Error(`Missing ${text}`);
       expect(Math.abs(entry.y + entry.height / 2 - middle), text).toBeLessThan(
         3,
@@ -124,4 +161,22 @@ test("keep the play row through review, completion and sharing", async ({
   await expect(
     page.getByRole("dialog", { name: "Dein Ergebnis" }),
   ).toBeHidden();
+});
+
+test("the 17-letter draft uses the short phone's width without shifting the board", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 400 });
+  await page.goto("/");
+  const board = page.getByRole("group", { name: "Buchstaben" });
+  const before = await board.boundingBox();
+  await enter(page, "SEEWASSERSTRASSEN");
+  const ink = await draftInk(page);
+  expect(ink[0].left).toBeGreaterThan(0);
+  expect(ink[16].right).toBeLessThan(320);
+  expect(ink[16].right - ink[0].left).toBeGreaterThan(260);
+  expect(ink[8].y).toBeLessThan(Math.min(ink[0].y, ink[16].y) - 13);
+  await button(page, "Buchstaben mischen").tap();
+  expect(await draftInk(page)).toEqual(ink);
+  expect(await board.boundingBox()).toEqual(before);
 });

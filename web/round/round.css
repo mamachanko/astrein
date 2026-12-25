@@ -285,6 +285,26 @@ button:focus-visible {
   stroke-linejoin: round;
 }
 
+#draft svg {
+  height: max(50px, 1.5 * var(--draft-size));
+  fill: none;
+  stroke-width: 4.7;
+  stroke-linecap: square;
+  stroke-linejoin: round;
+}
+
+#draft:has(+ .feedback) svg {
+  height: calc(1.2 * var(--draft-size));
+}
+
+#draft path {
+  stroke: currentColor;
+}
+
+.accent {
+  color: var(--red);
+}
+
 :is(#actions, #share-actions) {
   width: var(--board);
   display: flex;

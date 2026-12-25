@@ -1,5 +1,14 @@
 import { expect, type Page, test } from "@playwright/test";
-import { button, enter, firstTwelve, helpButton, submit, tile } from "./play-round.ts";
+import {
+  button,
+  coral,
+  draftInk,
+  enter,
+  firstTwelve,
+  helpButton,
+  submit,
+  tile,
+} from "./play-round.ts";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
@@ -39,6 +48,7 @@ test("correct a draft, cancel by sliding off and hold for half a second to clear
   await page.mouse.down();
   await page.clock.fastForward(501);
   await expect(remove).toBeDisabled();
+  await expect(page.locator("#draft")).toBeEmpty();
   await page.mouse.up();
   await expect(button(page, "Wort prüfen")).toBeDisabled();
 });
@@ -205,7 +215,8 @@ test("correct the same draft until it includes the required center", async ({
   await expect(
     page.getByLabel("Eingabe").getByText("+10", { exact: true }),
   ).toBeHidden();
-  await expect(page.getByText("S", { exact: true })).toBeVisible();
+  await expect(page.locator("#draft")).toHaveText("S");
+  expect((await draftInk(page))[0].color).toBe(coral);
 });
 
 test("forced colors show a contrasting focus ring inside every shuffled tile", async ({
@@ -266,7 +277,8 @@ test("unknown and repeated words clear the draft and keep the first score", asyn
 
     await enter(page, "S");
     await expect(message).toHaveText("Dein Wort, S");
-    await expect(page.getByText("S", { exact: true })).toBeVisible();
+    await expect(page.locator("#draft")).toHaveText("S");
+    expect((await draftInk(page))[0].color).toBe(coral);
     await button(page, "Letzten Buchstaben löschen").tap();
   }
   await expect(page.getByRole("progressbar")).toHaveAttribute("value", "6");
@@ -403,7 +415,25 @@ for (const [width, height, size] of [
       expect(bar.x).toBeGreaterThan(initial.x + initial.width);
     await button(page, "Letzten Buchstaben löschen").tap();
     await enter(page, "WASSERSTRASSEN");
-    const word = page.getByText("WASSERSTRASSEN", { exact: true });
+    const word = page.locator("#draft");
+    await expect(word).toHaveText("WASSERSTRASSEN");
+    const box = await word.boundingBox();
+    if (!box) throw new Error("Missing draft");
+    await expect
+      .poll(async () => {
+        const ink = await draftInk(page);
+        const left = ink[0];
+        const right = ink[13];
+        const rise = Math.min(left.y, right.y) - ink[6].y;
+        return rise / (right.right - left.left);
+      })
+      .toBeGreaterThan(0.05);
+    for (const mark of await draftInk(page)) {
+      expect(mark.left).toBeGreaterThan(box.x);
+      expect(mark.right).toBeLessThan(box.x + box.width);
+      expect(mark.top).toBeGreaterThan(box.y);
+      expect(mark.bottom).toBeLessThan(box.y + box.height);
+    }
     await expect(word).toBeInViewport({ ratio: 1 });
     expect(
       await word.evaluate((node) => node.scrollWidth <= node.clientWidth),

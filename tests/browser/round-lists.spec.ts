@@ -1,5 +1,15 @@
 import { expect, test } from "@playwright/test";
-import { button, enter, firstTwelve, pager, submit } from "./play-round.ts";
+import {
+  button,
+  cobalt,
+  coral,
+  draftInk,
+  enter,
+  firstTwelve,
+  pager,
+  rowInk,
+  submit,
+} from "./play-round.ts";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
@@ -8,6 +18,7 @@ test.beforeEach(async ({ page }) => {
 test("review only accepted words and return to the same draft by arrow or count", async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(button(page, "0 Wörter")).toBeDisabled();
   for (const word of ["STRESS", "SSSS", "STRESS", "NEST"]) {
     await submit(page, word);
@@ -16,6 +27,7 @@ test("review only accepted words and return to the same draft by arrow or count"
   const count = button(page, "2 Wörter");
   const board = page.getByRole("group", { name: "Buchstaben" });
   const arrangement = await board.ariaSnapshot();
+  const draft = await draftInk(page);
   await count.tap();
   await expect(count).toHaveAttribute("aria-expanded", "true");
   await expect(board).toBeHidden();
@@ -23,6 +35,7 @@ test("review only accepted words and return to the same draft by arrow or count"
   await expect(pager(page).next).toBeHidden();
   await button(page, "Zurück zum Spiel").tap();
   await expect(count).toBeFocused();
+  expect(await draftInk(page)).toEqual(draft);
   await expect(page.getByText("WA", { exact: true })).toBeVisible();
   await count.tap();
   await count.tap();
@@ -119,4 +132,45 @@ test("keep finds beside tablet play and page a single-page result when text grow
   await expect(finds.last()).toBeInViewport({ ratio: 1 });
   await previous.tap();
   await expect(finds.first()).toHaveText("WASSER+6");
+});
+
+test("the curved draft becomes a straight word with coral center letters and aligned points", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await enter(page, "WASSER");
+  const ink = await draftInk(page);
+  expect(ink[2].y).toBeLessThan(ink[0].y - 5);
+  await button(page, "Wort prüfen").press("Enter");
+  await submit(page, "STRESS");
+  const rows = page.getByRole("listitem");
+  await expect(rows).toHaveText(["WASSER+6", "STRESS+6"]);
+  await expect(rows.first()).toMatchAriaSnapshot("- listitem: WASSER +6");
+  const water = await rowInk(rows.first());
+  const stress = await rowInk(rows.last());
+  expect(water.map((mark) => mark.color)).toEqual([
+    cobalt,
+    cobalt,
+    coral,
+    coral,
+    cobalt,
+    cobalt,
+    cobalt,
+    cobalt,
+  ]);
+  expect(
+    stress
+      .filter((mark) => mark.color === coral)
+      .map((mark) => mark.letter)
+      .join(""),
+  ).toBe("SSS");
+  for (const word of [water, stress]) {
+    expect(new Set(word.map((mark) => mark.bottom)).size).toBe(1);
+    expect(new Set(word.map((mark) => mark.background))).toEqual(
+      new Set(["rgba(0, 0, 0, 0)"]),
+    );
+    expect(word.every((mark) => mark.font.includes("system-ui"))).toBe(true);
+  }
+  expect(water.at(-1)?.right).toBeCloseTo(stress.at(-1)?.right ?? 0, 0);
 });
