@@ -154,7 +154,7 @@ test("the rehearsal uses the deployed build even after a public check failure an
   const sha = change("index.html", "unpublished", "2026-03-27T14:00:00Z");
   const run = { repository: "owner/game", token: "test", sha };
   const jobs = successfulDeployment();
-  jobs.at(-1)!.conclusion = "failure";
+  jobs[jobs.length - 1].conclusion = "failure";
   const actions = async (url: string, init?: RequestInit) => {
     const { pathname, searchParams, host } = new URL(url);
     const request = new Request(url, init);
