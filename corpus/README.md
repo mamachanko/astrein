@@ -16,8 +16,8 @@ The importer checks each decompressed input against the SHA-256 in
   spellings. Each entry in `words` lists every contributing source once.
   A spelling stays as long as any source supplies it.
 - [CREDITS.txt](CREDITS.txt) contains the attribution, changes and license
-  notices. Include this file with the corpus when packaging an edition.
-  The game ships each playable edition’s generated spellings and notices.
+  notices. The build includes these notices alongside the generated
+  spellings and eligible pool in `game.json`.
   Open **Quellen der Wortliste** in the game’s help to read the notices.
   The original dictionary inputs stay out of the game build.
 
@@ -32,8 +32,8 @@ The candidate pool for the [daily draw](../docs/daily-draw.md) uses a fixed
 [frequency snapshot](familiarity.txt) to decide which puzzles qualify.
 Each line names a common spelling. A leading `+` marks a very common
 short word. Only spellings still present in the corpus count. New words
-are playable immediately in the edition that adds them, even if they
-have no frequency classification.
+are playable in new draws after a complete update, even if they have no
+frequency classification.
 
 The snapshot uses German wordfreq 3.1.1 estimates and the German
 Morphological Dictionaries. Require a dictionary entry and exclude forms
@@ -45,7 +45,7 @@ They never change what a player can submit.
 
 [eligibility.json](eligibility.json) pins the snapshot and sets two minimums
 for each center. A very common short solution counts toward both the common
-point total and the short word count. The edition 0 corpus with this initial
+point total and the short word count. The original corpus with this
 snapshot and minimums of 160 points and five words yielded 24,714 pairs.
 The count can change when tuning either minimum.
 

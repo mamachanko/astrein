@@ -5,7 +5,7 @@ Everyone playing the same **daily puzzle** can compare results, even if they pla
 ## Language
 
 **Daily puzzle**  
-The board drawn for a **puzzle date** from the eligible puzzles available on a device. Each of its seven distinct letters from A–Z can be used as often as needed.
+The board drawn for a **puzzle date** from the eligible puzzles in a device’s last complete download. Devices with different pools can draw different boards. Each of its seven distinct letters from A–Z can be used as often as needed.
 
 **Puzzle date**\
 The Berlin calendar date of a **daily puzzle**. The next puzzle becomes available worldwide at midnight in Berlin. Players who keep playing past midnight can finish their **round** with its original **puzzle date**.
@@ -51,6 +51,9 @@ The sum of the points earned in a **round**, including any points above 80. Each
 
 **Result**  
 The full **score** and complete **answer list** from a finished **round**. A result keeps its **puzzle date**, letters, **center letter** and any recorded round details even if the player shares it later.
+
+**Round details**\
+The visible playing time in whole minutes and the order of accepted **answers**, shuffles, **duplicates** and rejected words. A [Spielzettel](docs/spielzettel.md#recorded-round-details) may carry totals when the sequence is too long. Missing details stay unknown.
 
 **Spielzettel**\
 A PNG showing the **puzzle date**, **score**, word count and **isogram** count. Its QR links to a read-only **result**. The [link itself](docs/spielzettel.md) carries the board, ordered **answers** and recorded details, so the reader can recover the round offline.

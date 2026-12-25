@@ -5,6 +5,33 @@ unpadded URL-safe Base64 of a gzip-compressed UTF-8 JSON object. A reader can
 reverse those steps offline. Anyone with the picture or link can recover the
 answers. The link makes no claim about who played.
 
+## Decision to share one picture
+
+A messenger may drop text sent alongside a picture. The game therefore
+prepares a single PNG with readable totals and a QR carrying the round.
+The first share and every later share use the saved result, so a change
+to the dictionary or daily draw cannot change the story. The picture and
+the first view after a scan hide the answers until the reader asks.
+
+## Recorded round details
+
+Record details locally. Keep accepted answers, shuffles, duplicates and
+rejected words in order. Only an otherwise valid submission absent from
+the round’s dictionary counts as rejected. A short word or one missing
+the center earns feedback without a rejection. Keep no rejected spellings,
+per-tap times or record of interruptions.
+
+Count visible playing time from the first interaction to the winning
+answer. Pause when the puzzle becomes hidden. Resume at the next gameplay
+interaction. Time spent away from a visible puzzle still counts. Round
+the accumulated duration once to the nearest minute, with a minimum of
+one minute. A 23-second finish counts as one minute.
+
+Include these details automatically. Preserve the full local sequence
+even when the shared copy needs totals to fit. An unknown count cannot
+earn a trophy for recording zero. A more detailed reshare can fill gaps
+without adding a win. See the [family standings](../GLOSSARY.md#family-standings).
+
 ## Reading a round offline as Roswitha
 
 Read the QR from the PNG locally and keep the link as data. There is no
