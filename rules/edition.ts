@@ -1,10 +1,16 @@
-import type { DrawEdition } from "./daily.ts";
+import type { Board } from "./daily.ts";
 import { corpusSpelling } from "./spelling.ts";
 import rulesV1 from "./v1.json" with { type: "json" };
 
 export { rulesV1 };
 
-type Board = DrawEdition["pool"][number];
+export const editionLimitExclusive = 255 ** 2;
+
+export function isEditionNumber(edition: number) {
+  return (
+    Number.isInteger(edition) && edition >= 0 && edition < editionLimitExclusive
+  );
+}
 
 export type Edition = typeof rulesV1 & {
   edition: number;

@@ -28,7 +28,7 @@ test.beforeEach(async ({ page }) => {
 
 async function openPreview(page: Page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.clock.setFixedTime(new Date("2026-03-30T12:00:00Z"));
+  await page.clock.setFixedTime(new Date("2026-04-10T12:00:00Z"));
   await page.goto("/");
   for (const word of sample.answers) await submit(page, word);
   await button(page, "Ergebnis teilen").tap();
@@ -73,7 +73,7 @@ test("unavailable or failed file sharing offers the same picture for saving and 
       const download = page.waitForEvent("download");
       await send.press("Enter");
       const saved = await download;
-      expect(saved.suggestedFilename()).toBe("Astrein-2026-03-30.png");
+      expect(saved.suggestedFilename()).toBe("Astrein-2026-04-10.png");
       expect(await readFile(await saved.path())).toEqual(Buffer.from(png));
     } else await send.tap();
     if (outcome === "failed") {
@@ -94,12 +94,12 @@ test("unavailable or failed file sharing offers the same picture for saving and 
 test("the two controls and passive preview stay usable with large text after midnight", async ({
   page,
 }) => {
-  await page.clock.install({ time: new Date("2026-03-30T21:58:00Z") });
+  await page.clock.install({ time: new Date("2026-04-10T21:58:00Z") });
   await page.goto("/");
   for (const word of sample.answers.slice(0, -1)) await submit(page, word);
   const open = button(page, "Ergebnis teilen");
   await expect(open).toBeHidden();
-  await page.clock.pauseAt(new Date("2026-03-30T22:00:00Z"));
+  await page.clock.pauseAt(new Date("2026-04-10T22:00:00Z"));
   await enter(page, "WARTENS");
   await button(page, "Wort prüfen").evaluate((check) => {
     (check as HTMLButtonElement).click();
@@ -113,7 +113,7 @@ test("the two controls and passive preview stay usable with large text after mid
   await expect(open).toBeInViewport({ ratio: 1 });
   await open.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Dein Ergebnis" });
-  const image = dialog.getByRole("img", { name: /30.03.2026, 80 Punkte/ });
+  const image = dialog.getByRole("img", { name: /10.04.2026, 80 Punkte/ });
   const back = button(page, "Zurück");
   const send = button(page, "Teilen");
   await expect(image).toBeVisible();
@@ -156,7 +156,7 @@ test("cancelling the share sheet after midnight keeps yesterday's result until a
   page,
 }) => {
   const dialog = await openPreview(page);
-  await page.clock.setFixedTime(new Date("2026-03-30T22:00:00Z"));
+  await page.clock.setFixedTime(new Date("2026-04-10T22:00:00Z"));
   await page.evaluate(() => {
     Object.defineProperty(navigator, "canShare", { value: () => true });
     Object.defineProperty(navigator, "share", {
@@ -169,7 +169,7 @@ test("cancelling the share sheet after midnight keeps yesterday's result until a
   });
   await button(page, "Teilen").tap();
   await expect(dialog.getByRole("status")).toHaveText("");
-  await expect(dialog.getByRole("img", { name: /30.03.2026/ })).toBeVisible();
+  await expect(dialog.getByRole("img", { name: /10.04.2026/ })).toBeVisible();
   await switchApp(page, "hidden");
   await switchApp(page, "visible");
   await expect(tile(page, "H", "H")).toBeVisible();
@@ -183,7 +183,7 @@ test("a late share failure cannot interrupt a different result or today's draft"
   await page.clock.setFixedTime(new Date("2026-03-29T12:00:00Z"));
   await page.reload();
   for (const word of sample.answers) await submit(page, word, "E");
-  await page.clock.setFixedTime(new Date("2026-03-31T12:00:00Z"));
+  await page.clock.setFixedTime(new Date("2026-04-11T12:00:00Z"));
   await page.reload();
   await enter(page, "HAM", "H");
   const history = await openHistory(page);

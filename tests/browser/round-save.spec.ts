@@ -112,7 +112,7 @@ test("share a finish missing from history and recover it from the saved round on
   await button(page, "Ergebnis teilen").tap();
   const download = page.waitForEvent("download");
   await button(page, "Teilen").tap();
-  expect((await download).suggestedFilename()).toBe("Astrein-2026-03-30.png");
+  expect((await download).suggestedFilename()).toBe("Astrein-2026-04-10.png");
   await blocked.dispose();
   await page.reload();
   await expect(page.getByText("80 / 80")).toBeVisible();

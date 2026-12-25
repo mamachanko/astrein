@@ -310,12 +310,12 @@ help.onclick = () => {
     offerHistory();
     const date = germanDate(daily.date);
     summary.hidden = false;
-    summary.textContent = `Tagesrätsel vom ${date} (Berliner Zeit), Ausgabe ${daily.edition}.`;
+    summary.textContent = `Tagesrätsel vom ${date} (Berliner Zeit).`;
     const playedPuzzle = game?.puzzle;
     if (
       round.finished &&
       playedPuzzle &&
-      playedPuzzle.edition === daily.edition &&
+      playedPuzzle.date === daily.date &&
       playedPuzzle.letters === round.puzzle.letters &&
       playedPuzzle.center === round.puzzle.center
     )

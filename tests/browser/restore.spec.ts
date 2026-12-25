@@ -87,7 +87,7 @@ test("a restored client reads a newer result offline and finishes its saved roun
     return file ? route.fulfill({ path: file }) : route.abort();
   });
 
-  await page.clock.setFixedTime(new Date("2026-03-30T12:00:00Z"));
+  await page.clock.setFixedTime(new Date("2026-04-10T12:00:00Z"));
   await page.goto("/");
   const revision = page.locator('head meta[name="revision"]');
   const current = process.env.ASTREIN_RESTORE
@@ -99,7 +99,7 @@ test("a restored client reads a newer result offline and finishes its saved roun
   const completed = await openHistory(page);
   await expect(completed.getByRole("listitem").first()).toHaveText("WASSER+6");
 
-  await page.clock.setFixedTime(new Date("2026-03-31T12:00:00Z"));
+  await page.clock.setFixedTime(new Date("2026-04-11T12:00:00Z"));
   await page.reload();
   await submit(page, "HAERTER", "H");
   await enter(page, "HAE", "H");
@@ -137,7 +137,7 @@ test("a restored client reads a newer result offline and finishes its saved roun
   await history.getByRole("button", { name: "Ergebnis teilen" }).tap();
   await expect(
     page.getByRole("img", {
-      name: "Astrein, 30.03.2026, 80 Punkte, 12 Wörter, 1 Isogramm",
+      name: "Astrein, 10.04.2026, 80 Punkte, 12 Wörter, 1 Isogramm",
     }),
   ).toBeVisible();
   await button(page, "Zurück").tap();
@@ -149,8 +149,8 @@ test("a restored client reads a newer result offline and finishes its saved roun
   await expect(page.getByText("80 / 80")).toBeVisible();
   const finished = await openHistory(page);
   await expect(finished.getByRole("option")).toHaveText([
-    "31.03.2026",
-    "30.03.2026",
+    "11.04.2026",
+    "10.04.2026",
   ]);
   await expect(finished).toContainText("Ausgabe 1");
   await expect(finished.getByRole("listitem").first()).toHaveText("HAERTER+7");

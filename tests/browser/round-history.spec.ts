@@ -33,7 +33,7 @@ test("review the complete result offline without disturbing today's draft", asyn
     "ERNST+5",
     "WARTENS+10",
   ];
-  await page.clock.setFixedTime(new Date("2026-03-30T21:59:59Z"));
+  await page.clock.setFixedTime(new Date("2026-04-10T21:59:59Z"));
   await page.goto("/?daily");
   await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText("Offline spielbar");
@@ -43,7 +43,7 @@ test("review the complete result offline without disturbing today's draft", asyn
 
   for (const answer of answers.slice(0, -1))
     await submit(page, answer.split("+")[0]);
-  await page.clock.setFixedTime(new Date("2026-03-30T22:00:00Z"));
+  await page.clock.setFixedTime(new Date("2026-04-10T22:00:00Z"));
   await submit(page, "WARTENS");
   await expect(page.getByText("80 / 80")).toBeVisible();
 
@@ -55,7 +55,7 @@ test("review the complete result offline without disturbing today's draft", asyn
   });
   await page.setViewportSize({ width: 320, height: 480 });
   const result = await openHistory(page);
-  await expect(result.getByRole("option")).toHaveText(["30.03.2026"]);
+  await expect(result.getByRole("option")).toHaveText(["10.04.2026"]);
   await expect(result).toContainText("Ausgabe 1");
   await expect(result).toContainText("80 Punkte · 12 Wörter · 1 Isogramm");
   await expect(result.getByLabel("Fingerabdruck")).toHaveCount(0);
@@ -93,9 +93,9 @@ test("review the complete result offline without disturbing today's draft", asyn
   expect(
     await sent.evaluate((calls) => calls.map(({ files }) => files?.[0].name)),
   ).toEqual([
-    "Astrein-2026-03-30.png",
-    "Astrein-2026-03-30.png",
-    "Astrein-2026-03-30.png",
+    "Astrein-2026-04-10.png",
+    "Astrein-2026-04-10.png",
+    "Astrein-2026-04-10.png",
   ]);
   await page.keyboard.press("Escape");
   await expect(open).toBeFocused();
@@ -173,7 +173,6 @@ async function openAfterUpdate(page: Page, date = dailyExamples[0].date) {
         JSON.stringify({
           puzzle: {
             ...puzzle,
-            edition: 0,
             solutions: [...puzzle.solutions, "WAREN"].sort(),
             points: 86,
           },
@@ -227,7 +226,7 @@ test("keep a completed day from before the update when the corpus changes", asyn
   await page.reload();
   const result = await openHistory(page);
   await expect(result.getByRole("option")).toHaveText([
-    "30.03.2026",
+    "10.04.2026",
     "29.03.2026",
   ]);
   const first = result.getByRole("listitem").first();
@@ -249,7 +248,7 @@ test("keep a completed day from before the update when the corpus changes", asyn
   });
   await expect(date).toBeInViewport({ ratio: 1 });
 
-  await date.selectOption("30.03.2026");
+  await date.selectOption("10.04.2026");
   await expect(result).toContainText("Ausgabe 1");
   await expect(result).toContainText("80 Punkte · 12 Wörter · 1 Isogramm");
 
@@ -308,7 +307,7 @@ test("ignore damaged and unfinished results without losing a new finish", async 
     localStorage.setItem(
       "astrein.daily",
       JSON.stringify({
-        puzzle: { ...puzzle, edition: 1 },
+        puzzle,
         answers: puzzle.solutions.slice(0, -1),
         elapsed: 90000,
         events: "AAAAAAAAAAA",
@@ -323,6 +322,6 @@ test("ignore damaged and unfinished results without losing a new finish", async 
   await submit(page, "WESTEN");
   await page.reload();
   const result = await openHistory(page);
-  await expect(result.getByRole("option")).toHaveText(["30.03.2026"]);
+  await expect(result.getByRole("option")).toHaveText(["10.04.2026"]);
   await expect(result).toContainText("80 Punkte · 12 Wörter · 1 Isogramm");
 });

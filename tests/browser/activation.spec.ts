@@ -32,7 +32,7 @@ async function deployments(context: BrowserContext) {
     for (const edition of [active, pending]) {
       if (edition === undefined) continue;
       const { letters, center, solutions } =
-        dailyExamples[edition === 1 ? 1 : 2];
+        dailyExamples[edition === 1 ? 1 : edition === 2 ? 0 : 2];
       files.set(
         `editions/${edition}.json`,
         JSON.stringify({
@@ -108,9 +108,10 @@ test("returning online on Tuesday picks up Monday's deployment before the first 
   const reopened = await context.newPage();
   await reopened.clock.setFixedTime(tuesday);
   await reopened.goto("/");
+  await expect(tile(reopened, "H", "H")).toBeVisible();
   await helpButton(reopened).tap();
   await expect(reopened.getByRole("dialog")).toContainText(
-    "31.03.2026 (Berliner Zeit), Ausgabe 3",
+    "31.03.2026 (Berliner Zeit).",
   );
 });
 
@@ -157,7 +158,7 @@ test("a prefetched edition waits for Berlin midnight even when Tuesday starts of
   await expect(tile(page, "H", "H")).toBeVisible();
   await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText(
-    "31.03.2026 (Berliner Zeit), Ausgabe 3",
+    "31.03.2026 (Berliner Zeit).",
   );
 });
 
@@ -356,7 +357,7 @@ test("the first download can be retried and an activation crossed while loading 
   await expect(tile(page, "H", "H")).toBeVisible();
   await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText(
-    "31.03.2026 (Berliner Zeit), Ausgabe 3",
+    "31.03.2026 (Berliner Zeit).",
   );
 });
 
@@ -377,7 +378,7 @@ for (const fault of [
     await helpButton(page).tap();
     const help = page.getByRole("dialog");
     await expect(help).toContainText("Offline spielbar");
-    await expect(help).toContainText("Ausgabe 1");
+    await expect(help).toContainText("Das rote S");
     server.deploy(1, 3);
     const manifest = JSON.parse(server.files.get("offline.json") ?? "{}");
     if (fault === "an interrupted download") server.interrupt = true;
@@ -396,12 +397,13 @@ for (const fault of [
     await page.reload();
     await helpButton(page).tap();
     await expect(help).toContainText("Offline spielbar");
-    await expect(help).toContainText("Ausgabe 1");
+    await expect(help).toContainText("Das rote S");
     server.online = false;
     await context.setOffline(true);
     await page.clock.setFixedTime(tuesday);
     await page.reload();
     await helpButton(page).tap();
-    await expect(help).toContainText("31.03.2026 (Berliner Zeit), Ausgabe 2");
+    await expect(help).toContainText("31.03.2026 (Berliner Zeit).");
+    await expect(help).toContainText("Das rote E");
   });
 }

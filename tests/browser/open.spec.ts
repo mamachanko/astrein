@@ -30,7 +30,7 @@ test("an anonymous visitor can play today’s Berlin puzzle", async ({
   const board = page.getByRole("group", { name: "Buchstaben" });
   await expect(board.getByRole("button")).toHaveCount(7, { timeout: 15000 });
   const center = board.getByRole("button", { name: /Pflichtbuchstabe/ });
-  const { corpus, edition: number } = await (await edition).json();
+  const { corpus } = await (await edition).json();
   const letters = await board
     .getByRole("button")
     .evaluateAll((buttons) =>
@@ -52,7 +52,7 @@ test("an anonymous visitor can play today’s Berlin puzzle", async ({
   await expect(help).toContainText(
     berlinDate(new Date()).split("-").reverse().join("."),
   );
-  await expect(help).toContainText(`Ausgabe ${number}.`);
+  await expect(help).not.toContainText("Ausgabe");
   await expect(help).not.toContainText("Proberunde");
   await expect(help).toContainText("Offline spielbar", { timeout: 15000 });
   expect(errors).toEqual([]);
