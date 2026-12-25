@@ -11,7 +11,7 @@ The seven distinct letters from A–Z, **center letter**, rules and **solution w
 The Berlin calendar date of a **daily puzzle**. The next puzzle becomes available worldwide at midnight in Berlin. Players who keep playing past midnight can finish their **round** with its original **puzzle date**.
 
 **Edition**\
-Each edition has a unique number and fixes the **corpus** and the ordered pool of **eligible puzzles**. It also fixes the rules for choosing a puzzle, spelling words, scoring **answers**, ordering **solution words** and decoding **fingerprints**. The edition number and **puzzle date** identify the **daily puzzle**.
+Each edition has a unique number and fixes the **corpus** and the ordered pool of **eligible puzzles**. It also fixes the rules for choosing a puzzle, spelling words, scoring **answers** and ordering **solution words**. The edition number and **puzzle date** identify the **daily puzzle**.
 
 **Eligible puzzle**\
 A set of seven distinct **letters** paired with a **center letter** that qualifies for an **edition**’s daily draw. The same seven letters can qualify with one center and fail with another.
@@ -53,13 +53,10 @@ A **solution word** that uses each of the seven letters of a **daily puzzle** ex
 The sum of the points earned in a **round**, including any points above 80. Each four-letter **answer** earns 1 point, each **isogram** earns 10 points in total, and every other **answer** earns 1 point per letter.
 
 **Result**  
-The full **score** and complete **answer list** from a finished **round**. A result keeps its **puzzle date** and **edition** even if the player finishes or shares it later.
+The full **score** and complete **answer list** from a finished **round**. A result keeps its **puzzle date**, letters, **center letter** and any recorded round details even if the player shares it later.
 
-**Fingerprint**  
-The part of a shared **result** that identifies the **edition** and lets a reader recover the player’s **answer list** without displaying the words in plain sight.
-
-**Decoder**  
-A tool that uses the **puzzle date**, **fingerprint** and matching puzzle data to recover the **answer list** and calculate the **score**, word count and **isogram** count offline.
+**Spielzettel**\
+A PNG showing the **puzzle date**, **score**, word count and **isogram** count. Its QR links to a read-only **result**. The [link itself](docs/spielzettel.md) carries the board, ordered **answers** and recorded details, so the reader can recover the round offline.
 
 ## Family standings
 

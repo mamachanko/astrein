@@ -38,27 +38,23 @@ domain, certificate or archive check failed, start with
 The workflow checks out current `main` for the verification tools. It takes
 the selected static client and the deployed client from their respective
 Pages artifacts. It checks the deployed client's HTML and asset hashes
-against the live manifest. The decoder version comes from the deployed
-commit’s package metadata. Recovery checks its immutable GitHub Release,
-checksum, npx and offline installation. It never builds an old checkout.
+against the live manifest. Recovery never builds an old checkout.
 
 The active and pending editions and the pending date stay unchanged, even if
 midnight has passed. Recovery verifies both permanent downloads for each
 edition against the tagged inputs and the deployed manifest before rebuilding
 `offline.json`. The restored data must match that verified deployment. A
-later unpublished word list or decoder version on `main` does not replace
-it. Normal builds still check the latest corpus and credits. Recovery has
-no permission to edit releases, tags or commits. The [archive](editions.md)
-stays available throughout. A newer merge or a changed deployment stops the
-restore.
+later unpublished word list on `main` does not replace it. Normal builds still
+check the latest corpus and credits. Recovery has no permission to edit
+releases, tags or commits. The [archive](editions.md) stays available
+throughout. A newer merge or a changed deployment stops the restore.
 
 The browser rehearsal uses invented words and dates. The deployed client
 writes a completed result, then starts another round. The selected client
-must reopen the original fingerprint offline, let the CLI decode it to the
-same ordered answers and finish the draft with the same shuffled letter
-order on its original edition. No browser is forced to reload. Players
-receive the client on a successful update and reopen. Keep their site
-data intact.
+must reopen the result offline, preview the Spielzettel and finish the
+draft with the same shuffled letter order on its original board. No browser
+is forced to reload. Players receive the client on a successful update and reopen.
+Keep their site data intact.
 
 To practice without publishing, run the [local checks](../README.md#check-a-change).
 The integration tests reject unverified artifacts and changed data.
@@ -83,11 +79,7 @@ To repeat both browser rehearsals after building, run
   the deployed client cannot create the test saves, or changes since the
   selected build touched rules, source credits, startup and sharing, saves
   or offline handling. Even reverted changes could have written a save. Ship a fix on
-  current `main` through a PR. Keep readers for every deployed save and rule
-  format, preserve the original solutions and fingerprints and add a failing
-  example before the fix. Run all six checks. The next merge publishes
-  normally, so include the lasting repair before unrelated releases.
-- **Broken CLI** — fix it in a PR, bump the patch version and follow
-  [Release the decoder](publishing.md#release-the-decoder). Verify the new
-  immutable GitHub Release with `npm run verify:decoder`. Leave previous
-  tarballs and editions available.
+  current `main` through a PR. Preserve the original solutions and saved
+  results. Add a failing example before the fix and run all six checks.
+  The next merge publishes normally, so include the lasting repair before
+  unrelated releases.

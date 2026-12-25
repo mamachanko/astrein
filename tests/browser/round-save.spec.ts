@@ -193,7 +193,7 @@ test("save the board, answers and qualifying events in play order", async ({
   for (const word of solutions) if (word !== "WASSER") await submit(page, word);
   const history = await page.evaluate(() => ({ ...localStorage }));
   expect(JSON.stringify(history)).not.toContain("WARESS");
-  expect(JSON.parse(history[`astrein.result.${date}`]).record).toEqual({
+  expect(JSON.parse(history[`astrein.result.${date}`])).toEqual({
     v: 1,
     date,
     letters,
@@ -231,7 +231,7 @@ test("round visible playing time once across an app switch and reload", async ({
     (date) => JSON.parse(localStorage[`astrein.result.${date}`]),
     date,
   );
-  expect(saved.record.details.minutes).toBe(3);
+  expect(saved.details.minutes).toBe(3);
 });
 
 test("ignore incompatible saves without deleting other storage", async ({
@@ -258,7 +258,6 @@ test("ignore incompatible saves without deleting other storage", async ({
           edition: 1,
           answers,
           score: 80,
-          fingerprint: "⠁⠂⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⡉⠉⣶⡿",
         }),
       );
     },

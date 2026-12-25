@@ -3,8 +3,6 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { publishedDecoder } from "../../tools/decoder/release.ts";
-import { releaseFile } from "../../tools/github.ts";
 import { deployedBuild, verifiedBuild } from "../../tools/restore.ts";
 import { history } from "../merges.ts";
 
@@ -110,19 +108,10 @@ for (const path of ["web/main.ts", "web/round/sharing.ts"])
     );
   });
 
-test("the rehearsal uses the deployed build and decoder even after a public check failure and an unpublished merge", async (t) => {
+test("the rehearsal uses the deployed build even after a public check failure and an unpublished merge", async (t) => {
   const { cwd, change } = history(t);
-  mkdirSync(join(cwd, "cli"));
-  const deployed = change(
-    "cli/package.json",
-    '{"version":"1.0.0"}',
-    "2026-03-26T14:00:00Z",
-  );
-  const sha = change(
-    "cli/package.json",
-    '{"version":"1.0.1"}',
-    "2026-03-27T14:00:00Z",
-  );
+  const deployed = change("index.html", "deployed", "2026-03-26T14:00:00Z");
+  const sha = change("index.html", "unpublished", "2026-03-27T14:00:00Z");
   const run = { repository: "owner/game", token: "test", sha };
   const jobs = [
     { name: "Production build", conclusion: "success" },
@@ -133,7 +122,6 @@ test("the rehearsal uses the deployed build and decoder even after a public chec
     { name: "Deploy to Pages", conclusion: "success" },
     { name: "Verify public site", conclusion: "failure" },
   ];
-  const decoder = { tag_name: "decoder-v1.0.0", draft: false, immutable: true };
   const actions = async (url: string, init?: RequestInit) => {
     const { pathname, searchParams, host } = new URL(url);
     const request = new Request(url, init);
@@ -158,48 +146,13 @@ test("the rehearsal uses the deployed build and decoder even after a public chec
         ],
       });
     }
-    if (pathname === "/repos/owner/game/releases/tags/decoder-v1.0.0")
-      return Response.json(decoder);
     assert.equal(pathname, "/repos/owner/game/actions/runs/33/jobs");
     return Response.json({ jobs });
   };
   assert.deepEqual(await deployedBuild(run, actions, cwd), {
     revision: deployed,
     id: 33,
-    decoder: "1.0.0",
   });
-  decoder.immutable = false;
-  await assert.rejects(deployedBuild(run, actions, cwd), /immutable/i);
-  decoder.immutable = true;
   jobs[2].conclusion = "skipped";
   await assert.rejects(deployedBuild(run, actions, cwd), /verified build/i);
-});
-
-test("recovery verifies the deployed decoder download independently of the checkout", async (t) => {
-  const env = process.env;
-  t.after(() => {
-    process.env = env;
-  });
-  process.env = {
-    ...env,
-    ASTREIN_RESTORE: "a".repeat(40),
-    ASTREIN_DEPLOYED_DECODER: "0.9.9",
-  };
-  const url =
-    "https://github.com/owner/game/releases/download/decoder-v0.9.9/astrein-0.9.9.tgz";
-  const { checksum } = releaseFile(
-    "astrein-0.9.9.tgz",
-    Buffer.from("published"),
-  );
-  const download = async (path: string) => {
-    if (path === url) return new Response("published");
-    if (path === `${url}.sha256`) return new Response(checksum);
-    return new Response(null, { status: 404 });
-  };
-  assert.equal(await publishedDecoder("owner/game", download), url);
-  delete process.env.ASTREIN_RESTORE;
-  await assert.rejects(
-    publishedDecoder("owner/game", download),
-    /cannot download/i,
-  );
 });

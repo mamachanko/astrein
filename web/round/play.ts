@@ -281,9 +281,8 @@ function offerHistory() {
       button.hidden = false;
       button.onclick = () => share(result);
     }
-    const { answers, score, edition } = result;
+    const { answers, score } = result;
     const isograms = countIsograms(answers);
-    element("#edition").textContent = `Ausgabe ${edition}`;
     element("#totals").textContent =
       `${score} Punkte · ${wordCount(answers.length)} · ${isograms} ${isograms === 1 ? "Isogramm" : "Isogramme"}`;
     const center = result.record.center;
@@ -310,12 +309,13 @@ help.onclick = () => {
     offerHistory();
     const date = germanDate(daily.date);
     summary.hidden = false;
-    summary.textContent = `Tagesrätsel vom ${date} (Berliner Zeit), Ausgabe ${daily.edition}.`;
     const playedPuzzle = game?.puzzle;
+    const edition = playedPuzzle ? `, Ausgabe ${playedPuzzle.edition}` : "";
+    summary.textContent = `Tagesrätsel vom ${date} (Berliner Zeit)${edition}.`;
     if (
       round.finished &&
       playedPuzzle &&
-      playedPuzzle.edition === daily.edition &&
+      playedPuzzle.date === daily.date &&
       playedPuzzle.letters === round.puzzle.letters &&
       playedPuzzle.center === round.puzzle.center
     )

@@ -1,8 +1,7 @@
 # Permanent editions
 
-An edition fixes the words, eligible boards and rules that give a shared
-fingerprint its meaning. Each number from 0 through 65,024 fits in the
-first two base-255 cells. Reservations start at 0.
+An edition fixes the words, eligible boards and rules used for play.
+Reservations start at 0 and end at 65,024.
 
 ## Before the first merge
 
@@ -14,21 +13,7 @@ to future releases. The workflow token can write contents but has no
 The job checks the published release's own `immutable` flag. If the setting
 is off, a mutable release can be created and the Pages deployment will stop.
 
-## Reproduce a shared puzzle
-
-Use the original Berlin puzzle date and the decimal edition from the
-fingerprint. For example, run this from a checkout with Node.js 24.
-
-```sh
-node tools/editions/read.ts 0 2026-12-24
-```
-
-This downloads the numbered archive and checksum without credentials.
-It verifies the compressed bytes and edition, checks rule support and
-prints the letters, center, total available points and every solution in
-A–Z order. This example returns AIJKNUV with K in the center, 37 solutions
-and 113 points. An unavailable edition fails. The reader never switches
-to a different one.
+## Archive contents
 
 For decimal number `N`, use the permanent files below. Replace every
 `N` with that number without leading zeros.
@@ -44,17 +29,6 @@ gzip file expands to UTF-8 `N.json`. Its `edition` is numeric. The
 lists all source IDs for `corpus[i]`. The `notices` string contains the
 [credits](../corpus/CREDITS.txt). Each `pool` entry contains `letters`
 and `center` in the [documented order](daily-draw.md).
-
-The [decoder](../cli/README.md#local-editions) automatically fetches and
-verifies a missing edition the first time it reads a result. To prepare
-another device for offline use, copy the verified, expanded `N.json` to
-that device's local editions directory.
-
-The [first rules](../rules/v1.json) are `draw: fmix32-v1`, `spelling: az-v1`, `scoring: points-v1`,
-`solutionOrder: az-v1` and `codec: ordered-v1`. When changing a rule, give
-it a new identifier and retain the old implementation and test vectors.
-Extend [the reader](../tools/editions/read.ts) to select the matching
-rules. Always use the pool in the archive when reading a result.
 
 ## Publication and recovery
 
@@ -83,9 +57,8 @@ creation. PRs run the release tests with an in-memory GitHub substitute.
    New inputs get a separate number.
 5. Before each deployment, including a retry or client revert, the job checks
    immutability and fetches both permanent files anonymously. It compares
-   the full edition and a fixed historical draw, including all ordered
-   solutions, to the local build. For each playable edition, the job rebuilds
-   the pool from the generated words at its tag and checks the sources,
+   the full edition to the local build. For each playable edition, the job
+   rebuilds the pool from the generated words at its tag and checks the sources,
    notices and rule identifiers from that commit. It uses the current reader
    and never runs code from the tag.
 
@@ -107,8 +80,6 @@ frequency snapshot belong to the edition that used them. When verifying
 a release, rebuild its pool using those inputs at its tag. Tags from before
 the frequency checks use the original 80-point rule. Changing the thresholds
 alone can create a new edition even when the corpus stays identical.
-The game and decoder use the archived pool directly, so tuning eligibility
-never changes an earlier date’s puzzle or the meaning of a fingerprint.
 
 The initial edition starts the game. A later change becomes eligible at
 Berlin midnight after its merge. For example, two Monday merges leave
@@ -130,7 +101,7 @@ or reconnecting. The worker stores changed files together after verifying
 their checksums. An incomplete download leaves the previous working game
 available. No worker forces a reload or expires a cache. New rounds use
 the eligible edition from the latest complete download. The saved round
-keeps its own solutions, and past results keep their original fingerprints.
+keeps its own solutions, and past results keep their original boards and answers.
 
 For a transient failure, rerun **Astrein** on current `main`. For a digest
 mismatch or mutable release, stop and inspect the failed run, tag and

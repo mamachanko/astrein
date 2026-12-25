@@ -3,16 +3,9 @@ import { hash } from "node:crypto";
 import { appendFileSync, globSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isEditionNumber, isPuzzleDate } from "../rules/daily.ts";
-import { decoderRelease } from "./decoder/release.ts";
 import { gameFiles } from "./editions/publish.ts";
-import type { Http } from "./editions/read.ts";
 import { stageGame } from "./editions/site.ts";
-import {
-  github,
-  immutableRelease,
-  publicationRun,
-  type Run,
-} from "./github.ts";
+import { github, type Http, publicationRun, type Run } from "./github.ts";
 
 function git(cwd: string, ...args: string[]) {
   return execFileSync("git", args, { cwd, encoding: "utf8" });
@@ -123,11 +116,7 @@ export async function deployedBuild(
   if (!revision) throw new Error("Missing deployed revision");
   requireMain(cwd, revision);
   const id = await deploymentRun(run, revision, "deployed", http);
-  const decoder = JSON.parse(
-    git(cwd, "show", `${revision}:cli/package.json`),
-  ).version;
-  await immutableRelease(github(run, http), decoderRelease(decoder).tag);
-  return { revision, id, decoder };
+  return { revision, id };
 }
 
 export async function stageRecovery(
@@ -185,7 +174,7 @@ if (import.meta.main) {
     );
     appendFileSync(
       output,
-      `run=${id}\nnewer=${deployed.id}\ndeployed=${deployed.revision}\ndecoder=${deployed.decoder}\n`,
+      `run=${id}\nnewer=${deployed.id}\ndeployed=${deployed.revision}\n`,
     );
   } else if (process.argv[2] === "stage") {
     const manifest = await stageRecovery(run);
