@@ -62,9 +62,7 @@ test("review the complete result offline without disturbing today's draft", asyn
   const { previous, next, announcement } = pager(page);
   await expect(announcement).toHaveText("Seite 1 von 2");
   const rows = result.getByRole("listitem");
-  expect(
-    new Set((await rowInk(rows.first())).map((mark) => mark.color)),
-  ).toEqual(new Set([cobalt]));
+  expect((await rowInk(rows.first())).colors).toEqual(new Set([cobalt]));
   const first = await rows.allTextContents();
   await next.press("Enter");
   await expect(announcement).toHaveText("Seite 2 von 2");
@@ -120,7 +118,7 @@ test("review the complete result offline without disturbing today's draft", asyn
   await enter(page, "WE", "E");
   const history = await openHistory(page);
   const water = await rowInk(history.getByRole("listitem").first());
-  expect(new Set(water.map((mark) => mark.color))).toEqual(new Set([cobalt]));
+  expect(water.colors).toEqual(new Set([cobalt]));
 });
 
 test("a saved finish takes precedence over a stale draft when storage fills up", async ({
@@ -197,13 +195,9 @@ test("returning to a finished date keeps the original edition and the newer draf
   await page.clock.setFixedTime(new Date(dailyExamples[0].instant));
   await page.reload();
   await expect(page.getByText("81 / 80")).toBeVisible();
-  expect(
-    new Set(
-      (await rowInk(page.getByRole("listitem").last())).map(
-        (mark) => mark.color,
-      ),
-    ),
-  ).toEqual(new Set([cobalt]));
+  expect((await rowInk(page.getByRole("listitem").last())).colors).toEqual(
+    new Set([cobalt]),
+  );
   await expect(button(page, "Wort prüfen")).toBeHidden();
   await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText("Ausgabe 0");
@@ -227,16 +221,10 @@ test("keep a completed day from before the update when the corpus changes", asyn
   ]);
   const first = result.getByRole("listitem").first();
   await expect(first).toHaveText("ERNST+5");
-  expect(
-    (await rowInk(first))
-      .filter((mark) => mark.color === coral)
-      .map((mark) => mark.letter),
-  ).toEqual(["S"]);
+  expect((await rowInk(first)).accentedLetters).toBe("S");
   const date = result.getByRole("combobox", { name: "Rätseltag" });
   await date.selectOption("29.03.2026");
-  expect(new Set((await rowInk(first)).map((mark) => mark.color))).toEqual(
-    new Set([cobalt]),
-  );
+  expect((await rowInk(first)).colors).toEqual(new Set([cobalt]));
   await expect(result).toContainText("Ausgabe 0");
   await expect(result).toContainText("81 Punkte · 13 Wörter · 1 Isogramm");
   // Length 13 of 14, skipping the ninth solution, gives rank 62,618,582,558.

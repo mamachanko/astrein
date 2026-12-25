@@ -1,4 +1,4 @@
-import { expect, type Locator, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { button, cobalt, draftInk, enter, submit, tile } from "./play-round.ts";
 
 const fontSize = (target: Locator) =>
@@ -95,53 +95,92 @@ test("the missing-center correction keeps the cobalt arc editable", async ({
   expect(await draftInk(page)).toEqual([]);
 });
 
+async function waitForDraftToSettle(page: Page) {
+  await expect
+    .poll(() =>
+      page
+        .locator("#draft")
+        .evaluate((node) => node.getAnimations({ subtree: true }).length),
+    )
+    .toBe(0);
+}
+
+async function pauseEditAt(control: Locator, time: number) {
+  await control.evaluate((button, time) => {
+    const draft = document.querySelector("#draft");
+    if (!(button instanceof HTMLButtonElement) || !draft)
+      throw new Error("Missing control or draft");
+    button.click();
+    for (const animation of draft.getAnimations({ subtree: true })) {
+      animation.pause();
+      animation.currentTime = time;
+    }
+  }, time);
+}
+
+test("existing letters slide left as the last letter rises, even on a short phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 400 });
+  await page.goto("/");
+  await enter(page, "WASSE");
+  await waitForDraftToSettle(page);
+  const [start] = await draftInk(page);
+  await pauseEditAt(tile(page, "R"), 50);
+  const moving = await draftInk(page);
+  expect(moving[0].left).toBeLessThan(start.left - 1);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await waitForDraftToSettle(page);
+  const settled = await draftInk(page);
+  expect(settled[0].left).toBeLessThan(moving[0].left - 1);
+  expect(settled[5].y).toBeLessThan(moving[5].y - 1);
+});
+
 test("rapid edits redirect the moving arc and reduced motion settles it immediately", async ({
   page,
 }) => {
   await page.goto("/");
   const draft = page.locator("#draft");
   await enter(page, "W");
-  await expect
-    .poll(() =>
-      draft.evaluate(
-        (node) => node.getAnimations({ subtree: true }).length === 0,
-      ),
-    )
-    .toBe(true);
-  const [start] = await draftInk(page);
-  await enter(page, "A");
-  const animations = await draft.evaluate((node) => {
-    const animations = node.getAnimations({ subtree: true });
-    for (const animation of animations) {
-      animation.pause();
-      animation.currentTime = 50;
-    }
-    return animations.some((animation) => animation.playState === "paused");
-  });
-  expect(animations).toBe(true);
-  const [moving, arriving] = await draftInk(page);
-  expect(moving.left).toBeLessThan(start.left);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect
-    .poll(async () => (await draftInk(page))[0].left)
-    .toBeLessThan(moving.left);
-  expect((await draftInk(page))[1].y).toBeLessThan(arriving.y);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  for (const letter of "SSER") await tile(page, letter).press("Enter");
+  await waitForDraftToSettle(page);
+  await pauseEditAt(tile(page, "A"), 50);
+  const [moving] = await draftInk(page);
+  await pauseEditAt(tile(page, "S"), 0);
+  expect((await draftInk(page))[0].left).toBeCloseTo(moving.left, 1);
+  for (const letter of "SER") await tile(page, letter).press("Enter");
   await button(page, "Letzten Buchstaben löschen").press("Enter");
   await tile(page, "R").press("Enter");
   await expect(draft).toHaveText("WASSER");
   await expect(page.getByRole("status")).toHaveText("Dein Wort, W A S S E R");
-  await expect
-    .poll(() =>
-      draft.evaluate(
-        (node) => node.getAnimations({ subtree: true }).length === 0,
-      ),
-    )
-    .toBe(true);
+  await waitForDraftToSettle(page);
   const settled = await draftInk(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await button(page, "Letzten Buchstaben löschen").press("Enter");
   await tile(page, "R").press("Enter");
   expect(await draftInk(page)).toEqual(settled);
+});
+
+test("the draft stays editable without Web Animations, including after a motion preference change", async ({
+  page,
+}) => {
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
+  await page.goto("/");
+  await page.evaluate(() => {
+    Object.defineProperty(Element.prototype, "animate", { value: undefined });
+  });
+  await enter(page, "WASSER");
+  await expect(page.locator("#draft")).toHaveText("WASSER");
+  await expect(button(page, "Wort prüfen")).toBeEnabled();
+  await page.evaluate(() => {
+    Object.defineProperty(Element.prototype, "getAnimations", {
+      value: undefined,
+    });
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await button(page, "Letzten Buchstaben löschen").tap();
+  await expect(page.locator("#draft")).toHaveText("WASSE");
+  await submit(page, "R");
+  await expect(page.getByText("6 / 80")).toBeVisible();
+  expect(errors).toEqual([]);
 });

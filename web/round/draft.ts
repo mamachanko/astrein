@@ -1,48 +1,45 @@
-import { glyphs } from "./lettering.ts";
+import { drawWord, spoken } from "./lettering.ts";
+
+export type DraftSource = "input" | "restore";
+
+const minimumRise = 0.14;
 
 function highArc(index: number, length: number) {
   const scale = Math.min(36 / 37, 316 / (length * 32 + 12));
   const halfWidth = 16 * length * scale;
-  const a = ((index + 0.5) * 2) / length - 1;
-  // As the glyphs shrink, keep the rise at least 14% of the half-width.
-  const lift = Math.max(0, halfWidth * 0.14 - 14 * scale);
-  const x = a * halfWidth;
-  const y = (14 * a * a - 5) * scale + lift * (a * a - 0.5);
+  const relativeX = ((index + 0.5) * 2) / length - 1;
+  const lift = Math.max(0, halfWidth * minimumRise - 14 * scale);
+  const x = relativeX * halfWidth;
+  const curve = relativeX * relativeX;
+  const y = (14 * curve - 5) * scale + lift * (curve - 0.5);
   const angle =
     13 +
-    ((Math.atan(0.28) * 180) / Math.PI - 13) * Math.min(1, lift / (5 * scale));
-  return `translate(${x} ${y}) rotate(${angle * a}) scale(${scale}) translate(-15.5 -19.5)`;
+    ((Math.atan(2 * minimumRise) * 180) / Math.PI - 13) *
+      Math.min(1, lift / (5 * scale));
+  return `translate(${x} ${y}) rotate(${angle * relativeX}) scale(${scale}) translate(-15.5 -19.5)`;
 }
 
 export function setupDraft(draft: HTMLElement, center: string) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   reduced.addEventListener("change", () => {
-    if (reduced.matches)
-      for (const animation of draft.getAnimations({ subtree: true }))
-        animation.cancel();
+    if (!reduced.matches || !draft.getAnimations) return;
+    for (const animation of draft.getAnimations({ subtree: true }))
+      animation.cancel();
   });
 
-  return function drawDraft(word: string, source: "input" | "restore") {
+  return function drawDraft(word: string, source: DraftSource) {
     if (!word) return draft.replaceChildren();
-    const move = source === "input" && !reduced.matches;
+    const move =
+      source === "input" &&
+      !reduced.matches &&
+      typeof SVGElement.prototype.animate === "function" &&
+      typeof draft.getAnimations === "function";
     const previous = move
       ? Array.from(draft.querySelectorAll("path"), (path) => path.getCTM())
       : [];
 
-    const spelling = document.createElement("span");
-    spelling.className = "spoken";
-    spelling.textContent = word;
-    const namespace = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(namespace, "svg");
-    svg.setAttribute("aria-hidden", "true");
-    for (const [index, letter] of [...word].entries()) {
-      const path = document.createElementNS(namespace, "path");
-      path.setAttribute("d", glyphs[letter]);
-      path.setAttribute("transform", highArc(index, word.length));
-      if (letter === center) path.classList.add("accent");
-      svg.append(path);
-    }
-    draft.replaceChildren(spelling, svg);
+    const svg = drawWord(word, highArc, center);
+    draft.replaceChildren(spoken(word), svg);
     // Center the rotated ink, leaving room for square caps at both ends.
     const { x, y, width, height } = svg.getBBox();
     const frameHeight = Math.max(54, height + 16);
@@ -59,13 +56,17 @@ export function setupDraft(draft: HTMLElement, center: string) {
     const fromViewport = DOMMatrix.fromMatrix(viewport).inverse();
     for (const [index, path] of [...svg.querySelectorAll("path")].entries()) {
       const position = previous[index];
+      // WebKit can resolve an implicit end frame to the identity transform.
+      const local = path.transform.baseVal.consolidate();
+      if (!local) continue;
+      const transform = DOMMatrix.fromMatrix(local.matrix).toString();
       const start = position
         ? { transform: fromViewport.multiply(position).toString() }
-        : {
-            transform: `translateY(4px) ${getComputedStyle(path).transform}`,
-            opacity: 0.24,
-          };
-      path.animate([start, {}], { duration: 145, easing: "ease-out" });
+        : { transform: `translateY(4px) ${transform}`, opacity: 0.24 };
+      path.animate([start, { transform, opacity: 1 }], {
+        duration: 145,
+        easing: "ease-out",
+      });
     }
   };
 }

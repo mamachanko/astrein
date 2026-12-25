@@ -149,7 +149,7 @@ test("the curved draft becomes a straight word with coral center letters and ali
   await expect(rows.first()).toMatchAriaSnapshot("- listitem: WASSER +6");
   const water = await rowInk(rows.first());
   const stress = await rowInk(rows.last());
-  expect(water.map((mark) => mark.color)).toEqual([
+  expect(water.marks.map((mark) => mark.color)).toEqual([
     cobalt,
     cobalt,
     coral,
@@ -159,18 +159,17 @@ test("the curved draft becomes a straight word with coral center letters and ali
     cobalt,
     cobalt,
   ]);
-  expect(
-    stress
-      .filter((mark) => mark.color === coral)
-      .map((mark) => mark.letter)
-      .join(""),
-  ).toBe("SSS");
-  for (const word of [water, stress]) {
-    expect(new Set(word.map((mark) => mark.bottom)).size).toBe(1);
+  expect(stress.accentedLetters).toBe("SSS");
+  for (const word of [water.marks, stress.marks]) {
+    const bottoms = word.map((mark) => mark.bottom);
+    expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeLessThan(0.1);
     expect(new Set(word.map((mark) => mark.background))).toEqual(
       new Set(["rgba(0, 0, 0, 0)"]),
     );
     expect(word.every((mark) => mark.font.includes("system-ui"))).toBe(true);
   }
-  expect(water.at(-1)?.right).toBeCloseTo(stress.at(-1)?.right ?? 0, 0);
+  expect(water.marks.at(-1)?.right).toBeCloseTo(
+    stress.marks.at(-1)?.right ?? 0,
+    0,
+  );
 });

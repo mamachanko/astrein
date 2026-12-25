@@ -38,10 +38,7 @@ for (const puzzle of dailyExamples.slice(0, 2)) {
       const last = page.getByRole("listitem").last();
       await expect(last).toHaveText("WESTEN+6");
       await expect(last).toBeInViewport({ ratio: 1 });
-      const accent = (await rowInk(last)).filter(
-        (mark) => mark.color === coral,
-      );
-      expect(accent.map((mark) => mark.letter).join("")).toBe(
+      expect((await rowInk(last)).accentedLetters).toBe(
         puzzle.center === "E" ? "EE" : "S",
       );
       const first = await page.getByRole("listitem").first().boundingBox();

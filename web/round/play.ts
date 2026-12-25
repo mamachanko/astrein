@@ -1,7 +1,7 @@
 import { formatFingerprint } from "../../rules/fingerprint.ts";
 import { type Answer, countIsograms, isIsogram } from "../../rules/round.ts";
 import { offerToday } from "./daily-game.ts";
-import { setupDraft } from "./draft.ts";
+import { type DraftSource, setupDraft } from "./draft.ts";
 import { playFinish } from "./finish.ts";
 import { glyphs, showFeedback } from "./lettering.ts";
 import { prepareOffline } from "./offline.ts";
@@ -54,14 +54,18 @@ function save(order?: number[]) {
   if (warning.textContent !== notice) showSaveStatus(notice);
 }
 
-function edit(value: string, source: "input" | "restore" = "input") {
+function setDraftLength(word: string) {
+  draft.style.setProperty("--length", String(Math.max(1, word.length)));
+}
+
+function edit(value: string, source: DraftSource = "input") {
   cancelDelete();
   window.clearTimeout(dismissal);
   message.className = "spoken";
   word = value;
   save();
   message.textContent = word ? `Dein Wort, ${word.split("").join(" ")}` : "";
-  draft.style.setProperty("--length", String(Math.max(1, word.length)));
+  setDraftLength(word);
   drawDraft(word, source);
   check.disabled = remove.disabled = !word;
 }
@@ -262,7 +266,7 @@ check.onclick = (event) => {
   clearSubmission(event);
   finds.append(findRow(result, round.puzzle.center));
   showScore();
-  draft.style.setProperty("--length", String(result.word.length));
+  setDraftLength(result.word);
   draft.textContent = `+${result.points}`;
   const bonus = isIsogram(result.word) ? "Isogramm. " : "";
   const total = `${round.score} ${round.score === 1 ? "Punkt" : "Punkte"}`;

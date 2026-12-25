@@ -51,9 +51,7 @@ test("resume today's finds, draft and shuffled tiles on reload", async ({
   await button(page, "2 Wörter").tap();
   await expect(page.getByRole("listitem")).toHaveText(["WASSER+6", "ERNST+5"]);
   const water = await rowInk(page.getByRole("listitem").first());
-  expect(
-    water.filter((mark) => mark.color === coral).map((mark) => mark.letter),
-  ).toEqual(["S", "S"]);
+  expect(water.accentedLetters).toBe("SS");
   await button(page, "Zurück zum Spiel").tap();
   await submit(page, "NE");
   await expect(page.getByText("17 / 80")).toBeVisible();
