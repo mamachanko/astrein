@@ -7,6 +7,7 @@ import {
   helpButton,
   openHistory,
   submit,
+  switchApp,
   tile,
 } from "./play-round.ts";
 
@@ -179,4 +180,105 @@ test("keep tiles separate and the final answer readable above a save warning", a
   const last = page.getByRole("listitem").last();
   await expect(last).toHaveText("WARTENS+10");
   await expect(last).toBeInViewport({ ratio: 1 });
+});
+
+test("save the board, answers and qualifying events in play order", async ({
+  page,
+}) => {
+  const { instant, date, letters, center, solutions } = dailyExamples[1];
+  await page.clock.setFixedTime(new Date(instant));
+  await page.goto("/?daily");
+  await button(page, "Buchstaben mischen").tap();
+  await submit(page, "WA");
+  await submit(page, "RE");
+  await submit(page, "SS");
+  await submit(page, "WASSER");
+  await page.reload();
+  await submit(page, "WASSER");
+  await button(page, "Buchstaben mischen").tap();
+  for (const word of solutions) if (word !== "WASSER") await submit(page, word);
+  const history = await page.evaluate(() => ({ ...localStorage }));
+  expect(JSON.stringify(history)).not.toContain("WARESS");
+  expect(JSON.parse(history[`astrein.result.${date}`]).record).toEqual({
+    v: 1,
+    date,
+    letters,
+    center,
+    answers: ["WASSER", ...solutions.filter((word) => word !== "WASSER")],
+    details: { minutes: 1, events: "MRADMAAAAAAAAAAA" },
+  });
+});
+
+test("round visible playing time once across an app switch and reload", async ({
+  page,
+}) => {
+  const { instant, date, solutions } = dailyExamples[1];
+  const start = new Date(instant);
+  await page.clock.install({ time: new Date(start.getTime() - 60000) });
+  await page.clock.pauseAt(start);
+  await page.goto("/?daily");
+  await page.clock.fastForward(240000);
+  await button(page, "Buchstaben mischen").tap();
+  await page.clock.fastForward(75000);
+  await switchApp(page, "hidden");
+  await page.clock.fastForward(300000);
+  await switchApp(page, "visible");
+  await page.clock.fastForward(180000);
+  await enter(page, "ER");
+  await page.clock.fastForward(80000);
+  await page.reload();
+  await page.clock.fastForward(120000);
+  await submit(page, "NST");
+  for (const word of solutions.slice(1)) await submit(page, word);
+  await page.clock.fastForward(600000);
+  await page.reload();
+  await expect(page.getByText("80 / 80")).toBeVisible();
+  const saved = await page.evaluate(
+    (date) => JSON.parse(localStorage[`astrein.result.${date}`]),
+    date,
+  );
+  expect(saved.record.details.minutes).toBe(3);
+});
+
+test("ignore incompatible saves without deleting other storage", async ({
+  page,
+}) => {
+  const { instant, ...puzzle } = dailyExamples[1];
+  await page.clock.setFixedTime(new Date(instant));
+  await page.goto("/");
+  await page.evaluate(
+    ({ puzzle, answers }) => {
+      localStorage.setItem("other", "untouched");
+      localStorage.setItem(
+        "astrein.daily",
+        JSON.stringify({
+          puzzle: { ...puzzle, edition: 1 },
+          answers: ["ERNST"],
+          draft: "ST",
+        }),
+      );
+      localStorage.setItem(
+        `astrein.result.${puzzle.date}`,
+        JSON.stringify({
+          date: puzzle.date,
+          edition: 1,
+          answers,
+          score: 80,
+          fingerprint: "⠁⠂⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⡉⠉⣶⡿",
+        }),
+      );
+    },
+    { puzzle, answers: expected.answers },
+  );
+  await page.goto("/?daily");
+  await expect(page.getByText("0 / 80", { exact: true })).toBeVisible();
+  await expect(button(page, "Wort prüfen")).toBeDisabled();
+  await helpButton(page).tap();
+  await expect(button(page, "Deine Ergebnisse")).toBeHidden();
+  await button(page, "Schließen").tap();
+  await submit(page, "WASSER");
+  await expect(page.getByText("6 / 80")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("other"))).toBe(
+    "untouched",
+  );
 });

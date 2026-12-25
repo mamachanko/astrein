@@ -123,12 +123,14 @@ test("cancelling the share sheet after midnight keeps yesterday's result until a
 const longResult = {
   date: "2026-12-03",
   edition: fingerprintExample.edition,
-  score: 80,
-  answers: fingerprintExample.words.map((word) => ({
-    word,
-    points: 1,
-    isogram: false,
-  })),
+  record: {
+    v: 1,
+    date: "2026-12-03",
+    letters: fingerprintExample.letters,
+    center: fingerprintExample.center,
+    answers: fingerprintExample.words,
+    details: null,
+  },
   fingerprint: fingerprintExample.block,
 };
 
@@ -148,8 +150,14 @@ async function reopenResult(page: Page, date = expected.puzzleDate) {
       {
         date: expected.puzzleDate,
         edition: expected.edition,
-        score: expected.score,
-        answers: expected.answers,
+        record: {
+          v: 1,
+          date: expected.puzzleDate,
+          letters: expected.letters,
+          center: expected.center,
+          answers: expected.answers.map(({ word }) => word),
+          details: null,
+        },
         fingerprint: block.replaceAll("\n", ""),
       },
     ],
@@ -296,9 +304,7 @@ function atMessageEnd(node: Element) {
   );
 }
 
-test("swipe to scroll the enlarged result message", async ({
-  page,
-}) => {
+test("swipe to scroll the enlarged result message", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 400 });
   const dialog = await reopenResult(page);
   await page.addStyleTag({ content: ":root {font-size: 200%}" });
