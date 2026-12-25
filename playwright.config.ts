@@ -11,7 +11,7 @@ const site = {
 };
 const round = {
   name: "round",
-  testMatch: roundTests,
+  testMatch: [roundTests, "**/icons.spec.ts"],
   use: { baseURL: roundPreview.origin, hasTouch: true },
 };
 

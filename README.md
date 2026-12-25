@@ -93,6 +93,9 @@ replies and transition come from the
 [Roswitha study](https://github.com/mamachanko/astrein/blob/d13bacbc89487638276ce39e65a84a3b2f136fb2/roswitha/roswitha.prototype.html).
 The self-contained [SVG](web/round/roswitha.svg) includes the study’s
 [MIT copyright and permission notice](LICENSE).
+The header and favicon share that SVG. After changing it, run
+`sh tools/icons.sh` with librsvg’s `rsvg-convert` to refresh the
+[home-screen PNGs](web/icons/) under the same license.
 
 ## Check a change
 
