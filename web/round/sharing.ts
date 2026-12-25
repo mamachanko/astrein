@@ -1,101 +1,73 @@
-import { formatFingerprint } from "../../rules/fingerprint.ts";
-import { countIsograms } from "../../rules/round.ts";
+import { printSpielzettel } from "./print.ts";
 import type { Result } from "./results.ts";
-import { element, germanDate } from "./view.ts";
+import { element } from "./view.ts";
 
 const dialog = element<HTMLDialogElement>("#sharing");
-const preview = element("#share-message");
-const link = element("a", preview);
-const dots = element("#dots");
-const manual = element<HTMLTextAreaElement>("#manual");
-const more = element("#share-more");
-const copy = element("#copy");
+const picture = element<HTMLImageElement>("#spielzettel");
+const share = element<HTMLButtonElement>("#share");
 const status = element("#share-status");
 
-function updateOverflow() {
-  const message = preview.hidden ? manual : preview;
-  more.hidden =
-    message.scrollHeight - message.clientHeight - message.scrollTop <= 1;
-}
-
-const resize = new ResizeObserver(updateOverflow);
-for (const message of [preview, manual]) {
-  resize.observe(message);
-  message.onscroll = updateOverflow;
-}
-
-let timeout: number | undefined;
 let latest = { pending: false };
 
 export function nativePromptOpen() {
   return dialog.open && latest.pending;
 }
 
-// A clipboard prompt or share sheet can outlive the result it was opened for.
-function resetShareAction() {
-  window.clearTimeout(timeout);
-  copy.classList.remove("copied");
+function clearPreview() {
+  if (picture.src) URL.revokeObjectURL(picture.src);
+  picture.removeAttribute("src");
+  picture.hidden = true;
+  share.disabled = true;
+  share.onclick = null;
   status.textContent = "";
-  latest = { pending: false };
-  return latest;
 }
 
-copy.onclick = async () => {
-  const request = resetShareAction();
-  const text = preview.textContent;
-  try {
-    request.pending = true;
-    await navigator.clipboard.writeText(text);
-  } catch {
-    if (request !== latest) return;
-    preview.hidden = true;
-    manual.hidden = false;
-    manual.value = text;
-    manual.focus();
-    manual.select();
-    status.textContent = "Text markiert. Jetzt manuell kopieren.";
-    return;
-  } finally {
-    request.pending = false;
-  }
-  if (request !== latest) return;
-  copy.classList.add("copied");
-  status.textContent = "Kopiert";
-  timeout = window.setTimeout(resetShareAction, 1500);
+dialog.onclose = () => {
+  if (!dialog.open) clearPreview();
 };
 
-element("#share").onclick = async () => {
-  const request = resetShareAction();
-  const data = { text: preview.textContent };
-  try {
-    if (navigator.share && navigator.canShare?.(data) !== false) {
-      request.pending = true;
-      await navigator.share(data);
-      return;
-    }
-  } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") return;
-  } finally {
-    request.pending = false;
-  }
-  if (request !== latest) return;
-  status.textContent = "Bitte kopieren";
-  copy.focus();
-};
-
-dialog.onclose = resetShareAction;
-
-export function showShare({ date, answers, score, fingerprint }: Result) {
-  resetShareAction();
-  const totals = `${score}P · ${answers.length}W · ${countIsograms(answers)}I`;
-  dots.textContent = formatFingerprint(fingerprint);
-  preview.replaceChildren(
-    link,
-    `\n${germanDate(date)}\n${totals}\n🐾\n\n`,
-    dots,
-  );
-  preview.hidden = false;
-  manual.hidden = true;
+export async function showShare({ record }: Result) {
+  clearPreview();
+  const preview = { pending: false };
+  latest = preview;
+  status.textContent = "Bild wird erstellt …";
   dialog.showModal();
-  preview.scrollTop = 0;
+  try {
+    const { file, alt } = await printSpielzettel(record);
+    if (!dialog.open || latest !== preview) return;
+    status.textContent = "";
+    picture.alt = alt;
+    picture.src = URL.createObjectURL(file);
+    picture.hidden = false;
+    share.disabled = false;
+    share.onclick = async () => {
+      if (preview.pending) return;
+      const data = { files: [file] };
+      status.textContent = "";
+      try {
+        if (!navigator.share || !navigator.canShare?.(data)) {
+          const download = document.createElement("a");
+          download.download = file.name;
+          download.href = picture.src;
+          download.click();
+          status.textContent = "Bild speichern und als Anhang teilen.";
+          return;
+        }
+        preview.pending = true;
+        await navigator.share(data);
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError")
+          return;
+        if (dialog.open && latest === preview)
+          status.textContent =
+            "Bild gedrückt halten oder per Rechtsklick speichern.";
+      } finally {
+        preview.pending = false;
+      }
+    };
+  } catch {
+    if (dialog.open && latest === preview)
+      status.textContent =
+        "Bild konnte nicht erstellt werden. Bitte versuche es erneut.";
+  }
 }

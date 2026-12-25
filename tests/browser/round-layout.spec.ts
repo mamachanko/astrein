@@ -149,12 +149,12 @@ test("keep the play row through review, completion and sharing", async ({
   await expectAligned("Vorige Seite");
   await expectAligned("Nächste Seite");
   await button(page, "Ergebnis teilen").tap();
-  for (const [i, name] of ["Schließen", "Kopieren", "Teilen"].entries()) {
+  for (const [i, name] of ["Zurück", "Teilen"].entries()) {
     const action = button(page, name);
     await expect(action).toBeInViewport({ ratio: 1 });
-    expect.soft(await action.boundingBox(), name).toEqual(boxes[i]);
+    expect.soft(await action.boundingBox(), name).toEqual(boxes[i * 2]);
   }
-  await button(page, "Schließen").tap();
+  await button(page, "Zurück").tap();
   await expect(
     page.getByRole("dialog", { name: "Dein Ergebnis" }),
   ).toBeHidden();

@@ -1,4 +1,3 @@
-import { formatFingerprint } from "../../rules/fingerprint.ts";
 import { countIsograms, isIsogram } from "../../rules/round.ts";
 import { offerToday } from "./daily-game.ts";
 import { type DraftSource, setupDraft } from "./draft.ts";
@@ -282,12 +281,11 @@ function offerHistory() {
       button.hidden = false;
       button.onclick = () => share(result);
     }
-    const { answers, score, edition, fingerprint } = result;
+    const { answers, score, edition } = result;
     const isograms = countIsograms(answers);
     element("#edition").textContent = `Ausgabe ${edition}`;
     element("#totals").textContent =
       `${score} Punkte · ${wordCount(answers.length)} · ${isograms} ${isograms === 1 ? "Isogramm" : "Isogramme"}`;
-    element("#fingerprint").textContent = formatFingerprint(fingerprint);
     const center = result.record.center;
     history.list.replaceChildren(
       ...answers.map((answer) => findRow(answer, center)),

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { dailyExamples } from "../daily-examples.ts";
-import { expected, share } from "../share-example.ts";
+import { sampleSpielzettel } from "../spielzettel.ts";
 import {
   button,
   enter,
@@ -91,15 +91,16 @@ test("help tracks save status changes while it stays open", async ({
   );
 });
 
-test("copy a finish missing from history and recover it from the saved round on reload", async ({
+test("share a finish missing from history and recover it from the saved round on reload", async ({
   page,
 }) => {
   await page.clock.setFixedTime(new Date(dailyExamples[1].instant));
   const blocked = await page.addInitScript(denyWrites, "astrein.result.");
   await page.goto("/?daily");
-  for (const { word } of expected.answers) await submit(page, word);
+  for (const word of sampleSpielzettel.answers) await submit(page, word);
   const warning = page.getByRole("alert");
   await expect(warning).toContainText("Ergebnis fehlt");
+  await expect(warning).toContainText("Teile");
   await expect(warning).toBeInViewport({ ratio: 1 });
   await helpButton(page).tap();
   await expect(button(page, "Deine Ergebnisse")).toBeHidden();
@@ -109,16 +110,9 @@ test("copy a finish missing from history and recover it from the saved round on 
   await page.reload();
   await expect(warning).toContainText("Ergebnis fehlt");
   await button(page, "Ergebnis teilen").tap();
-  const copied = await page.evaluateHandle(() => {
-    const texts: string[] = [];
-    Object.defineProperty(navigator, "clipboard", {
-      value: { writeText: async (text: string) => texts.push(text) },
-    });
-    return texts;
-  });
-  await button(page, "Kopieren").tap();
-  expect(await copied.jsonValue()).toEqual([share]);
-
+  const download = page.waitForEvent("download");
+  await button(page, "Teilen").tap();
+  expect((await download).suggestedFilename()).toBe("Astrein-2026-03-30.png");
   await blocked.dispose();
   await page.reload();
   await expect(page.getByText("80 / 80")).toBeVisible();
@@ -151,9 +145,9 @@ test("losing storage access mid-round keeps play and sharing available until rel
     if (word !== "WASSER" && word !== "STERNE") await submit(page, word);
   await expect(page.getByRole("alert")).toContainText("Ergebnis fehlt");
   await button(page, "Ergebnis teilen").tap();
-  await expect(page.getByRole("region", { name: "Nachricht" })).toContainText(
-    "80P · 12W · 1I",
-  );
+  await expect(
+    page.getByRole("img", { name: /80 Punkte, 12 Wörter, 1 Isogramm/ }),
+  ).toBeVisible();
   await page.reload();
   await expect(page.getByText("6 / 80")).toBeVisible();
 });
@@ -174,7 +168,7 @@ test("keep tiles separate and the final answer readable above a save warning", a
     expect(top.y + top.height).toBeLessThanOrEqual(center.y);
   }
 
-  for (const { word } of expected.answers) await submit(page, word);
+  for (const word of sampleSpielzettel.answers) await submit(page, word);
   await expect(page.getByRole("alert")).toContainText("Ergebnis fehlt");
   await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
   const last = page.getByRole("listitem").last();
@@ -268,7 +262,7 @@ test("ignore incompatible saves without deleting other storage", async ({
         }),
       );
     },
-    { puzzle, answers: expected.answers },
+    { puzzle, answers: sampleSpielzettel.answers },
   );
   await page.goto("/?daily");
   await expect(page.getByText("0 / 80", { exact: true })).toBeVisible();

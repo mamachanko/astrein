@@ -13,8 +13,15 @@ import { stageGame } from "../../tools/editions/site.ts";
 import { dailyExamples } from "../daily-examples.ts";
 import { checkNoindex } from "../indexing.ts";
 import { expectedRevision } from "../pages.ts";
-import { block, expected } from "../share-example.ts";
-import { button, enter, helpButton, openHistory, submit, tile } from "./play-round.ts";
+import { sampleSpielzettel as sample } from "../spielzettel.ts";
+import {
+  button,
+  enter,
+  helpButton,
+  openHistory,
+  submit,
+  tile,
+} from "./play-round.ts";
 
 test.skip(
   process.env.ASTREIN_LIVE === "1",
@@ -88,10 +95,9 @@ test("a restored client reads a newer result offline and finishes its saved roun
     : "newer";
   if (!current) throw new Error("Missing deployed revision");
   await expect(revision).toHaveAttribute("content", current);
-  for (const { word } of expected.answers) await submit(page, word);
+  for (const word of sample.answers) await submit(page, word);
   const completed = await openHistory(page);
-  await expect(completed.getByLabel("Fingerabdruck")).toHaveText(block);
-  const fingerprint = await completed.getByLabel("Fingerabdruck").innerText();
+  await expect(completed.getByRole("listitem").first()).toHaveText("WASSER+6");
 
   await page.clock.setFixedTime(new Date("2026-03-31T12:00:00Z"));
   await page.reload();
@@ -127,25 +133,14 @@ test("a restored client reads a newer result offline and finishes its saved roun
   expect(await letterOrder()).toEqual(shuffled);
   const history = await openHistory(page);
   await expect(history).toContainText("Ausgabe 1");
-  const after = await history.getByLabel("Fingerabdruck").innerText();
-  expect(after).toEqual(fingerprint);
-  const decoded = execFileSync(
-    process.execPath,
-    [
-      "cli/astrein.ts",
-      "decode",
-      "--date",
-      "2026-03-30",
-      "--fingerprint",
-      after,
-    ],
-    {
-      env: { ...process.env, ASTREIN_EDITIONS: "tests/fixtures/editions" },
-      encoding: "utf8",
-    },
-  );
-  expect(JSON.parse(decoded)).toEqual(expected);
-
+  await expect(history.getByRole("listitem").first()).toHaveText("WASSER+6");
+  await history.getByRole("button", { name: "Ergebnis teilen" }).tap();
+  await expect(
+    page.getByRole("img", {
+      name: "Astrein, 30.03.2026, 80 Punkte, 12 Wörter, 1 Isogramm",
+    }),
+  ).toBeVisible();
+  await button(page, "Zurück").tap();
   await page.keyboard.press("Escape");
   await button(page, "Schließen").tap();
   await submit(page, "RTET", "H");
@@ -158,7 +153,7 @@ test("a restored client reads a newer result offline and finishes its saved roun
     "30.03.2026",
   ]);
   await expect(finished).toContainText("Ausgabe 1");
-  await expect(finished.getByLabel("Fingerabdruck")).toHaveText(/^⠁⠂/);
+  await expect(finished.getByRole("listitem").first()).toHaveText("HAERTER+7");
 });
 
 test("a failed build leaves the served revision intact and recovery clears a public check failure", async ({

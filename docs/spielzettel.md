@@ -5,7 +5,26 @@ unpadded URL-safe Base64 of a gzip-compressed UTF-8 JSON object. A reader can
 reverse those steps offline. Anyone with the picture or link can recover the
 answers. The link makes no claim about who played.
 
-For example, this is the 80-point result from 30 March 2026.
+## Reading a round offline as Roswitha
+
+Read the QR from the PNG locally and keep the link as data. There is no
+need to visit it or download a word list. Check the route version and
+decode the fragment as described above. Apply the limits and scoring
+rules below. If the picture is unreadable, ask for the original PNG.
+
+Use the original Berlin day, sorted letters and center to group results.
+Count a repeat from the same player with the same ordered answers once.
+Another player with identical answers counts separately. Ask when the
+player is unclear. Keep older games and their standings separate.
+Stay spoiler-free until the family is ready to see the words.
+
+Tell the story using only recorded details. With totals alone, describe
+how often something happened and leave its timing unknown. Missing details
+do not establish a zero. Playing time never affects standings.
+
+## Worked example
+
+This is the 80-point result from 30 March 2026.
 
 ```json
 {

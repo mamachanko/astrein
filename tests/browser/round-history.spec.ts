@@ -1,6 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
 import { dailyExamples } from "../daily-examples.ts";
-import { share } from "../share-example.ts";
 import {
   button,
   cobalt,
@@ -20,7 +19,6 @@ test("review the complete result offline without disturbing today's draft", asyn
   page,
   context,
 }) => {
-  // The decoder's independently encoded example for 30 March.
   const answers = [
     "WASSER+6",
     "STERNWARTE+10",
@@ -52,12 +50,15 @@ test("review the complete result offline without disturbing today's draft", asyn
   await page.reload();
   await enter(page, "HAM", "H");
   const requests: string[] = [];
-  context.on("request", (request) => requests.push(request.url()));
+  context.on("request", (request) => {
+    if (request.url().startsWith("http")) requests.push(request.url());
+  });
+  await page.setViewportSize({ width: 320, height: 480 });
   const result = await openHistory(page);
   await expect(result.getByRole("option")).toHaveText(["30.03.2026"]);
   await expect(result).toContainText("Ausgabe 1");
   await expect(result).toContainText("80 Punkte · 12 Wörter · 1 Isogramm");
-  await expect(result).toContainText("⠁⠂⠁⠁⠁⠁⠁ ⠁⠁⠁⠁⠁⠁⠁ ⠁⠁⠁⡉⠉⣶⡿");
+  await expect(result.getByLabel("Fingerabdruck")).toHaveCount(0);
 
   const { previous, next, announcement } = pager(page);
   await expect(announcement).toHaveText("Seite 1 von 2");
@@ -70,6 +71,7 @@ test("review the complete result offline without disturbing today's draft", asyn
   expect([...first, ...(await rows.allTextContents())]).toEqual(answers);
   const sent = await page.evaluateHandle(() => {
     const calls: ShareData[] = [];
+    Object.defineProperty(navigator, "canShare", { value: () => true });
     Object.defineProperty(navigator, "share", {
       value: async (data: ShareData) => {
         calls.push(data);
@@ -88,10 +90,12 @@ test("review the complete result offline without disturbing today's draft", asyn
   await send.tap();
   await expect(dialog.getByRole("status")).toHaveText("");
   await send.tap();
-  expect(await sent.jsonValue()).toEqual([
-    { text: share },
-    { text: share },
-    { text: share },
+  expect(
+    await sent.evaluate((calls) => calls.map(({ files }) => files?.[0].name)),
+  ).toEqual([
+    "Astrein-2026-03-30.png",
+    "Astrein-2026-03-30.png",
+    "Astrein-2026-03-30.png",
   ]);
   await page.keyboard.press("Escape");
   await expect(open).toBeFocused();
@@ -152,9 +156,9 @@ test("a saved finish takes precedence over a stale draft when storage fills up",
   await expect(button(page, "Wort prüfen")).toBeHidden();
   const history = await openHistory(page);
   await history.getByRole("button", { name: "Ergebnis teilen" }).tap();
-  await expect(page.getByRole("region", { name: "Nachricht" })).toContainText(
-    "80P · 12W · 1I",
-  );
+  await expect(
+    page.getByRole("img", { name: /80 Punkte, 12 Wörter, 1 Isogramm/ }),
+  ).toBeVisible();
 });
 
 async function openAfterUpdate(page: Page, date = dailyExamples[0].date) {
@@ -234,8 +238,6 @@ test("keep a completed day from before the update when the corpus changes", asyn
   expect((await rowInk(first)).accentedLetters).toBe("E");
   await expect(result).toContainText("Ausgabe 0");
   await expect(result).toContainText("81 Punkte · 13 Wörter · 1 Isogramm");
-  // Length 13 of 14, skipping the ninth solution, gives rank 62,618,582,558.
-  await expect(result).toContainText("⠁⠁⠁⠁⠁⠁⠁ ⠁⠁⠁⠁⠁⠁⠁ ⠁⠁⠏⣏⡱⡭⣛");
 
   await page.setViewportSize({ width: 844, height: 390 });
   await page.addStyleTag({ content: ":root {font-size: 200%}" });
@@ -251,7 +253,6 @@ test("keep a completed day from before the update when the corpus changes", asyn
   await expect(result).toContainText("Ausgabe 1");
   await expect(result).toContainText("80 Punkte · 12 Wörter · 1 Isogramm");
 
-  const fingerprint = result.getByRole("region", { name: "Fingerabdruck" });
   for (const [width, height] of [
     [568, 320],
     [320, 400],
@@ -265,9 +266,9 @@ test("keep a completed day from before the update when the corpus changes", asyn
       return parseFloat(lineHeight) / parseFloat(fontSize);
     });
     expect(spacing).toBeGreaterThanOrEqual(1.4);
-    await fingerprint.scrollIntoViewIfNeeded();
-    await expect(fingerprint).toBeVisible();
-    await expect(fingerprint).toBeInViewport({ ratio: 0.99 });
+    await expect(
+      result.getByRole("button", { name: "Ergebnis teilen" }),
+    ).toBeInViewport({ ratio: 1 });
     await expect(
       result.getByRole("button", { name: "Schließen" }),
     ).toBeInViewport({ ratio: 1 });

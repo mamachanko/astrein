@@ -223,8 +223,7 @@ test("after a late deployment and interrupted retry an offline player finishes t
   await expect(button(page, "Ergebnis teilen")).toBeVisible();
   const old = await openHistory(page);
   await expect(old).toContainText("Ausgabe 1");
-  const fingerprint = await old.getByLabel("Fingerabdruck").textContent();
-  expect(fingerprint).toMatch(/^⠁⠂/);
+  await expect(old.getByRole("listitem").first()).toHaveText("ERNST+5");
 
   server.online = false;
   await context.setOffline(true);
@@ -237,12 +236,10 @@ test("after a late deployment and interrupted retry an offline player finishes t
     history.getByRole("button", { name: "Ergebnis teilen" }),
   ).toBeVisible();
   await expect(history).toContainText("Ausgabe 3");
-  await expect(history.getByLabel("Fingerabdruck")).toHaveText(/^⠁⠄/);
+  await expect(history.getByRole("listitem").first()).toHaveText("HAERTER+7");
   await history.getByRole("combobox").selectOption("31.03.2026");
   await expect(history).toContainText("Ausgabe 1");
-  await expect(history.getByLabel("Fingerabdruck")).toHaveText(
-    fingerprint ?? "",
-  );
+  await expect(history.getByRole("listitem").first()).toHaveText("ERNST+5");
 });
 
 test.describe("tile lettering", () => {

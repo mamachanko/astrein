@@ -114,34 +114,17 @@
           <span id="edition"></span>
         </div>
         <p id="totals" aria-live="polite"></p>
-        <section id="fingerprint" aria-label="Fingerabdruck"></section>
       </div>
       <div class="answers"></div>
     </dialog>
-    <dialog id="sharing" aria-labelledby="share-title" autofocus>
-      <div id="share-content">
-        <div class="intro">
-          <img src="./wordmark.svg" alt="Astrein">
-          <h2 id="share-title">Dein Ergebnis</h2>
-        </div>
-        <section id="share-message" aria-label="Nachricht">
-          <a href="https://astrein.maxbrauer.com" target="_blank" rel="noopener noreferrer">https://astrein.<wbr>maxbrauer.com</a>
-          <span id="dots" aria-hidden="true"></span>
-        </section>
-        <textarea id="manual" rows="8" aria-label="Text zum Kopieren" readonly hidden></textarea>
-        <span id="share-more" role="img" aria-label="Weiter unten" hidden></span>
-        <span id="share-status" role="status"></span>
+    <dialog id="sharing" aria-label="Dein Ergebnis">
+      <div id="share-content" role="status" aria-atomic="true">
+        <img id="spielzettel" alt="" hidden>
+        <span id="share-status"></span>
       </div>
       <form id="share-actions" method="dialog">
-        <button type="submit" aria-label="Schließen" title="Schließen">
+        <button type="submit" aria-label="Zurück" title="Zurück">
           <svg aria-hidden="true" viewBox="-12 -12 64 64"><path id="back-icon" d="M15 8L4 19l11 11M5 19h17c9 0 13 5 13 13"/></svg>
-        </button>
-        <button id="copy" type="button" aria-label="Kopieren" title="Kopieren">
-          <svg aria-hidden="true" viewBox="-12 -12 64 64">
-            <rect x="14" y="13" width="20" height="23" rx="3"/>
-            <path d="M25 8V7a3 3 0 0 0-3-3H9a3 3 0 0 0-3 3v17a3 3 0 0 0 3 3"/>
-          </svg>
-          <svg class="tick" aria-hidden="true" viewBox="-12 -12 64 64"><path d="M6 20l10 10L34 10"/></svg>
         </button>
         <button id="share" type="button" aria-label="Teilen" title="Teilen">
           <svg aria-hidden="true" viewBox="-40 -40 80 80">
