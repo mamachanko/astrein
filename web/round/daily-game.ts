@@ -3,6 +3,7 @@ import {
   berlinDate,
   drawPuzzle,
   type PuzzleData,
+  isBoard,
   isPuzzleDate,
 } from "../../rules/daily.ts";
 import {
@@ -11,6 +12,7 @@ import {
   solutionWords,
   targetScore,
 } from "../../rules/round.ts";
+import { roundEvent, validEvents } from "../../rules/spielzettel.ts";
 import { readResult, saveResult } from "./results.ts";
 
 const key = "astrein.daily";
@@ -46,23 +48,11 @@ function storedGame(fallback: string | null = null) {
   }
 }
 
-function validGame({
-  puzzle,
-  answers,
-  draft,
-  order,
-  events,
-  elapsed,
-}: SavedGame) {
+function validGame({ puzzle, answers, draft, order, elapsed }: SavedGame) {
   const { letters, center, solutions, points } = puzzle;
   return (
     isPuzzleDate(puzzle.date) &&
-    typeof letters === "string" &&
-    /^[A-Z]{7}$/.test(letters) &&
-    [...new Set(letters)].sort().join("") === letters &&
-    typeof center === "string" &&
-    center.length === 1 &&
-    letters.includes(center) &&
+    isBoard(puzzle) &&
     Array.isArray(solutions) &&
     solutions.every((word) => typeof word === "string") &&
     solutions.some(isIsogram) &&
@@ -72,9 +62,6 @@ function validGame({
     points >= targetScore &&
     Array.isArray(answers) &&
     answers.every((word) => typeof word === "string") &&
-    typeof events === "string" &&
-    /^[MR]*(?:A[AMRD]*)?$/.test(events) &&
-    events.split("A").length === answers.length + 1 &&
     elapsed !== null &&
     Number.isFinite(elapsed) &&
     elapsed >= 0 &&
@@ -96,7 +83,8 @@ function resume(stored: string | null, date: string) {
     const round = new Round({ ...puzzle, corpus: new Set(puzzle.solutions) });
     for (const word of answers)
       if (typeof round.submit(word) === "string") return;
-    if (round.finished && (!events.endsWith("A") || draft)) return;
+    if (!validEvents(events, answers.length, round.finished)) return;
+    if (round.finished && draft) return;
     if (puzzle.date === date) return { game, round };
     if (round.finished) {
       // Retry a failed history write before replacing yesterday's draft.
@@ -184,7 +172,7 @@ export function openDaily(data: PuzzleData, nativePromptOpen: () => boolean) {
     }
     if (Array.isArray(action)) {
       game.order = action;
-      game.events += "M";
+      game.events += roundEvent.shuffle;
     }
     const finish = round.finished ? saveResult(date, round, game) : undefined;
     if (finish) result = finish.result;
@@ -213,9 +201,9 @@ export function openDaily(data: PuzzleData, nativePromptOpen: () => boolean) {
       if (!game || !(round instanceof Round)) return "finished" as const;
       start();
       const submission = round.submit(word);
-      if (typeof submission !== "string") game.events += "A";
-      else if (submission === "duplicate") game.events += "D";
-      else if (submission === "unknown") game.events += "R";
+      if (typeof submission !== "string") game.events += roundEvent.answer;
+      else if (submission === "duplicate") game.events += roundEvent.duplicate;
+      else if (submission === "unknown") game.events += roundEvent.rejected;
       return submission;
     },
     get result() {

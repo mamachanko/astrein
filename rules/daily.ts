@@ -7,6 +7,17 @@ import {
 
 export type Board = Readonly<{ letters: string; center: string }>;
 
+export function isBoard({ letters, center }: Board) {
+  return (
+    typeof letters === "string" &&
+    /^[A-Z]{7}$/.test(letters) &&
+    [...new Set(letters)].sort().join("") === letters &&
+    typeof center === "string" &&
+    center.length === 1 &&
+    letters.includes(center)
+  );
+}
+
 export function availablePoints(solutions: readonly string[]) {
   return solutions.reduce((sum, word) => sum + answerPoints(word), 0);
 }

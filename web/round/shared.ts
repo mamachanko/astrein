@@ -1,10 +1,17 @@
 import { countIsograms } from "../../rules/round.ts";
 import {
   countEvents,
-  readSpielzettel,
+  roundEvent,
   type Spielzettel,
 } from "../../rules/spielzettel.ts";
-import { element, findRow, germanDate, wordCount } from "./view.ts";
+import { readSpielzettel } from "./spielzettel-url.ts";
+import {
+  element,
+  findRow,
+  germanDate,
+  isogramLabel,
+  wordCount,
+} from "./view.ts";
 import "./shared.css";
 
 export function showSharedRound(route: string) {
@@ -44,8 +51,7 @@ async function render(route: string) {
   element("#score").textContent = `${score} Punkte`;
   element("#shared-count").textContent = wordCount(answers.length);
   const isograms = countIsograms(answers);
-  element("#isograms").textContent =
-    `${isograms} ${isograms === 1 ? "Isogramm" : "Isogramme"}`;
+  element("#isograms").textContent = `${isograms} ${isogramLabel(isograms)}`;
 
   showDetails(record.details);
 
@@ -85,9 +91,9 @@ function showDetails(details: Spielzettel["details"]) {
     if (!sequence.hasAttribute("open") || text.textContent) return;
     let accepted = 0;
     text.textContent = Array.from(details.events, (event) => {
-      if (event === "A") return `${++accepted}. Wort`;
-      if (event === "M") return "Gemischt";
-      if (event === "D") return "Doppelt";
+      if (event === roundEvent.answer) return `${++accepted}. Wort`;
+      if (event === roundEvent.shuffle) return "Gemischt";
+      if (event === roundEvent.duplicate) return "Doppelt";
       return "Abgelehnt";
     }).join(" → ");
   };

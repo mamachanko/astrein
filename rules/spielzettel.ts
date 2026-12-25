@@ -1,4 +1,4 @@
-import { isPuzzleDate } from "./daily.ts";
+import { isBoard, isPuzzleDate } from "./daily.ts";
 import { resultAnswers, Round, targetScore } from "./round.ts";
 
 export type Spielzettel = {
@@ -20,12 +20,36 @@ export type Spielzettel = {
       };
 };
 
+export const roundEvent = {
+  answer: "A",
+  shuffle: "M",
+  duplicate: "D",
+  rejected: "R",
+} as const;
+
+export function validEvents(events: string, words: number, finished: boolean) {
+  if (
+    typeof events !== "string" ||
+    (finished && !events.endsWith(roundEvent.answer))
+  )
+    return false;
+  let accepted = 0;
+  for (const event of events) {
+    if (event === roundEvent.answer) accepted++;
+    else if (event === roundEvent.duplicate) {
+      if (!accepted) return false;
+    } else if (event !== roundEvent.shuffle && event !== roundEvent.rejected)
+      return false;
+  }
+  return accepted === words;
+}
+
 export function countEvents(events: string) {
   const counts = { shuffles: 0, duplicates: 0, rejected: 0 };
   for (const event of events) {
-    if (event === "M") counts.shuffles++;
-    if (event === "D") counts.duplicates++;
-    if (event === "R") counts.rejected++;
+    if (event === roundEvent.shuffle) counts.shuffles++;
+    if (event === roundEvent.duplicate) counts.duplicates++;
+    if (event === roundEvent.rejected) counts.rejected++;
   }
   return counts;
 }
@@ -34,22 +58,8 @@ function validDetails(details: Spielzettel["details"], words: number) {
   if (details === null) return true;
   if (!Number.isSafeInteger(details?.minutes) || details.minutes < 1)
     return false;
-  if ("events" in details) {
-    const { events } = details;
-    if (
-      "counts" in details ||
-      typeof events !== "string" ||
-      !events.endsWith("A")
-    )
-      return false;
-    let accepted = 0;
-    for (const event of events) {
-      if (event === "A") accepted++;
-      else if (event === "D" && !accepted) return false;
-      else if (!"MDR".includes(event)) return false;
-    }
-    return accepted === words;
-  }
+  if ("events" in details)
+    return !("counts" in details) && validEvents(details.events, words, true);
   const { counts } = details;
   return (
     counts &&
@@ -65,12 +75,7 @@ export function validateSpielzettel(value: unknown) {
   if (record?.v !== 1 || !isPuzzleDate(record.date)) return;
   const { letters, center, answers } = record;
   if (
-    typeof letters !== "string" ||
-    !/^[A-Z]{7}$/.test(letters) ||
-    [...new Set(letters)].sort().join("") !== letters ||
-    typeof center !== "string" ||
-    center.length !== 1 ||
-    !letters.includes(center) ||
+    !isBoard(record) ||
     !Array.isArray(answers) ||
     answers.length > targetScore
   )
@@ -83,33 +88,4 @@ export function validateSpielzettel(value: unknown) {
   }
   if (!round.finished || !validDetails(record.details, answers.length)) return;
   return { record, score: round.score, answers: resultAnswers(round) };
-}
-
-export const maxSpielzettelBytes = 65536;
-
-export async function readSpielzettel(hash: string) {
-  if (hash.length > 4096 + 3 || !/^#z=[A-Za-z0-9_-]+$/.test(hash)) return;
-  try {
-    const binary = atob(
-      hash.slice(3).replaceAll("-", "+").replaceAll("_", "/"),
-    );
-    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-    const stream = new Blob([bytes])
-      .stream()
-      .pipeThrough(new DecompressionStream("gzip"));
-    const json = new Uint8Array(maxSpielzettelBytes);
-    let used = 0;
-    for await (const chunk of stream) {
-      if (used + chunk.length > json.length) return;
-      json.set(chunk, used);
-      used += chunk.length;
-    }
-    const text = new TextDecoder("utf-8", { fatal: true }).decode(
-      json.subarray(0, used),
-    );
-    return validateSpielzettel(JSON.parse(text));
-  } catch {
-    // Invalid Base64, gzip, UTF-8 and JSON all mean an unreadable link.
-    return;
-  }
 }

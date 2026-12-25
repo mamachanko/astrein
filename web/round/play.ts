@@ -8,7 +8,13 @@ import { enablePaging } from "./paging.ts";
 import { savedResults } from "./results.ts";
 import { setupRoswitha } from "./roswitha.ts";
 import { setupShuffle } from "./shuffle.ts";
-import { element, findRow, germanDate, wordCount } from "./view.ts";
+import {
+  element,
+  findRow,
+  germanDate,
+  isogramLabel,
+  wordCount,
+} from "./view.ts";
 
 const message = element('#entry [role="status"]');
 const { game, round, share } =
@@ -284,7 +290,7 @@ function offerHistory() {
     const { answers, score } = result;
     const isograms = countIsograms(answers);
     element("#totals").textContent =
-      `${score} Punkte · ${wordCount(answers.length)} · ${isograms} ${isograms === 1 ? "Isogramm" : "Isogramme"}`;
+      `${score} Punkte · ${wordCount(answers.length)} · ${isograms} ${isogramLabel(isograms)}`;
     const center = result.record.center;
     history.list.replaceChildren(
       ...answers.map((answer) => findRow(answer, center)),
