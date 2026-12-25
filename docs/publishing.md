@@ -3,36 +3,45 @@
 ## From a pull request to the site
 
 [The Astrein workflow](../.github/workflows/site.yml) runs on pull requests
-and again on the merged commit. The build inserts the full Git SHA in
-`<meta name="revision">` and archives only `dist/`. Integration tests and
-Playwright unpack that candidate build. PRs have no deployment step
-with write access.
+and again on the merged commit. **Production build** verifies the
+[corpus and credits](../corpus/README.md) and builds the
+[eligible pool](daily-draw.md) once. The browser reads all three from
+`game.json`. The build records the full Git SHA in `<meta name="revision">`
+and lists every emitted asset in the HTML, including lazy imports.
+`offline.json` holds SHA-256 digests of the page, assets, worker and game data.
+
+**Production build** uploads only `dist/` as `github-pages`, requesting
+30 days of retention for [recovery](restore.md). Integration tests and
+Playwright unpack that same artifact. They check the finished bytes,
+[PNG sharing](#check-sharing-before-deployment), offline updates and a
+local restore. The workflow needs only read access to repository contents.
 
 Only a passing run on `main` can publish. Runs on `main` queue through
-the live check. **Publish and verify edition** archives the verified corpus
-and supplies [the active and pending editions](editions.md#when-a-change-reaches-players)
-from verified downloads. **Verify the archived game before deployment**
-tests the final Pages artifact, including [PNG sharing](#check-sharing-before-deployment).
-Only then can **Deploy to Pages** run.
-The workflow checks the head of `main` before starting the archive,
-immediately before publishing a draft and before deploying to Pages.
-If a newer merge has landed at any of those checks, the run skips
-deployment. A build or test failure also leaves the previous site in place.
+the live check. **Deploy to Pages** checks the head of `main` immediately
+before deploying the tested artifact. A newer merge skips publication.
+A failed build or test also leaves the previous site in place.
 
 After publication, **Verify public site** opens the HTTPS link in a new
 Chromium context, plays a ten-point word on today’s board, checks offline
-readiness, the revision and the HTTP redirect, and fetches
-`/` and every built HTML path directly. The robots meta tag must be in the
-HTML head before JavaScript runs. If you add `robots.txt`, ensure crawlers
+readiness, the revision, the exact offline manifest and the HTTP redirect.
+It fetches `/` and every built HTML path directly. The robots meta tag
+must be in the HTML head before JavaScript runs. If you add `robots.txt`, ensure crawlers
 can fetch the pages and see `noindex`. Anyone with the URL can visit.
+
+## When players receive a change
+
+A first visit loads the current game. The worker checks for an update
+before each new download of game data and again on focus or reconnection.
+It compares the manifest with the page’s asset list, then caches changed
+files and the manifest together with integrity checks. An interrupted or
+incomplete replacement leaves the previous game available offline.
+Once the update succeeds, a new draw uses the new pool. A started round
+keeps its original board and solutions, including after a restore.
 
 ## Maintainer setup
 
 These settings live outside Git. Repository administration, access to the
 owner's GitHub Pages settings and DNS access for `maxbrauer.com` are needed.
-
-Before merging edition publication, enable [immutable releases](editions.md#before-the-first-merge).
-Only the edition publication job needs contents write access.
 
 1. Enable GitHub Actions. Run the workflow on a PR to register the job
    names. In **Settings → Rules → Rulesets**, target the default branch
@@ -64,8 +73,9 @@ check failures separately.
 - **PR blocked** — bring the branch up to date, check the six job names
   and run the [local commands](../README.md#check-a-change). Build before
   running the integration and browser tests.
-- **Archive failed** — follow [edition recovery](editions.md#publication-and-recovery).
-  Pages keeps serving the previous deployment.
+- **Build failed** — check changed [corpus inputs](../corpus/README.md),
+  the pinned frequency snapshot and eligibility minimums. A stale generated
+  file or empty pool stops the build.
 - **Deployment failed** — check the Pages source, environment branch policy,
   workflow permissions and the `github-pages` artifact. For a transient
   failure or an expired artifact, run **Astrein → Run workflow** on current
@@ -98,6 +108,6 @@ without disturbing their own game. After a simulated corpus change, the
 sender goes offline and shares the same result from history. The test
 compares the recovered [Spielzettel](spielzettel.md) each time.
 
-Run `npm run build` and `npm run test:e2e -- --project site sharing.spec.ts`
+Run `npm run build` and `npm run test:e2e -- sharing.spec.ts`
 to repeat this check locally. The test uses an invented round and sends
 no message.

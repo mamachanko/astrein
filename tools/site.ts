@@ -1,16 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { hash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { gzipSync } from "node:zlib";
-import { buildPool, type Eligibility } from "../../rules/daily.ts";
-import { rulesV1 } from "../../rules/edition.ts";
-import { releaseFile } from "../github.ts";
-
-export { rulesV1 };
-
-export const eligibilityFile = "corpus/eligibility.json";
-export const familiarityFile = "corpus/familiarity.txt";
+import { buildPool, type Eligibility } from "../rules/daily.ts";
 
 type Settings = Eligibility["settings"] & {
   familiaritySha256: string;
@@ -37,44 +30,41 @@ export function eligibility(settings: Settings, snapshot: string) {
   return { settings, common, veryCommonShort };
 }
 
-export function editionData(
+export function gameData(
   words: Record<string, string[]>,
   notices: string,
-  rules = rulesV1,
-  selection?: ReturnType<typeof eligibility>,
+  selection: Eligibility,
 ) {
   const corpus = Object.keys(words).sort();
-  return {
-    ...rules,
-    ...(selection && { eligibility: selection.settings }),
-    corpus,
-    pool: buildPool(new Set(corpus), selection),
-    sources: corpus.map((word) => words[word]),
-    notices,
-  };
+  return { corpus, pool: buildPool(new Set(corpus), selection), notices };
 }
 
-export function verifiedEdition() {
+export function verifiedGame() {
   const refresh = fileURLToPath(
-    new URL("../corpus/refresh.ts", import.meta.url),
+    new URL("./corpus/refresh.ts", import.meta.url),
   );
   execFileSync(process.execPath, [refresh, "--check"]);
   const { words } = JSON.parse(readFileSync("corpus/generated.json", "utf8"));
   const selection = eligibility(
-    JSON.parse(readFileSync(eligibilityFile, "utf8")),
-    readFileSync(familiarityFile, "utf8"),
+    JSON.parse(readFileSync("corpus/eligibility.json", "utf8")),
+    readFileSync("corpus/familiarity.txt", "utf8"),
   );
-  return editionData(
-    words,
-    readFileSync("corpus/CREDITS.txt", "utf8"),
-    rulesV1,
-    selection,
+  return JSON.stringify(
+    gameData(words, readFileSync("corpus/CREDITS.txt", "utf8"), selection),
   );
 }
 
-export type EditionData = ReturnType<typeof editionData>;
-
-export function archive(data: EditionData, edition: number) {
-  const bytes = gzipSync(JSON.stringify({ edition, ...data }));
-  return releaseFile(`${edition}.json.gz`, bytes);
+export function writeManifest(directory: string) {
+  const files: Record<string, string> = {};
+  for (const entry of readdirSync(directory, {
+    recursive: true,
+    withFileTypes: true,
+  })) {
+    if (!entry.isFile()) continue;
+    const filename = join(entry.parentPath, entry.name);
+    const path = relative(directory, filename).replaceAll("\\", "/");
+    if (path === "offline.json") continue;
+    files[path] = `sha256-${hash("sha256", readFileSync(filename), "base64")}`;
+  }
+  writeFileSync(join(directory, "offline.json"), JSON.stringify(files));
 }

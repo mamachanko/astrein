@@ -43,7 +43,8 @@ connected to the LAN and that the network allows devices to reach one another.
 
 ### Play the daily game
 
-The production preview uses the verified corpus in this checkout. Devices
+Development and production previews use the same verified corpus in
+this checkout. Restart the dev server after changing the corpus. Devices
 with the same ordered pool draw the same board for a Berlin date. A device
 with an older download can draw a different board. Once you start playing,
 the board and solution list stay the same through updates. Compare results
@@ -139,7 +140,7 @@ image offline without opening the link. Signal needs no integration.
   Node corpus tools live in `tools/corpus/`.
   See the [glossary](GLOSSARY.md) for shared terms.
 - `tests/unit/` checks game rules and indexing behavior. `tests/integration/`
-  checks the corpus tools, release workflows and built HTML.
+  checks the corpus tools, complete static build and recovery safeguards.
   `tests/browser/` exercises a fresh browser and direct HTTP requests.
 
 The repository and site are public. Keep local credentials, family data,
@@ -156,7 +157,7 @@ protection, domain setup and recovery.
 Edit [the two minimums](corpus/eligibility.json) and run `npm run build`.
 The defaults require 160 points from common words and five very common
 short words for the chosen center. Leave the snapshot checksum alone.
-Run `node -p "require('./dist/editions/0.json').pool.length"` to see how
+Run `node -p "require('./dist/game.json').pool.length"` to see how
 many puzzles qualify locally. The [draw rules](docs/daily-draw.md) explain
 what counts. All solution words still count toward the 80-point goal.
 

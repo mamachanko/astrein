@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
-import fixture from "../fixtures/editions/1.json" with { type: "json" };
+import { dailyExamples, exampleGame } from "../daily-examples.ts";
 import { sampleSpielzettel as sample } from "../spielzettel.ts";
 import {
   button,
@@ -18,11 +18,8 @@ test.skip(
 test.use({ hasTouch: true, serviceWorkers: "block" });
 
 test.beforeEach(async ({ page }) => {
-  await page.route("**/activation.json", (route) =>
-    route.fulfill({ json: { active: fixture.edition } }),
-  );
-  await page.route("**/editions/1.json", (route) =>
-    route.fulfill({ json: fixture }),
+  await page.route("**/game.json", (route) =>
+    route.fulfill({ json: exampleGame(dailyExamples[1]) }),
   );
 });
 

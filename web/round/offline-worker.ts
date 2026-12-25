@@ -1,45 +1,47 @@
 /// <reference lib="webworker" />
 
-import { isEditionNumber } from "../../rules/edition.ts";
-import { isPuzzleDate } from "../../rules/daily.ts";
 declare const self: ServiceWorkerGlobalScope;
 
 const cacheName =
-  import.meta.env.MODE === "round" ? "astrein-rehearsal-v1" : "astrein-game-v1";
+  import.meta.env.MODE === "round" ? "astrein-rehearsal-v1" : "astrein-game-v2";
 const manifest = "offline.json";
-const activation = "activation.json";
+const game = "game.json";
 type Files = Record<string, string>;
 
 async function checkManifest(files: Files, cache: Cache, known: Files) {
   if (
     !files["index.html"] ||
+    !files["offline-worker.js"] ||
+    (import.meta.env.MODE !== "round" && !files[game]) ||
     !Object.values(files).every((digest) =>
       /^sha256-[A-Za-z0-9+/]{43}=$/.test(digest),
     )
   )
     throw new Error("Incomplete game manifest");
-  if (import.meta.env.MODE === "round") return;
-  const integrity = files[activation];
-  if (!integrity) throw new Error("Missing activation digest");
+
+  // The page lists every chunk, including lazy imports. A manifest missing
+  // even one chunk cannot replace a working offline game.
+  const integrity = files["index.html"];
   const cached =
-    integrity === known[activation] && (await cache.match(activation));
-  const response =
+    integrity === known["index.html"] && (await cache.match("index.html"));
+  const index =
     cached ||
-    (await fetch(activation, {
-      cache: "reload",
+    (await fetch("index.html", {
       integrity,
+      cache: "reload",
       signal: AbortSignal.timeout(3000),
     }));
-  const { active, pending } = await response.json();
-  const included = (edition: number) =>
-    isEditionNumber(edition) && files[`editions/${edition}.json`];
+  const assets = Object.keys(files)
+    .filter((path) => path.startsWith("assets/"))
+    .sort();
   if (
-    !response.ok ||
-    !included(active) ||
-    (pending !== undefined &&
-      (!included(pending?.edition) || !isPuzzleDate(pending.from)))
+    !index.ok ||
+    !assets.length ||
+    !(await index.text()).includes(
+      `<meta name="offline-assets" content="${assets.join(" ")}">`,
+    )
   )
-    throw new Error("Incomplete activation plan");
+    throw new Error("Incomplete game assets");
 }
 
 async function prepare() {
@@ -62,7 +64,7 @@ async function prepare() {
         needed.push(new Request(path, { integrity, cache: "reload" }));
 
     // addAll commits these files together. A failed transfer cannot change
-    // either the installed page or the available editions.
+    // either the installed page or the puzzles for the next draw.
     if (needed.length) {
       const digest = await crypto.subtle.digest(
         "SHA-256",
@@ -120,9 +122,7 @@ self.addEventListener("fetch", (event) => {
     path = "index.html";
   }
   async function serve() {
-    // The first draw pins today's edition. Refresh before that draw, including
-    // on retry if a previous plan pointed at an evicted edition.
-    if (path === activation) await update();
+    if (path === game) await update();
     const cache = await caches.open(cacheName);
     return (await cache.match(path)) ?? fetch(request);
   }

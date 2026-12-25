@@ -5,8 +5,8 @@ import { join, resolve } from "node:path";
 import { expect, type Locator, test } from "@playwright/test";
 import { drawPuzzle } from "../../rules/daily.ts";
 import { answerPoints, isIsogram, targetScore } from "../../rules/round.ts";
-import { stageGame } from "../../tools/editions/site.ts";
-import { dailyExamples } from "../daily-examples.ts";
+import { writeManifest } from "../../tools/site.ts";
+import { dailyExamples, exampleGame } from "../daily-examples.ts";
 import { checkNoindex } from "../indexing.ts";
 import { expectedRevision } from "../pages.ts";
 import {
@@ -25,12 +25,8 @@ test.skip(
 test.use({ hasTouch: true, reducedMotion: "reduce" });
 
 function draw(directory: string, date: string) {
-  const { active, pending } = JSON.parse(
-    readFileSync(join(directory, "activation.json"), "utf8"),
-  );
-  const number = pending && pending.from <= date ? pending.edition : active;
   const { pool, corpus } = JSON.parse(
-    readFileSync(join(directory, `editions/${number}.json`), "utf8"),
+    readFileSync(join(directory, "game.json"), "utf8"),
   );
   return drawPuzzle({ pool, corpus: new Set<string>(corpus) }, date);
 }
@@ -79,10 +75,11 @@ test("a restored client reads a newer result offline and finishes its saved roun
       index,
       readFileSync(index, "utf8").replace(expectedRevision(), "newer"),
     );
-    stageGame(newer, {
-      "activation.json": JSON.stringify({ active: 1 }),
-      "editions/1.json": readFileSync("tests/fixtures/editions/1.json", "utf8"),
-    });
+    writeFileSync(
+      join(newer, "game.json"),
+      JSON.stringify(exampleGame(dailyExamples[2])),
+    );
+    writeManifest(newer);
   }
   function files(directory: string) {
     const manifest = JSON.parse(

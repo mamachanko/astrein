@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
-import { localFiles, writeManifest } from "./tools/editions/site.ts";
+import { verifiedGame, writeManifest } from "./tools/site.ts";
 
 const workerFile = "offline-worker.js";
 const offline: Plugin = {
@@ -15,13 +15,25 @@ const offline: Plugin = {
       fileName: workerFile,
     });
   },
+  transformIndexHtml(_html, { bundle }) {
+    if (!bundle) throw new Error("Missing output bundle");
+    const assets = Object.keys(bundle)
+      .filter((path) => path.startsWith("assets/"))
+      .sort();
+    return [
+      {
+        tag: "meta",
+        attrs: { name: "offline-assets", content: assets.join(" ") },
+      },
+    ];
+  },
   writeBundle({ dir }) {
     if (!dir) throw new Error("Missing output directory");
     writeManifest(dir);
   },
 };
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   const round = mode === "round";
   return {
     root: "web",
@@ -35,23 +47,21 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       !round && {
-        name: "site-editions",
+        name: "game-data",
         configureServer(server) {
-          const files: Record<string, string> = localFiles();
-          server.middlewares.use((request, response, next) => {
-            const path = request.url?.slice(1) ?? "";
-            if (!Object.hasOwn(files, path)) return next();
+          const game = verifiedGame();
+          server.middlewares.use("/game.json", (_request, response) => {
             response.setHeader("Content-Type", "application/json");
-            response.end(files[path]);
+            response.end(game);
           });
         },
-      },
-      !round && {
-        name: "site-files",
-        apply: "build",
         buildStart() {
-          for (const [fileName, source] of Object.entries(localFiles()))
-            this.emitFile({ type: "asset", fileName, source });
+          if (command !== "build") return;
+          this.emitFile({
+            type: "asset",
+            fileName: "game.json",
+            source: verifiedGame(),
+          });
         },
       },
       offline,

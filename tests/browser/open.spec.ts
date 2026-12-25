@@ -14,7 +14,7 @@ test("an anonymous visitor can play today’s Berlin puzzle", async ({
     if (message.type() === "error") errors.push(message.text());
   });
 
-  const edition = page.waitForResponse(/\/editions\/\d+\.json$/);
+  const game = page.waitForResponse("**/game.json");
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL(`${baseURL}/`);
@@ -26,7 +26,7 @@ test("an anonymous visitor can play today’s Berlin puzzle", async ({
   const board = page.getByRole("group", { name: "Buchstaben" });
   await expect(board.getByRole("button")).toHaveCount(7, { timeout: 15000 });
   const center = board.getByRole("button", { name: /Pflichtbuchstabe/ });
-  const { corpus } = await (await edition).json();
+  const { corpus } = await (await game).json();
   const letters = await board
     .getByRole("button")
     .evaluateAll((buttons) =>
@@ -54,7 +54,7 @@ test("an anonymous visitor can play today’s Berlin puzzle", async ({
   expect(errors).toEqual([]);
 });
 
-test("the browser received the expected commit and edition manifest", async ({
+test("the browser received the expected commit and offline manifest", async ({
   page,
   request,
 }) => {
@@ -63,12 +63,8 @@ test("the browser received the expected commit and edition manifest", async ({
     "content",
     expectedRevision(),
   );
-  if (process.env.ASTREIN_RESTORE) {
-    const manifest = await request.get("/offline.json");
-    expect(await manifest.text()).toBe(
-      readFileSync("dist/offline.json", "utf8"),
-    );
-  }
+  const manifest = await request.get("/offline.json");
+  expect(await manifest.text()).toBe(readFileSync("dist/offline.json", "utf8"));
 });
 
 test("HTTP visitors are redirected to HTTPS", async ({ request, baseURL }) => {

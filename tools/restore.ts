@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { hash } from "node:crypto";
 import { appendFileSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { github, type Http, publicationRun, type Run } from "./github.ts";
+import { github, type Http, type Run } from "./github.ts";
 
 function git(cwd: string, ...args: string[]) {
   return execFileSync("git", args, { cwd, encoding: "utf8" });
@@ -85,7 +85,6 @@ async function deploymentRun(
       "Production build",
       "Integration tests",
       "Playwright",
-      "Verify the archived game before deployment",
       "Deploy to Pages",
     ];
     if (!required.every((name) => results.get(name) === "success")) continue;
@@ -152,14 +151,19 @@ export async function stageRecovery(
       throw new Error(`Unexpected revision in ${path}`);
     const manifest = readFileSync(join(directory, "offline.json"));
     const files = JSON.parse(manifest.toString());
-    const missing = new Set(Object.keys(files));
+    const missing = new Set([
+      "index.html",
+      "offline-worker.js",
+      "game.json",
+      ...Object.keys(files),
+    ]);
     for (const entry of readdirSync(directory, {
       recursive: true,
       withFileTypes: true,
     })) {
       if (entry.isDirectory()) continue;
       const filename = join(entry.parentPath, entry.name);
-      const file = relative(directory, filename);
+      const file = relative(directory, filename).replaceAll("\\", "/");
       if (!entry.isFile()) throw new Error(`Unexpected file type: ${file}`);
       if (file === "offline.json") continue;
       const digest = hash("sha256", readFileSync(filename), "base64");
@@ -167,7 +171,7 @@ export async function stageRecovery(
         throw new Error(`Integrity check failed: ${path}/${file}`);
       missing.delete(file);
     }
-    if (missing.size || !files["offline-worker.js"])
+    if (missing.size)
       throw new Error(`Missing files in ${path}: ${[...missing].join(", ")}`);
     return { manifest: hash("sha256", manifest), index: hash("sha256", index) };
   }
@@ -195,8 +199,14 @@ if (import.meta.main) {
   if (!revision) throw new Error("A game revision is required");
 
   if (process.argv[2] === "select") {
-    const run = publicationRun();
-    const { repository } = run;
+    const {
+      GITHUB_REPOSITORY: repository,
+      GITHUB_SHA: sha,
+      GH_TOKEN: token,
+    } = process.env;
+    if (process.env.GITHUB_ACTIONS !== "true" || !repository || !sha || !token)
+      throw new Error("Missing GitHub Actions environment");
+    const run = { repository, sha, token };
     const id = await verifiedBuild(run, revision);
     console.log(
       `Restoring ${revision} from https://github.com/${repository}/actions/runs/${id}`,

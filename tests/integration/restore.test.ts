@@ -19,7 +19,6 @@ function successfulDeployment() {
     "Production build",
     "Integration tests",
     "Playwright",
-    "Verify the archived game before deployment",
     "Deploy to Pages",
     "Verify public site",
   ].map((name) => ({ name, conclusion: "success" }));
@@ -265,6 +264,12 @@ test("recovery verifies two complete games and leaves the target bytes untouched
       writeFileSync(path, files[file]);
     }
     const manifest = JSON.parse(files["offline.json"]);
+    delete manifest["game.json"];
+    unlinkSync(join(cwd, dir, "game.json"));
+    writeFileSync(join(cwd, dir, "offline.json"), JSON.stringify(manifest));
+    await assert.rejects(verify(), /missing/i);
+    writeFileSync(join(cwd, dir, "game.json"), files["game.json"]);
+    manifest["game.json"] = JSON.parse(files["offline.json"])["game.json"];
     delete manifest["assets/game.js"];
     writeFileSync(join(cwd, dir, "offline.json"), JSON.stringify(manifest));
     await assert.rejects(verify(), /integrity/i);

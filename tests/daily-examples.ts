@@ -60,3 +60,11 @@ export const dailyExamples = [
     points: 80,
   },
 ];
+
+export function exampleGame({
+  letters,
+  center,
+  solutions,
+}: (typeof dailyExamples)[number]) {
+  return { corpus: solutions, pool: [{ letters, center }], notices: "Example" };
+}
