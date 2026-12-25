@@ -133,12 +133,21 @@ test("recovery requires a manual dispatch from main", () => {
   }
 });
 
-for (const path of ["web/main.ts", "web/round/sharing.ts"])
-  test(`recovery preserves sharing changes in ${path}`, async (t) => {
+for (const path of [
+  "web/start.ts",
+  "web/main.ts",
+  "web/round/play.ts",
+  "web/round/sharing.ts",
+  "web/round/shared.ts",
+  "web/round/print.ts",
+  "web/round/spielzettel-url.ts",
+])
+  test(`recovery blocks even a reverted change in ${path}`, async (t) => {
     const { cwd, change } = history(t);
     mkdirSync(join(cwd, "web/round"), { recursive: true });
     const revision = change(path, "sharing off", "2026-03-26T14:00:00Z");
-    const sha = change(path, "sharing on", "2026-03-27T14:00:00Z");
+    change(path, "sharing on", "2026-03-27T14:00:00Z");
+    const sha = change(path, "sharing off", "2026-03-28T14:00:00Z");
     const run = { repository: "owner/game", token: "test", sha };
     await assert.rejects(
       verifiedBuild(run, revision, async () => Response.error(), cwd),
