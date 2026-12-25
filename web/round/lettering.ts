@@ -28,20 +28,36 @@ export const glyphs: Record<string, string> = {
   Z: "M6 8H25L6 31H25",
 };
 
-const advance = 28;
+export function spoken(text: string) {
+  const span = document.createElement("span");
+  span.className = "spoken";
+  span.textContent = text;
+  return span;
+}
 
-function drawWord(word: string) {
+export function drawWord(
+  word: string,
+  position: (index: number, length: number) => string,
+  center?: string,
+) {
   const namespace = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(namespace, "svg");
   svg.setAttribute("aria-hidden", "true");
-  // Leave room for the overhang on W at either edge.
-  svg.setAttribute("viewBox", `-1 0 ${word.length * advance + 5} 39`);
-  for (let i = 0; i < word.length; i++) {
+  for (const [index, letter] of [...word].entries()) {
     const path = document.createElementNS(namespace, "path");
-    path.setAttribute("d", glyphs[word[i]]);
-    path.setAttribute("transform", `translate(${i * advance})`);
+    path.setAttribute("d", glyphs[letter]);
+    path.setAttribute("transform", position(index, word.length));
+    if (letter === center) path.classList.add("accent");
     svg.append(path);
   }
+  return svg;
+}
+
+function feedbackWord(word: string) {
+  const advance = 28;
+  const svg = drawWord(word, (index) => `translate(${index * advance})`);
+  // Leave room for the overhang on W at either edge.
+  svg.setAttribute("viewBox", `-1 0 ${word.length * advance + 5} 39`);
   return svg;
 }
 
@@ -52,8 +68,5 @@ export function showFeedback(status: HTMLElement, text: string) {
     status.textContent = text;
     return;
   }
-  const spoken = document.createElement("span");
-  spoken.className = "spoken";
-  spoken.textContent = text;
-  status.replaceChildren(spoken, ...words.map(drawWord));
+  status.replaceChildren(spoken(text), ...words.map(feedbackWord));
 }

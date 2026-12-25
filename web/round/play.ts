@@ -1,11 +1,12 @@
 import { formatFingerprint } from "../../rules/fingerprint.ts";
 import { type Answer, countIsograms, isIsogram } from "../../rules/round.ts";
 import { offerToday } from "./daily-game.ts";
+import { type DraftSource, setupDraft } from "./draft.ts";
 import { playFinish } from "./finish.ts";
 import { glyphs, showFeedback } from "./lettering.ts";
 import { prepareOffline } from "./offline.ts";
 import { enablePaging } from "./paging.ts";
-import { savedResults } from "./results.ts";
+import { type Result, savedResults } from "./results.ts";
 import { setupRoswitha } from "./roswitha.ts";
 import { setupShuffle } from "./shuffle.ts";
 import { element, germanDate } from "./view.ts";
@@ -17,9 +18,18 @@ const { game, round, share } =
     : await (await import("../main.ts")).dailyGame(message);
 const daily = game?.result ?? game?.puzzle;
 
+function puzzleFor({ date, edition }: Pick<Result, "date" | "edition">) {
+  return game?.puzzle.date === date && game.puzzle.edition === edition
+    ? game.puzzle
+    : undefined;
+}
+
+const playedPuzzle = daily && puzzleFor(daily);
+
 const board = element<HTMLFieldSetElement>("#board");
 const tile = element<HTMLTemplateElement>("#tile");
 const draft = element("#draft");
+const drawDraft = setupDraft(draft, round.puzzle.center);
 const check = element<HTMLButtonElement>("#check");
 const remove = element<HTMLButtonElement>("#delete");
 const score = element("#score");
@@ -28,11 +38,6 @@ const progress = element<HTMLProgressElement>("progress");
 
 let word = "";
 let dismissal: number | undefined;
-
-function showDraft(value: string, length = value.length) {
-  draft.textContent = value;
-  draft.style.setProperty("--length", String(Math.max(1, length)));
-}
 
 const warning = element("#save-warning");
 function showSaveStatus(notice = "") {
@@ -49,14 +54,19 @@ function save(order?: number[]) {
   if (warning.textContent !== notice) showSaveStatus(notice);
 }
 
-function edit(value: string) {
+function setDraftLength(word: string) {
+  draft.style.setProperty("--length", String(Math.max(1, word.length)));
+}
+
+function edit(value: string, source: DraftSource = "input") {
   cancelDelete();
   window.clearTimeout(dismissal);
   message.className = "spoken";
   word = value;
   save();
   message.textContent = word ? `Dein Wort, ${word.split("").join(" ")}` : "";
-  showDraft(word);
+  setDraftLength(word);
+  drawDraft(word, source);
   check.disabled = remove.disabled = !word;
 }
 
@@ -160,11 +170,23 @@ element(".back", results).onclick = () => {
 };
 alongside.onchange = () => review(false);
 
-function findRow(answer: Answer) {
+function findRow(answer: Answer, center: string | undefined) {
   const row = document.createElement("li");
   const points = document.createElement("span");
   points.textContent = `+${answer.points}`;
-  row.append(answer.word, points);
+  const spelling = document.createElement("div");
+  const parts = center
+    ? answer.word.split(new RegExp(`(${center}+)`))
+    : [answer.word];
+  for (const part of parts) {
+    if (center && part.startsWith(center)) {
+      const accent = document.createElement("span");
+      accent.className = "accent";
+      accent.textContent = part;
+      spelling.append(accent);
+    } else spelling.append(part);
+  }
+  row.append(spelling, points);
   return row;
 }
 
@@ -204,8 +226,10 @@ if (game) {
   };
   element("#continue").onclick = () => prompt.close();
   element("#switch").onclick = () => location.reload();
-  if (!game.result) edit(game.draft);
-  finds.append(...round.answers.map(findRow));
+  if (!game.result) edit(game.draft, "restore");
+  finds.append(
+    ...round.answers.map((answer) => findRow(answer, playedPuzzle?.center)),
+  );
   showScore();
 }
 
@@ -240,9 +264,10 @@ check.onclick = (event) => {
     return;
   }
   clearSubmission(event);
-  finds.append(findRow(result));
+  finds.append(findRow(result, round.puzzle.center));
   showScore();
-  showDraft(`+${result.points}`, result.word.length);
+  setDraftLength(result.word);
+  draft.textContent = `+${result.points}`;
   const bonus = isIsogram(result.word) ? "Isogramm. " : "";
   const total = `${round.score} ${round.score === 1 ? "Punkt" : "Punkte"}`;
   message.textContent = `${result.word}. ${bonus}Plus ${result.points}. ${total}. ${count.textContent}.`;
@@ -295,7 +320,10 @@ function offerHistory() {
     element("#totals").textContent =
       `${score} Punkte · ${wordCount(answers.length)} · ${isograms} ${isograms === 1 ? "Isogramm" : "Isogramme"}`;
     element("#fingerprint").textContent = formatFingerprint(fingerprint);
-    history.list.replaceChildren(...answers.map(findRow));
+    const center = puzzleFor(result)?.center;
+    history.list.replaceChildren(
+      ...answers.map((answer) => findRow(answer, center)),
+    );
     history.paginate(0);
   }
   historyButton.onclick = () => {
@@ -308,8 +336,6 @@ function offerHistory() {
   };
 }
 if (daily) void prepareOffline(element("#offline"));
-const playedPuzzle =
-  game?.puzzle.edition === daily?.edition ? game?.puzzle : undefined;
 element("#required-letter").textContent =
   daily && !playedPuzzle
     ? "Der rote Buchstabe muss dabei sein."

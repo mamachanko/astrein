@@ -1,6 +1,17 @@
 import { expect, type Page, test } from "@playwright/test";
 import { dailyExamples } from "../daily-examples.ts";
-import { button, enter, helpButton, submit, switchApp, tile } from "./play-round.ts";
+import {
+  button,
+  cobalt,
+  coral,
+  draftInk,
+  enter,
+  helpButton,
+  rowInk,
+  submit,
+  switchApp,
+  tile,
+} from "./play-round.ts";
 
 test.use({ timezoneId: "America/Los_Angeles", reducedMotion: "reduce" });
 
@@ -17,6 +28,13 @@ test("resume today's finds, draft and shuffled tiles on reload", async ({
   await submit(page, "WASSER");
   await submit(page, "ERNST");
   await enter(page, "STER");
+  const ink = await draftInk(page);
+  expect(ink.map((mark) => mark.color)).toEqual([
+    coral,
+    cobalt,
+    cobalt,
+    cobalt,
+  ]);
   const original = await positions(page);
   await button(page, "Buchstaben mischen").tap();
   const shuffled = await positions(page);
@@ -24,12 +42,16 @@ test("resume today's finds, draft and shuffled tiles on reload", async ({
 
   // The traveler's local date has changed, but it's still March 30 in Berlin.
   await page.clock.setFixedTime(new Date("2026-03-30T12:00:00Z"));
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.reload();
   await expect(page.getByText("11 / 80")).toBeVisible();
   await expect(page.getByText("STER", { exact: true })).toBeVisible();
+  expect(await draftInk(page)).toEqual(ink);
   expect(await positions(page)).toEqual(shuffled);
   await button(page, "2 Wörter").tap();
   await expect(page.getByRole("listitem")).toHaveText(["WASSER+6", "ERNST+5"]);
+  const water = await rowInk(page.getByRole("listitem").first());
+  expect(water.accentedLetters).toBe("SS");
   await button(page, "Zurück zum Spiel").tap();
   await submit(page, "NE");
   await expect(page.getByText("17 / 80")).toBeVisible();
@@ -81,6 +103,12 @@ for (const [start, hours, center] of [
     await expect(today).toBeInViewport({ ratio: 1 });
     expect(await board.boundingBox()).toEqual(before);
     await expect(page.getByText("STER", { exact: true })).toBeVisible();
+    expect((await draftInk(page)).map((mark) => mark.color)).toEqual([
+      cobalt,
+      cobalt,
+      coral,
+      cobalt,
+    ]);
     await submit(page, "NE", "E");
     await expect(page.getByText("12 / 80")).toBeVisible();
 

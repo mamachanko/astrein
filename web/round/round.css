@@ -278,11 +278,33 @@ button:focus-visible {
   flex: none;
   width: auto;
   height: 1em;
-  fill: none;
   stroke: currentColor;
   stroke-width: 4;
+}
+
+.letter,
+.feedback svg,
+#draft svg {
+  fill: none;
   stroke-linecap: square;
   stroke-linejoin: round;
+}
+
+#draft svg {
+  height: max(50px, 1.5 * var(--draft-size));
+  stroke-width: 4.7;
+}
+
+#draft:has(+ .feedback) svg {
+  height: calc(1.2 * var(--draft-size));
+}
+
+#draft path {
+  stroke: currentColor;
+}
+
+.accent {
+  color: var(--red);
 }
 
 :is(#actions, #share-actions) {
@@ -355,11 +377,8 @@ button:focus-visible {
 }
 
 .letter {
-  fill: none;
   stroke: var(--ink);
   stroke-width: 3.8;
-  stroke-linecap: square;
-  stroke-linejoin: round;
 }
 
 .center .hex {

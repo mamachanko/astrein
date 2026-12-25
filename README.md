@@ -81,7 +81,7 @@ also run in Node.js. Both rehearsals use hand-written examples.
 
 The rehearsal builds into `dist-round/`. Only the production game from
 `dist/` is uploaded to Pages. The title, control icons and
-lettering on tiles and feedback messages adapt the repository’s
+lettering on tiles, in the draft and in feedback messages adapt the repository’s
 [MIT-licensed round reference](https://github.com/mamachanko/astrein/tree/55af11248c4a47c31abfec97048b41d1da8a8269/round)
 under the existing [copyright notice and license](LICENSE). The message
 layout and copy and share artwork adapt the
