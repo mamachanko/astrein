@@ -1,8 +1,20 @@
 import { hash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { expect, test, type BrowserContext, type Route } from "@playwright/test";
-import { dailyExamples } from "../daily-examples.ts";
-import { button, enter, helpButton, openHistory, submit, tile } from "./play-round.ts";
+import {
+  expect,
+  test,
+  type BrowserContext,
+  type Route,
+} from "@playwright/test";
+import { dailyExamples, exampleGame } from "../daily-examples.ts";
+import {
+  button,
+  enter,
+  helpButton,
+  openHistory,
+  submit,
+  tile,
+} from "./play-round.ts";
 
 test.skip(
   process.env.ASTREIN_LIVE === "1",
@@ -21,49 +33,28 @@ const wednesday = new Date("2026-03-31T22:00:00Z");
 async function deployments(context: BrowserContext) {
   const files = new Map<string, string>();
   const original = JSON.parse(readFileSync("dist/offline.json", "utf8"));
-  for (const path of Object.keys(original))
-    if (path.startsWith("editions/")) delete original[path];
-  function deploy(active: number, pending?: number) {
-    const plan = pending
-      ? { active, pending: { edition: pending, from: "2026-03-31" } }
-      : { active };
-    files.clear();
-    files.set("activation.json", JSON.stringify(plan));
-    for (const edition of [active, pending]) {
-      if (edition === undefined) continue;
-      const { letters, center, solutions } =
-        dailyExamples[edition === 1 ? 1 : edition === 2 ? 0 : 2];
-      files.set(
-        `editions/${edition}.json`,
-        JSON.stringify({
-          edition,
-          notices: "Example",
-          draw: "fmix32-v1",
-          corpus: solutions,
-          pool: [{ letters, center }],
-        }),
-      );
-    }
-    const manifest = { ...original };
-    for (const [path, bytes] of files)
-      manifest[path] = `sha256-${hash("sha256", bytes, "base64")}`;
+  function deploy(center: "H" | "S") {
+    const data = exampleGame(dailyExamples[center === "H" ? 2 : 1]);
+    const game = JSON.stringify(data);
+    files.set("game.json", game);
+    const manifest = {
+      ...original,
+      "game.json": `sha256-${hash("sha256", game, "base64")}`,
+    };
     files.set("offline.json", JSON.stringify(manifest));
   }
   const state = { deploy, files, online: true, interrupt: false, attempts: 0 };
-  await context.route(
-    /\/(offline|activation|editions\/\d+)\.json$/,
-    async (route) => {
-      if (!state.online) return route.abort();
-      const path = new URL(route.request().url()).pathname.slice(1);
-      const body = files.get(path);
-      if (!body) return route.fulfill({ status: 404 });
-      if (path.startsWith("editions/") && route.request().serviceWorker()) {
-        state.attempts++;
-        if (state.interrupt) return route.fulfill({ body: "truncated" });
-      }
-      return route.fulfill({ contentType: "application/json", body });
-    },
-  );
+  await context.route(/\/(offline|game)\.json$/, async (route) => {
+    if (!state.online) return route.abort();
+    const path = new URL(route.request().url()).pathname.slice(1);
+    const body = files.get(path);
+    if (!body) return route.fulfill({ status: 404 });
+    if (path === "game.json" && route.request().serviceWorker()) {
+      state.attempts++;
+      if (state.interrupt) return route.fulfill({ body: "truncated" });
+    }
+    return route.fulfill({ contentType: "application/json", body });
+  });
   return state;
 }
 
@@ -77,7 +68,7 @@ for (const [state, draft] of [
     page,
   }) => {
     const server = await deployments(context);
-    server.deploy(0);
+    server.deploy("H");
     await page.clock.install({ time: new Date("2026-03-30T11:59:00Z") });
     await page.clock.pauseAt(new Date("2026-03-30T12:00:00Z"));
     await page.goto("/");
@@ -86,9 +77,11 @@ for (const [state, draft] of [
       await enter(page, "H", "H");
       await button(page, "Letzten Buchstaben löschen").tap();
     } else await enter(page, draft, "H");
-    server.deploy(1);
+    server.deploy("S");
     await page.reload();
-    await expect(state === "untouched" ? tile(page, "S") : tile(page, "H", "H")).toBeVisible();
+    await expect(
+      state === "untouched" ? tile(page, "S") : tile(page, "H", "H"),
+    ).toBeVisible();
     await expect(page.locator("#draft")).toHaveText(draft);
   });
 }
@@ -98,13 +91,13 @@ test("returning online on Tuesday picks up Monday's deployment before the first 
   page,
 }) => {
   const server = await deployments(context);
-  server.deploy(1);
+  server.deploy("S");
   await page.clock.setFixedTime(monday);
   await page.goto("/");
   await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText("Offline spielbar");
   await page.close();
-  server.deploy(1, 3);
+  server.deploy("H");
   const reopened = await context.newPage();
   await reopened.clock.setFixedTime(tuesday);
   await reopened.goto("/");
@@ -115,21 +108,21 @@ test("returning online on Tuesday picks up Monday's deployment before the first 
   );
 });
 
-test("retry recovers an evicted edition after its old URL leaves the deployment", async ({
+test("retry recovers evicted game data after a broken update", async ({
   context,
   page,
 }) => {
   const server = await deployments(context);
-  server.deploy(1);
+  server.deploy("S");
   await page.clock.setFixedTime(monday);
   await page.goto("/");
   await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText("Offline spielbar");
   await page.evaluate(async () => {
     for (const name of await caches.keys())
-      await (await caches.open(name)).delete("/editions/1.json");
+      await (await caches.open(name)).delete("/game.json");
   });
-  server.deploy(3);
+  server.deploy("H");
   server.interrupt = true;
   await page.clock.setFixedTime(tuesday);
   await page.reload();
@@ -140,34 +133,12 @@ test("retry recovers an evicted edition after its old URL leaves the deployment"
   await expect(tile(page, "H", "H")).toBeVisible();
 });
 
-test("a prefetched edition waits for Berlin midnight even when Tuesday starts offline", async ({
-  context,
-  page,
-}) => {
-  const server = await deployments(context);
-  server.deploy(1, 3);
-  await page.clock.setFixedTime(monday);
-  await page.goto("/?daily");
-  await expect(tile(page, "S")).toBeVisible();
-  await helpButton(page).tap();
-  await expect(page.getByRole("dialog")).toContainText("Offline spielbar");
-  server.online = false;
-  await context.setOffline(true);
-  await page.clock.setFixedTime(tuesday);
-  await page.reload();
-  await expect(tile(page, "H", "H")).toBeVisible();
-  await helpButton(page).tap();
-  await expect(page.getByRole("dialog")).toContainText(
-    "31.03.2026 (Berliner Zeit).",
-  );
-});
-
 test("reconnecting retries a download even while the previous check is failing", async ({
   context,
   page,
 }) => {
   const server = await deployments(context);
-  server.deploy(1);
+  server.deploy("S");
   await page.clock.setFixedTime(monday);
   await page.goto("/");
   await helpButton(page).tap();
@@ -178,7 +149,7 @@ test("reconnecting retries a download even while the previous check is failing",
   await page.evaluate(() => window.dispatchEvent(new FocusEvent("focus")));
   const interrupted = await pending.promise;
   const before = server.attempts;
-  server.deploy(3);
+  server.deploy("H");
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await interrupted.abort();
   await expect.poll(() => server.attempts).toBeGreaterThan(before);
@@ -189,7 +160,7 @@ test("after a late deployment and interrupted retry an offline player finishes t
   page,
 }) => {
   const server = await deployments(context);
-  server.deploy(1);
+  server.deploy("S");
   await page.clock.setFixedTime(monday);
   await page.goto("/");
   await helpButton(page).tap();
@@ -199,7 +170,7 @@ test("after a late deployment and interrupted retry an offline player finishes t
   await page.clock.setFixedTime(tuesday);
   await page.reload();
   await enter(page, "ERN");
-  server.deploy(3);
+  server.deploy("H");
   server.interrupt = true;
   const before = server.attempts;
   server.online = true;
@@ -245,18 +216,13 @@ test.describe("tile lettering", () => {
   test("all 26 possible center letters have distinct visible artwork", async ({
     page,
   }) => {
-    await page.route("**/activation.json", (route) =>
-      route.fulfill({ json: { active: 0 } }),
-    );
     const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     let center = "";
-    await page.route("**/editions/0.json", (route) => {
+    await page.route("**/game.json", (route) => {
       const letters = center + alphabet.replace(center, "").slice(0, 6);
       return route.fulfill({
         json: {
-          edition: 0,
           notices: "Example",
-          draw: "fmix32-v1",
           corpus: [letters, center.repeat(70)],
           pool: [{ letters, center }],
         },
@@ -282,15 +248,11 @@ test("a slow daily puzzle announces loading and supports keyboard retry", async 
   context,
   page,
 }) => {
-  test.skip(
-    !!process.env.ASTREIN_RESTORE,
-    "Earlier clients predate loading feedback",
-  );
   const server = await deployments(context);
-  server.deploy(1);
+  server.deploy("S");
   await page.clock.setFixedTime(monday);
   const first = Promise.withResolvers<Route>();
-  await page.route("**/editions/1.json", first.resolve, { times: 1 });
+  await page.route("**/game.json", first.resolve, { times: 1 });
   await page.goto("/", { waitUntil: "commit" });
   const request = await first.promise;
   const loading = page.getByLabel("Eingabe").getByRole("status");
@@ -308,13 +270,13 @@ test("a slow daily puzzle announces loading and supports keyboard retry", async 
   await expect(page.getByText("Rätsel wird geladen …")).toHaveCount(0);
 
   const second = Promise.withResolvers<Route>();
-  await page.route("**/editions/1.json", second.resolve, { times: 1 });
+  await page.route("**/game.json", second.resolve, { times: 1 });
   await page.keyboard.press("Enter");
   const retried = await second.promise;
   await expect(loading).toHaveText("Rätsel wird geladen …");
   await retried.fulfill({
     contentType: "application/json",
-    body: server.files.get("editions/1.json"),
+    body: server.files.get("game.json"),
   });
   await expect(tile(page, "S")).toBeVisible();
   await expect(loading).toBeEmpty();
@@ -326,26 +288,26 @@ test("a slow daily puzzle announces loading and supports keyboard retry", async 
   await expect(button(page, "Wort prüfen")).toBeEnabled();
 });
 
-test("the first download can be retried and an activation crossed while loading is honored", async ({
+test("a retry crossing Berlin midnight draws for the new day", async ({
   context,
   page,
 }) => {
   const server = await deployments(context);
-  server.deploy(1, 3);
+  server.deploy("H");
   await page.clock.setFixedTime(monday);
-  await page.route("**/editions/1.json", (route) => route.abort(), {
+  await page.route("**/game.json", (route) => route.abort(), {
     times: 1,
   });
   await page.goto("/");
   const retry = button(page, "Erneut versuchen");
   await expect(retry).toBeVisible();
   await page.route(
-    "**/editions/1.json",
+    "**/game.json",
     async (route) => {
       await page.clock.setFixedTime(tuesday);
       await route.fulfill({
         contentType: "application/json",
-        body: server.files.get("editions/1.json"),
+        body: server.files.get("game.json"),
       });
     },
     { times: 1 },
@@ -360,36 +322,39 @@ test("the first download can be retried and an activation crossed while loading 
 
 for (const fault of [
   "an interrupted download",
-  "a missing active digest",
-  "a missing pending digest",
-  "an invalid activation date",
+  "missing data",
+  "an omitted data digest",
+  "an omitted asset",
+  "an omitted worker",
+  "a malformed digest",
+  "a mismatched digest",
 ]) {
-  test(`Tuesday offline keeps Monday’s last complete replacement after ${fault}`, async ({
+  test(`Tuesday offline keeps Monday’s last complete game after ${fault}`, async ({
     context,
     page,
   }) => {
     const server = await deployments(context);
-    server.deploy(1, 2);
+    server.deploy("S");
     await page.clock.setFixedTime(monday);
     await page.goto("/");
     await helpButton(page).tap();
     const help = page.getByRole("dialog");
     await expect(help).toContainText("Offline spielbar");
     await expect(help).toContainText("Das rote S");
-    server.deploy(1, 3);
+    server.deploy("H");
     const manifest = JSON.parse(server.files.get("offline.json") ?? "{}");
+    const asset = Object.keys(manifest).find((path) =>
+      path.startsWith("assets/"),
+    );
+    if (!asset) throw new Error("Missing built asset");
     if (fault === "an interrupted download") server.interrupt = true;
-    if (fault === "a missing active digest") delete manifest["editions/1.json"];
-    if (fault === "a missing pending digest")
-      delete manifest["editions/3.json"];
-    if (fault === "an invalid activation date") {
-      const plan = JSON.stringify({
-        active: 1,
-        pending: { edition: 3, from: "2026-02-31" },
-      });
-      server.files.set("activation.json", plan);
-      manifest["activation.json"] = `sha256-${hash("sha256", plan, "base64")}`;
-    }
+    if (fault === "missing data") server.files.delete("game.json");
+    if (fault === "an omitted data digest") delete manifest["game.json"];
+    if (fault === "an omitted asset") delete manifest[asset];
+    if (fault === "an omitted worker") delete manifest["offline-worker.js"];
+    if (fault === "a malformed digest") manifest[asset] = "invalid";
+    if (fault === "a mismatched digest")
+      manifest[asset] = manifest["index.html"];
     server.files.set("offline.json", JSON.stringify(manifest));
     await page.reload();
     await helpButton(page).tap();
@@ -401,6 +366,6 @@ for (const fault of [
     await page.reload();
     await helpButton(page).tap();
     await expect(help).toContainText("31.03.2026 (Berliner Zeit).");
-    await expect(help).toContainText("Das rote E");
+    await expect(help).toContainText("Das rote S");
   });
 }

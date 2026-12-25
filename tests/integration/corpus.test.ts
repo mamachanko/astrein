@@ -212,7 +212,7 @@ test("refresh refuses to accept a changed external input without its reviewed ch
   assert.equal(corpus.output(), previous);
 });
 
-test("the edition notices preserve attribution and keep the original licenses distinct", () => {
+test("the game notices preserve attribution and keep the original licenses distinct", () => {
   const credits = readFileSync("corpus/CREDITS.txt", "utf8");
   assert.match(credits, /CC BY-SA 4\.0/);
   assert.match(
@@ -233,7 +233,7 @@ test("the edition notices preserve attribution and keep the original licenses di
   );
 });
 
-test("CI detects a stale edition notice even with identical spelling credits", (t) => {
+test("CI detects a stale game notice even with identical spelling credits", (t) => {
   const corpus = fixture(t, "Hase\n");
   corpus.refresh();
   const previous = corpus.output();

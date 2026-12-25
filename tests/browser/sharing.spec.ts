@@ -1,6 +1,6 @@
 import { gunzipSync } from "node:zlib";
 import { expect, type Page, test } from "@playwright/test";
-import fixture from "../fixtures/editions/1.json" with { type: "json" };
+import { dailyExamples, exampleGame } from "../daily-examples.ts";
 import { sampleSpielzettel as sample } from "../spielzettel.ts";
 import { button, enter, openHistory, submit } from "./play-round.ts";
 import { scanSpielzettel } from "./scan-spielzettel.ts";
@@ -72,16 +72,8 @@ test("a family member scans the shared PNG and an offline reshare preserves the 
   page,
 }) => {
   test.slow();
-  let puzzle = {
-    ...fixture,
-    pool: [{ letters: sample.letters, center: sample.center }],
-  };
-  await page.route("**/activation.json", (route) =>
-    route.fulfill({ json: { active: fixture.edition } }),
-  );
-  await page.route("**/editions/1.json", (route) =>
-    route.fulfill({ json: puzzle }),
-  );
+  let puzzle = exampleGame(dailyExamples[1]);
+  await page.route("**/game.json", (route) => route.fulfill({ json: puzzle }));
   await page.clock.install({ time: new Date("2026-03-30T11:59:00Z") });
   await page.clock.pauseAt(new Date("2026-03-30T12:00:00Z"));
   await page.goto("/");
@@ -106,10 +98,7 @@ test("a family member scans the shared PNG and an offline reshare preserves the 
     hasTouch: true,
     serviceWorkers: "block",
   });
-  await recipient.route("**/activation.json", (route) =>
-    route.fulfill({ json: { active: fixture.edition } }),
-  );
-  await recipient.route("**/editions/1.json", (route) =>
+  await recipient.route("**/game.json", (route) =>
     route.fulfill({ json: puzzle }),
   );
   await recipient.clock.install({ time: new Date("2026-03-30T11:59:00Z") });
@@ -154,12 +143,11 @@ test("a family member scans the shared PNG and an offline reshare preserves the 
 
   // The new corpus replaces one of yesterday's answers.
   puzzle = {
-    ...fixture,
-    pool: [{ letters: sample.letters, center: sample.center }],
+    ...puzzle,
     corpus: [
       "AAAS",
       "SSSSSS",
-      ...fixture.corpus.filter((word) => word !== "WASSER"),
+      ...puzzle.corpus.filter((word) => word !== "WASSER"),
     ],
   };
   await page.clock.fastForward(86400000);

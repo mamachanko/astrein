@@ -1,5 +1,5 @@
 import sources from "../corpus/sources.json" with { type: "json" };
-import { berlinDate, type PuzzleData } from "../rules/daily.ts";
+import type { Board } from "../rules/daily.ts";
 import { openDaily } from "./round/daily-game.ts";
 import { nativePromptOpen, showShare } from "./round/sharing.ts";
 import { element } from "./round/view.ts";
@@ -16,32 +16,17 @@ for (const source of Object.values(sources)) {
 }
 
 async function download() {
-  const plan = await fetch("./activation.json", { cache: "no-cache" });
-  if (!plan.ok) throw new Error("Missing activation");
-  const { active, pending } = await plan.json();
-  const current = () =>
-    pending && pending.from <= berlinDate(new Date())
-      ? pending.edition
-      : active;
-  for (;;) {
-    const number = current();
-    const response = await fetch(`./editions/${number}.json`);
-    const data: Omit<PuzzleData, "corpus"> & {
-      edition: number;
-      corpus: string[];
-      notices: string;
-    } = await response.json();
-    if (!response.ok || data.edition !== number)
-      throw new Error("Wrong edition");
-    if (number !== current()) continue;
-    element<HTMLAnchorElement>("#notices").href = URL.createObjectURL(
-      new Blob([data.notices], { type: "text/plain;charset=utf-8" }),
-    );
-    return openDaily(
-      { pool: data.pool, corpus: new Set(data.corpus) },
-      nativePromptOpen,
-    );
-  }
+  const response = await fetch("./game.json", { cache: "no-cache" });
+  if (!response.ok) throw new Error("Missing game data");
+  const data: { pool: Board[]; corpus: string[]; notices: string } =
+    await response.json();
+  element<HTMLAnchorElement>("#notices").href = URL.createObjectURL(
+    new Blob([data.notices], { type: "text/plain;charset=utf-8" }),
+  );
+  return openDaily(
+    { pool: data.pool, corpus: new Set(data.corpus) },
+    nativePromptOpen,
+  );
 }
 
 export async function dailyGame(message: HTMLElement) {
