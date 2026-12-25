@@ -53,6 +53,7 @@ function validDetails(details: Spielzettel["details"], words: number) {
   const { counts } = details;
   return (
     counts &&
+    (words > 1 || counts.duplicates === 0) &&
     [counts.shuffles, counts.duplicates, counts.rejected].every(
       (count) => Number.isSafeInteger(count) && count >= 0,
     )

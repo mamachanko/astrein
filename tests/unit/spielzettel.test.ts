@@ -34,6 +34,22 @@ test("every answer must be legal, distinct and needed to cross 80", () => {
     assert.equal(validateSpielzettel({ ...overshoot, answers }), undefined);
 });
 
+test("a first answer worth 80 ends play before a duplicate is possible", () => {
+  const record = { ...sample, answers: ["S".repeat(80)] };
+  const counts = { shuffles: 1, rejected: 2, duplicates: 0 };
+  for (const details of [
+    { minutes: 1, events: "MRRA" },
+    { minutes: 1, counts },
+  ])
+    assert.equal(validateSpielzettel({ ...record, details })?.score, 80);
+  for (const details of [
+    { minutes: 1, events: "DA" },
+    { minutes: 1, events: "AD" },
+    { minutes: 1, counts: { ...counts, duplicates: 1 } },
+  ])
+    assert.equal(validateSpielzettel({ ...record, details }), undefined);
+});
+
 test("version one identifies a real day and a sorted seven-letter board", () => {
   assert.equal(validateSpielzettel(null), undefined);
   for (const patch of [
