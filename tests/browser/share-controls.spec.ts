@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
-import { dailyExamples, exampleGame } from "../daily-examples.ts";
+import { testData } from "../../web/round/test-data.ts";
 import { sampleSpielzettel as sample } from "../spielzettel.ts";
 import {
   button,
@@ -19,7 +19,13 @@ test.use({ hasTouch: true, serviceWorkers: "block" });
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/game.json", (route) =>
-    route.fulfill({ json: exampleGame(dailyExamples[1]) }),
+    route.fulfill({
+      json: {
+        corpus: [...testData.corpus].sort(),
+        pool: testData.pool,
+        notices: "Example",
+      },
+    }),
   );
 });
 
