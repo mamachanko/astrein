@@ -45,25 +45,23 @@ export async function showShare({ record }: Result) {
       const data = { files: [file] };
       status.textContent = "";
       try {
-        if (!navigator.share || !navigator.canShare?.(data)) {
-          const download = document.createElement("a");
-          download.download = file.name;
-          download.href = picture.src;
-          download.click();
-          status.textContent = "Bild speichern und als Anhang teilen.";
+        if (navigator.share && navigator.canShare?.(data)) {
+          preview.pending = true;
+          await navigator.share(data);
           return;
         }
-        preview.pending = true;
-        await navigator.share(data);
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError")
           return;
-        if (dialog.open && latest === preview)
-          status.textContent =
-            "Bild gedrückt halten oder per Rechtsklick speichern.";
       } finally {
         preview.pending = false;
       }
+      if (!dialog.open || latest !== preview) return;
+      const download = document.createElement("a");
+      download.download = file.name;
+      download.href = picture.src;
+      download.click();
+      status.textContent = "Bild speichern und als Anhang teilen.";
     };
   } catch {
     if (dialog.open && latest === preview)
