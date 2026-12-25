@@ -96,8 +96,18 @@ function readGame(edition: DrawEdition, stored: string | null): SavedGame {
   try {
     const saved: SavedGame | null = JSON.parse(stored ?? "null");
     if (saved && validGame(saved)) {
-      if (saved.puzzle.date === date) return saved;
-      keepPreviousResult(saved);
+      if (saved.puzzle.date === date) {
+        // Opening the page alone saved an empty board before the early launch.
+        const replaceEmptyBoard =
+          date === "2026-12-25" &&
+          saved.puzzle.edition === 0 &&
+          edition.edition === 1 &&
+          !saved.answers.length &&
+          !saved.draft &&
+          !saved.order &&
+          !readResult(date);
+        if (!replaceEmptyBoard) return saved;
+      } else keepPreviousResult(saved);
     }
   } catch {
     // A blocked or unreadable store must not prevent play.

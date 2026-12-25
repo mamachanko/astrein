@@ -67,6 +67,24 @@ async function deployments(context: BrowserContext) {
   return state;
 }
 
+for (const draft of ["", "HAM"]) {
+  test(`the early launch ${draft ? "preserves a draft" : "replaces an untouched board"}`, async ({
+    context,
+    page,
+  }) => {
+    const server = await deployments(context);
+    server.deploy(0);
+    await page.clock.setFixedTime(new Date("2026-12-25T12:00:00Z"));
+    await page.goto("/");
+    await expect(tile(page, "H", "H")).toBeVisible();
+    await enter(page, draft, "H");
+    server.deploy(1);
+    await page.reload();
+    await expect(draft ? tile(page, "H", "H") : tile(page, "S")).toBeVisible();
+    await expect(page.locator("#draft")).toHaveText(draft);
+  });
+}
+
 test("returning online on Tuesday picks up Monday's deployment before the first draw", async ({
   context,
   page,
