@@ -4,8 +4,6 @@
   --paper: #fffef9;
   --lavender: #e2e7fa;
   --red: #fa5e40;
-  --success: #115a42;
-  --success-background: #d1f2de;
   color: var(--ink);
   background: var(--lavender);
   font-family: system-ui, sans-serif;
@@ -700,7 +698,7 @@ li span {
   height: min(90dvh, 46rem);
   max-height: 90dvh;
   padding-inline: min(1rem, 4vw);
-  grid-template-rows: auto auto auto minmax(calc(44px + 3.3rem), 1fr) auto;
+  grid-template-rows: auto auto auto minmax(calc(44px + 3.3rem), 1fr);
   line-height: 1.2;
 }
 
@@ -740,17 +738,6 @@ li span {
   line-height: 1.4;
   margin: 0.4em 0;
   text-wrap: balance;
-}
-
-#fingerprint {
-  white-space: pre;
-  font: inherit;
-  font-size: 0.95rem;
-  line-height: 1.1;
-  height: 3lh;
-  overflow: auto;
-  margin: 0.35em 0;
-  text-align: center;
 }
 
 @media (orientation: landscape) {

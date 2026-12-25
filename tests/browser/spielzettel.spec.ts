@@ -56,6 +56,9 @@ test("a shared round opens without game data and reveals its words on request", 
 test("leaving a shared result or a broken link preserves an existing draft", async ({
   page,
 }) => {
+  // Freeze playing time so leaving the draft does not advance its timer.
+  await page.clock.install({ time: new Date("2026-03-30T11:59:00Z") });
+  await page.clock.pauseAt(new Date("2026-03-30T12:00:00Z"));
   await page.goto("/");
   const center = page.getByRole("button", { name: /Pflichtbuchstabe/ });
   await center.click();

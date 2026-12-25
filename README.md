@@ -10,13 +10,16 @@ in this browser.
 
 After finishing, tap **Ergebnis teilen**. For a past result, tap the
 title, open **Deine Ergebnisse**, choose the date and tap the share icon.
-You can review and copy a saved result offline.
+Both open the same **Spielzettel**, even offline. Check the date and totals,
+then tap **Teilen** to send the picture or **Zurück** to go back. Cancelling
+leaves the preview ready for another try. If the browser cannot share files,
+**Teilen** downloads the PNG to attach yourself. If sharing fails, press and
+hold the picture or right-click it to save it.
 
-**Kopieren** and **Teilen** use the same text. If system sharing is
-unavailable, use the copy button. If clipboard access fails, copy the
-selected text manually. The link opens today's puzzle. The message keeps
-the original Berlin date and score. The fingerprint hides spoilers, but
-anyone can [recover the words](#decode-a-share-without-a-checkout).
+Scanning the QR opens a read-only result. Choose **Wörter zeigen** to reveal
+the answers in order. Looking at a result leaves your own game untouched.
+**Anyone with the picture can recover the words and recorded round details.**
+See [how Roswitha reads a Spielzettel offline](docs/spielzettel.md).
 
 ## From a clean checkout
 
@@ -72,9 +75,8 @@ finish the old puzzle or tap **Heute** to move on. Reloading or returning
 from another app after midnight opens today's puzzle.
 
 In `/?daily`, [share a result](#share-a-result) as on the public site.
-The link opens the public game. Use the [local decoder](#decode-a-share-locally)
-with the matching test edition to read the rehearsal message. Keep preview
-results separate from public games because local edition numbers can differ.
+The QR points back to the preview, so use a server address the receiving
+phone can reach. Keep rehearsal results separate from public games.
 
 The [draw rule](docs/daily-draw.md) and [worked examples](tests/daily-examples.ts)
 also run in Node.js. Both rehearsals use hand-written examples.
@@ -83,8 +85,8 @@ The rehearsal builds into `dist-round/`. Only the production game from
 `dist/` is uploaded to Pages. The title, control icons and
 lettering on tiles, in the draft and in feedback messages adapt the repository’s
 [MIT-licensed round reference](https://github.com/mamachanko/astrein/tree/55af11248c4a47c31abfec97048b41d1da8a8269/round)
-under the existing [copyright notice and license](LICENSE). The message
-layout and copy and share artwork adapt the
+under the existing [copyright notice and license](LICENSE). The share icon
+adapts the
 [sharing prototype](https://github.com/mamachanko/astrein/tree/d3020631472bd566f5ea314ec7700bfe5c86aaec/sharing)
 under the same license. Other text uses system fonts.
 
@@ -118,49 +120,14 @@ The HTTP to HTTPS redirect test runs only against Pages. To repeat a
 deployment check, check out the deployed commit, build it and run
 `ASTREIN_LIVE=1 npm run test:e2e`.
 
-## Decode a share without a checkout
+### Supplementary iPhone check
 
-Follow the [decoder guide](cli/README.md) to run `astrein decode` with
-npx or install it for offline use. Both use a pinned GitHub Release.
-The first result from each edition downloads its puzzle data.
-
-### Handoff for Roswitha
-
-Keep the previous game's scores and statistics separate from Astrein.
-For example, an old score of 85 points in nine words stays on record
-even when the words are unknown. Leave missing answers unknown.
-
-For Astrein, decode the complete message and use its original Berlin
-puzzle date and edition. If the same player sends the
-[invented 29 March result](cli/README.md#try-it-with-npx) again on
-30 March, count it once on 29 March in edition 0. Another player's
-identical result counts separately. Ask when the game, player or
-result is unclear.
-
-## Decode a share locally
-
-Use Node.js 24 and the [invented edition](tests/fixtures/editions/1.json) to
-recover a complete round offline. Both commands print the same JSON.
-
-```sh
-ASTREIN_EDITIONS=tests/fixtures/editions node cli/astrein.ts decode <<'SHARE'
-https://astrein.maxbrauer.com
-30.03.2026
-80P · 12W · 1I
-🐾
-
-⠁⠂⠁⠁⠁⠁⠁
-⠁⠁⠁⠁⠁⠁⠁
-⠁⠁⠁⡉⠉⣶⡿
-SHARE
-
-ASTREIN_EDITIONS=tests/fixtures/editions node cli/astrein.ts decode \
-  --date 2026-03-30 --fingerprint '⠁⠂⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⡉⠉⣶⡿'
-```
-
-See the [decoder guide](cli/README.md) for the local data format, warnings
-and errors. A successful decode checks consistency with the supplied date
-and edition. It cannot prove who played or detect every edit.
+On a trusted HTTPS preview, finish a synthetic daily round. Send its
+Spielzettel through the iPhone share sheet to a Signal test conversation.
+At conversation size check the date, points, words and isograms. Scan the
+received picture, verify that the answers start hidden, then reveal them
+and compare their order with the original. Have Roswitha read the same
+image offline without opening the link. Signal needs no integration.
 
 ## Where things go
 

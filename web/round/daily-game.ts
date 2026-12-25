@@ -206,7 +206,7 @@ export function openDaily(
         return "Spielstand nicht gespeichert. Verlassen oder Neuladen kann ihn löschen.";
     }
     if (finish && !finish.saved)
-      return "Dein Ergebnis fehlt im Verlauf. Kopiere es vor dem Verlassen oder Neuladen.";
+      return "Dein Ergebnis fehlt im Verlauf. Teile es vor dem Verlassen oder Neuladen.";
   }
 
   return {
