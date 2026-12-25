@@ -26,7 +26,6 @@ export default defineConfig(({ mode }) => {
   return {
     root: "web",
     appType: "mpa",
-    publicDir: false,
     base: "./",
     preview: { port: round ? 4174 : 4173 },
     build: {

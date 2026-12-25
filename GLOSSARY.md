@@ -63,6 +63,9 @@ A tool that uses the **puzzle date**, **fingerprint** and matching puzzle data t
 
 ## Family standings
 
+**Roswitha**\
+Astrein’s mascot. She cheers players on during a **round** and uses shared **results** to keep track of the family standings.
+
 **Champion**\
 A player who ranks first on a **daily puzzle** by fewest **answers**, then highest **score**, then most **isograms**. If several players share first place, each earns a full win.
 
