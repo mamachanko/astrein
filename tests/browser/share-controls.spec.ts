@@ -232,14 +232,14 @@ test("select the whole message when clipboard permission is denied after midnigh
     await page.addStyleTag({ content: `:root {font-size: ${size}%}` });
     await expect(status).toBeInViewport({ ratio: 1 });
     await expect(manual).toBeInViewport({ ratio: 1 });
-    for (const name of ["Kopieren", "Teilen"]) {
+    const notice = await status.boundingBox();
+    if (!notice) throw new Error("Missing copy instructions");
+    for (const name of ["Schließen", "Kopieren", "Teilen"]) {
       const action = button(page, name);
       await expect(action).toBeInViewport({ ratio: 1 });
       const box = await action.boundingBox();
       if (!box) throw new Error("Missing action");
-      expect((await status.boundingBox())?.y).toBeGreaterThanOrEqual(
-        box.y + box.height,
-      );
+      expect(notice.y + notice.height).toBeLessThanOrEqual(box.y);
     }
   }
   await button(page, "Schließen").tap();
@@ -361,8 +361,8 @@ test("scroll a long saved fingerprint without moving either action, even with la
     const message = await preview.boundingBox();
     if (!close || !message) throw new Error("Missing message or close control");
     expect(
-      close.y + close.height <= message.y ||
-        message.x + message.width <= close.x,
+      message.y + message.height <= close.y ||
+        close.x + close.width <= message.x,
     ).toBe(true);
     await expect(more).toBeInViewport({ ratio: 1 });
     const before = [await copy.boundingBox(), await send.boundingBox()];

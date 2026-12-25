@@ -19,22 +19,28 @@ body {
     env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
+main,
+#sharing {
+  --available-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  --board: min(86vw, 37.5dvh, 600px);
+  --control-size: max(44px, var(--board) / 4);
+  --play-rows: clamp(12%, 86px, 14.5%) clamp(9%, 68px, max(10%, 50px))
+    max(16%, 88px) 40% minmax(0, 1fr) [controls-start] var(--control-size)
+    [controls-end] minmax(0, 1fr);
+}
+
 main {
   display: grid;
-  height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  height: var(--available-height);
   justify-items: center;
   align-items: center;
   /* Short phones need the 44px count and bar, then the heading and share button. */
-  grid-template:
-    "title" clamp(12%, 86px, 14.5%)
-    "stats" clamp(9%, 68px, max(10%, 50px))
-    "entry" max(16%, 88px)
-    "board" 40%
-    "actions" 1fr / minmax(0, 1fr);
+  grid-template-areas: "title" "stats" "entry" "board" "actions" "actions" "actions";
+  grid-template-rows: var(--play-rows);
+  grid-template-columns: minmax(0, 1fr);
   --enlargement: max(0px, 1rem - 16px);
   --draft-size: min(2.6rem, 5.8dvh + var(--enlargement), max(36px, 6.5dvh));
   --notice-size: min(1.06rem, 3.35dvh + var(--enlargement), max(18px, 3.35dvh));
-  --board: min(86vw, 37.5dvh, 600px);
   --stats: min(86vw, max(260px, var(--board)));
   --logo: calc(var(--board) * 0.84);
   margin: auto;
@@ -279,14 +285,17 @@ button:focus-visible {
   stroke-linejoin: round;
 }
 
-#actions {
-  grid-area: actions;
+:is(#actions, #share-actions) {
   width: var(--board);
   display: flex;
   justify-content: space-between;
 }
 
-#actions button {
+#actions {
+  grid-area: actions;
+}
+
+:is(#actions, #share-actions) button {
   width: 25%;
   border-radius: 50%;
 }
@@ -368,6 +377,39 @@ button:focus-visible {
   text-align: center;
   width: 94%;
   position: relative;
+}
+
+@media (orientation: portrait) {
+  :where(main:not(.finished), .finishing) #entry {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-self: stretch;
+  }
+
+  @supports (top: anchor(--bar bottom)) {
+    main {
+      position: relative;
+    }
+
+    progress {
+      anchor-name: --bar;
+    }
+
+    #board {
+      anchor-name: --tiles;
+    }
+
+    :where(main:not(.finished), .finishing) #entry {
+      position: absolute;
+      grid-area: auto;
+      inset-inline: 0;
+      margin-inline: auto;
+      top: anchor(--bar bottom);
+      --hex-inset: calc(anchor-size(--tiles width) * 6 / 324);
+      bottom: calc(anchor(--tiles top) - var(--hex-inset));
+    }
+  }
 }
 
 .spoken {
@@ -491,6 +533,42 @@ output {
   width: 52px;
 }
 
+@media (orientation: portrait) {
+  .finished #finds,
+  .reviewing #finds {
+    grid-row-end: controls-end;
+    grid-template-rows: minmax(0, 1fr) var(--control-size);
+    padding-block: 0;
+  }
+
+  .finished #finds {
+    padding-top: 0.5rem;
+  }
+
+  #finds footer {
+    align-self: center;
+    position: relative;
+  }
+
+  .reviewing #finds {
+    --page-label-size: min(0.875rem, calc(var(--stats) * 0.072));
+  }
+
+  .reviewing #finds .back {
+    width: min(52px, var(--control-size));
+  }
+
+  .reviewing #finds.paged ol {
+    margin-bottom: calc(1.2 * var(--page-label-size));
+  }
+
+  .reviewing #finds output {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+  }
+}
+
 li:not([hidden]) {
   display: flex;
   align-items: center;
@@ -503,18 +581,31 @@ li:not([hidden]) {
   padding: 0.2em 0;
 }
 
+#finds li:not([hidden]) {
+  padding-block: 0.18em;
+}
+
 li span {
   flex-shrink: 0;
 }
 
 @media (orientation: landscape) {
+  main,
+  #sharing {
+    --board: min(36vw, 48dvh, 600px);
+    --actions-height: calc(var(--available-height) * 0.19);
+  }
+
+  #finds.paged footer {
+    margin-bottom: max(0px, var(--actions-height) / 2 - 22px);
+  }
+
   main {
     grid-template:
       "entry title" 23%
       "board stats" 11%
       "board finds" 47%
-      "actions finds" 19% / minmax(0, 1fr) minmax(0, 1fr);
-    --board: min(36vw, 48dvh, 600px);
+      "actions finds" var(--actions-height) / minmax(0, 1fr) minmax(0, 1fr);
     --stats: var(--board);
     --logo: calc(var(--board) * 0.76);
     --draft-size: min(3.2rem, 8dvh + var(--enlargement), 9dvh);
@@ -528,7 +619,7 @@ li span {
   .finished #finds {
     display: grid;
     grid-area: finds;
-    padding-top: 1rem;
+    padding-block: 1rem 0;
   }
 
   .finished #finish {
@@ -537,13 +628,22 @@ li span {
 }
 
 @media (orientation: landscape) and (height < 510px) {
+  main,
+  #sharing {
+    --board: min(38vw, 70dvh);
+    --actions-height: calc(var(--available-height) * 0.2);
+  }
+
+  .reviewing #finds footer {
+    margin-bottom: max(0px, var(--actions-height) / 2 - 26px);
+  }
+
   main {
     grid-template:
       "title board" 35%
       "stats board" 17%
       "entry board" 28%
-      "entry actions" 20% / minmax(0, 1fr) minmax(0, 1fr);
-    --board: min(38vw, 70dvh);
+      "entry actions" var(--actions-height) / minmax(0, 1fr) minmax(0, 1fr);
     --stats: min(40vw, 74dvh);
     --logo: min(34vw, 62dvh);
     --draft-size: min(2.3rem, 12dvh);
@@ -694,12 +794,14 @@ main:has(+ #save-warning:not(:empty)) #board {
   }
 
   main:has(+ #save-warning:not(:empty)) {
-    grid-template-rows: 56px 50px 88px minmax(0, 1fr) 48px;
+    grid-template-rows: 56px 50px 88px minmax(0, 1fr) 0px
+      [controls-start] 48px [controls-end] 0px;
   }
 
   /* A 136px board keeps the 44px letter targets separate. */
   main:not(.finished):has(+ #save-warning:not(:empty)) {
-    grid-template-rows: 56px 50px minmax(62px, 88px) minmax(136px, 1fr) 48px;
+    grid-template-rows: 56px 50px minmax(62px, 88px) minmax(136px, 1fr) 0px
+      [controls-start] 48px [controls-end] 0px;
     --draft-size: min(5.8dvh + var(--enlargement), 6.5dvh);
     --notice-size: min(3.35dvh + var(--enlargement), 3.5dvh);
   }
