@@ -5,16 +5,13 @@ Everyone playing the same **daily puzzle** can compare results, even if they pla
 ## Language
 
 **Daily puzzle**  
-The seven distinct letters from A–Z, **center letter**, rules and **solution words** shared by everyone playing a given **edition** on a **puzzle date**. Each letter can be used as often as needed.
+The board drawn for a **puzzle date** from the eligible puzzles available on a device. Each of its seven distinct letters from A–Z can be used as often as needed.
 
 **Puzzle date**\
 The Berlin calendar date of a **daily puzzle**. The next puzzle becomes available worldwide at midnight in Berlin. Players who keep playing past midnight can finish their **round** with its original **puzzle date**.
 
-**Edition**\
-Each edition has a unique number and fixes the **corpus** and the ordered pool of **eligible puzzles**. It also fixes the rules for choosing a puzzle, spelling words, scoring **answers** and ordering **solution words**. The edition number and **puzzle date** identify the **daily puzzle**.
-
 **Eligible puzzle**\
-A set of seven distinct **letters** paired with a **center letter** that qualifies for an **edition**’s daily draw. The same seven letters can qualify with one center and fail with another.
+A set of seven distinct **letters** paired with a **center letter** that qualifies for the [daily draw](docs/daily-draw.md). The same seven letters can qualify with one center and fail with another.
 
 **Center letter**\
 The one letter of a **daily puzzle** that every **solution word** must contain at least once.
@@ -59,6 +56,10 @@ The full **score** and complete **answer list** from a finished **round**. A res
 A PNG showing the **puzzle date**, **score**, word count and **isogram** count. Its QR links to a read-only **result**. The [link itself](docs/spielzettel.md) carries the board, ordered **answers** and recorded details, so the reader can recover the round offline.
 
 ## Family standings
+
+Compare results for the same Berlin **puzzle date**, seven letters sorted A–Z and **center letter**. Shuffling or changing the **corpus** leaves the comparison unchanged. A different center means a different puzzle, even with the same seven letters.
+
+Count the same player's ordered **answer list** for that puzzle once. A later share can supply more details without adding a win. Identical answers from different players count separately.
 
 **Champion**\
 A player who ranks first on a **daily puzzle** by fewest **answers**, then highest **score**, then most **isograms**. If several players share first place, each earns a full win.

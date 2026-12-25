@@ -1,7 +1,6 @@
 import { hash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
-import { isEditionNumber } from "../../rules/daily.ts";
-import { checkRelease } from "../../rules/edition.ts";
+import { checkRelease, isEditionNumber } from "../../rules/edition.ts";
 
 import type { Http } from "../github.ts";
 

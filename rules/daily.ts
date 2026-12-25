@@ -5,7 +5,7 @@ import {
   targetScore,
 } from "./round.ts";
 
-type Board = Readonly<{ letters: string; center: string }>;
+export type Board = Readonly<{ letters: string; center: string }>;
 
 export function availablePoints(solutions: readonly string[]) {
   return solutions.reduce((sum, word) => sum + answerPoints(word), 0);
@@ -96,20 +96,10 @@ export function berlinDate(instant: Date) {
   return `${parts.year.padStart(4, "0")}-${parts.month}-${parts.day}`;
 }
 
-export type DrawEdition = Readonly<{
-  edition: number;
-  draw: string;
+export type PuzzleData = Readonly<{
   corpus: ReadonlySet<string>;
   pool: readonly Board[];
 }>;
-
-export const editionLimitExclusive = 255 ** 2;
-
-export function isEditionNumber(edition: number) {
-  return (
-    Number.isInteger(edition) && edition >= 0 && edition < editionLimitExclusive
-  );
-}
 
 export function isPuzzleDate(date: string) {
   if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date))
@@ -128,18 +118,11 @@ function mix(value: number) {
   return (value ^ (value >>> 16)) >>> 0;
 }
 
-export function drawPuzzle(
-  { edition, draw, corpus, pool }: DrawEdition,
-  date: string,
-) {
-  if (draw !== "fmix32-v1") throw new Error("Unsupported draw rule");
-  if (!pool.length) throw new Error("No eligible puzzles in edition");
-
-  if (!isEditionNumber(edition)) throw new RangeError("Invalid edition");
+export function drawPuzzle({ corpus, pool }: PuzzleData, date: string) {
+  if (!pool.length) throw new Error("No eligible puzzles in pool");
   if (!isPuzzleDate(date)) throw new RangeError("Invalid puzzle date");
 
-  const seed =
-    Number(date.replaceAll("-", "")) + Math.imul(edition, 0x9e3779b9);
+  const seed = Number(date.replaceAll("-", ""));
   // Drop the incomplete final block so every pair has the same number of slots.
   const limit = 2 ** 32 - (2 ** 32 % pool.length);
   let attempt = 0;
@@ -148,8 +131,8 @@ export function drawPuzzle(
     sample = mix(seed ^ mix(attempt++));
   } while (sample >= limit);
 
-  const board = pool[sample % pool.length];
-  const solutions = solutionWords({ ...board, corpus });
+  const { letters, center } = pool[sample % pool.length];
+  const solutions = solutionWords({ letters, center, corpus });
   const points = availablePoints(solutions);
-  return { ...board, edition, date, corpus, solutions, points };
+  return { letters, center, date, corpus, solutions, points };
 }

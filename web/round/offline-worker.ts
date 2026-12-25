@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 
-import { isEditionNumber, isPuzzleDate } from "../../rules/daily.ts";
+import { isEditionNumber } from "../../rules/edition.ts";
+import { isPuzzleDate } from "../../rules/daily.ts";
 declare const self: ServiceWorkerGlobalScope;
 
 const cacheName =

@@ -9,18 +9,15 @@ const changes = [
   { merged: "2026-03-30T21:59:59Z", edition: 3 },
 ];
 
-test("only edition 1 starts early on December 25 in Berlin", () => {
-  const launch = [
+test("a first update also waits until the next Berlin day", () => {
+  const update = [
     { merged: "2026-12-23T20:00:08Z", edition: 0 },
     { merged: "2026-12-25T11:39:02Z", edition: 1 },
   ];
-  assert.deepEqual(activation(launch, "2026-12-25"), { active: 1 });
-  const later = [...launch, { merged: "2026-12-25T22:59:00Z", edition: 2 }];
-  assert.deepEqual(activation(later, "2026-12-25"), {
-    active: 1,
-    pending: { edition: 2, from: "2026-12-26" },
+  assert.deepEqual(activation(update, "2026-12-25"), {
+    active: 0,
+    pending: { edition: 1, from: "2026-12-26" },
   });
-  assert.deepEqual(activation(later, "2026-12-26"), { active: 2 });
 });
 
 test("Monday stays on the active edition through both merges and a visual change", () => {

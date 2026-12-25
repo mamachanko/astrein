@@ -1,6 +1,5 @@
 import { hash } from "node:crypto";
-import { checkRelease } from "../../rules/edition.ts";
-import { editionLimitExclusive } from "../../rules/daily.ts";
+import { checkRelease, editionLimitExclusive } from "../../rules/edition.ts";
 import {
   type Client,
   github,

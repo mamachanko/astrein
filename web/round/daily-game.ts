@@ -2,8 +2,7 @@ import {
   availablePoints,
   berlinDate,
   drawPuzzle,
-  type DrawEdition,
-  isEditionNumber,
+  type PuzzleData,
   isPuzzleDate,
 } from "../../rules/daily.ts";
 import {
@@ -55,13 +54,12 @@ function validGame({
   events,
   elapsed,
 }: SavedGame) {
-  const { letters, center, edition, solutions, points } = puzzle;
+  const { letters, center, solutions, points } = puzzle;
   return (
     isPuzzleDate(puzzle.date) &&
-    isEditionNumber(edition) &&
     typeof letters === "string" &&
     /^[A-Z]{7}$/.test(letters) &&
-    new Set(letters).size === 7 &&
+    [...new Set(letters)].sort().join("") === letters &&
     typeof center === "string" &&
     center.length === 1 &&
     letters.includes(center) &&
@@ -109,8 +107,8 @@ function resume(stored: string | null, date: string) {
   }
 }
 
-function startRound(edition: DrawEdition, date: string) {
-  const { corpus, ...puzzle } = drawPuzzle(edition, date);
+function startRound(data: PuzzleData, date: string) {
+  const { corpus, ...puzzle } = drawPuzzle(data, date);
   const game: SavedGame = {
     puzzle,
     answers: [],
@@ -121,10 +119,7 @@ function startRound(edition: DrawEdition, date: string) {
   return { game, round: new Round({ ...puzzle, corpus }) };
 }
 
-export function openDaily(
-  edition: DrawEdition,
-  nativePromptOpen: () => boolean,
-) {
+export function openDaily(data: PuzzleData, nativePromptOpen: () => boolean) {
   let latest = storedGame();
   const date = berlinDate(new Date());
   let result = readResult(date);
@@ -135,7 +130,7 @@ export function openDaily(
         game: saved?.game,
         round: { ...result, puzzle: result.record, finished: true as const },
       }
-    : (saved ?? startRound(edition, date));
+    : (saved ?? startRound(data, date));
 
   // Only an accumulated duration leaves this tab. The next interaction
   // restarts the clock after a reload or an interruption.
@@ -191,9 +186,7 @@ export function openDaily(
       game.order = action;
       game.events += "M";
     }
-    const finish = round.finished
-      ? saveResult(date, round, game)
-      : undefined;
+    const finish = round.finished ? saveResult(date, round, game) : undefined;
     if (finish) result = finish.result;
     game.draft = draft;
     game.answers = round.answers.map((answer) => answer.word);

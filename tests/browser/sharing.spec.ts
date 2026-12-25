@@ -72,7 +72,10 @@ test("a family member scans the shared PNG and an offline reshare preserves the 
   page,
 }) => {
   test.slow();
-  let puzzle = fixture;
+  let puzzle = {
+    ...fixture,
+    pool: [{ letters: sample.letters, center: sample.center }],
+  };
   await page.route("**/activation.json", (route) =>
     route.fulfill({ json: { active: fixture.edition } }),
   );
@@ -107,7 +110,7 @@ test("a family member scans the shared PNG and an offline reshare preserves the 
     route.fulfill({ json: { active: fixture.edition } }),
   );
   await recipient.route("**/editions/1.json", (route) =>
-    route.fulfill({ json: fixture }),
+    route.fulfill({ json: puzzle }),
   );
   await recipient.clock.install({ time: new Date("2026-03-30T11:59:00Z") });
   await recipient.clock.pauseAt(new Date("2026-03-30T12:00:00Z"));
