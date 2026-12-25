@@ -149,6 +149,7 @@ async function startBeforeMidnight(page: Page) {
   await page.clock.install({ time: new Date("2026-03-30T21:59:00Z") });
   await page.clock.pauseAt(new Date("2026-03-30T21:59:59Z"));
   await page.goto("/?daily");
+  await expect(tile(page, "S")).toBeVisible();
 }
 
 for (const state of ["empty", "completed"]) {

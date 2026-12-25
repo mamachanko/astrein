@@ -1,5 +1,5 @@
 import { formatFingerprint } from "../../rules/fingerprint.ts";
-import { type Answer, countIsograms, isIsogram } from "../../rules/round.ts";
+import { countIsograms, isIsogram } from "../../rules/round.ts";
 import { offerToday } from "./daily-game.ts";
 import { type DraftSource, setupDraft } from "./draft.ts";
 import { playFinish } from "./finish.ts";
@@ -9,7 +9,7 @@ import { enablePaging } from "./paging.ts";
 import { type Result, savedResults } from "./results.ts";
 import { setupRoswitha } from "./roswitha.ts";
 import { setupShuffle } from "./shuffle.ts";
-import { element, germanDate } from "./view.ts";
+import { element, findRow, germanDate, wordCount } from "./view.ts";
 
 const message = element('#entry [role="status"]');
 const { game, round, share } =
@@ -169,30 +169,6 @@ element(".back", results).onclick = () => {
   count.focus();
 };
 alongside.onchange = () => review(false);
-
-function findRow(answer: Answer, center: string | undefined) {
-  const row = document.createElement("li");
-  const points = document.createElement("span");
-  points.textContent = `+${answer.points}`;
-  const spelling = document.createElement("div");
-  const parts = center
-    ? answer.word.split(new RegExp(`(${center}+)`))
-    : [answer.word];
-  for (const part of parts) {
-    if (center && part.startsWith(center)) {
-      const accent = document.createElement("span");
-      accent.className = "accent";
-      accent.textContent = part;
-      spelling.append(accent);
-    } else spelling.append(part);
-  }
-  row.append(spelling, points);
-  return row;
-}
-
-function wordCount(words: number) {
-  return `${words} ${words === 1 ? "Wort" : "Wörter"}`;
-}
 
 function showScore() {
   const words = round.answers.length;
