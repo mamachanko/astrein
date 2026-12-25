@@ -108,6 +108,27 @@ test("returning online on Tuesday picks up Monday's deployment before the first 
   );
 });
 
+test("a stalled transfer leaves the cached game playable and the next update can finish", async ({
+  context,
+  page,
+}) => {
+  const server = await deployments(context);
+  server.deploy("S");
+  await page.clock.setFixedTime(monday);
+  await page.goto("/");
+  await helpButton(page).tap();
+  await expect(page.getByRole("dialog")).toContainText("Offline spielbar");
+
+  server.deploy("H");
+  const pending = Promise.withResolvers<Route>();
+  await context.route("**/game.json", pending.resolve, { times: 1 });
+  await page.reload({ waitUntil: "commit" });
+  await pending.promise;
+  await expect(tile(page, "S")).toBeVisible({ timeout: 7000 });
+  await page.reload();
+  await expect(tile(page, "H", "H")).toBeVisible();
+});
+
 test("retry recovers evicted game data after a broken update", async ({
   context,
   page,
