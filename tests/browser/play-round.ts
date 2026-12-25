@@ -2,6 +2,8 @@ import type { Page } from "@playwright/test";
 
 export const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
+export const helpButton = (page: Page) =>
+  page.getByRole("button", { name: /Spielhilfe/ });
 export const tile = (page: Page, letter: string, center = "S") =>
   button(page, letter === center ? `${center}, Pflichtbuchstabe` : letter);
 
@@ -21,7 +23,7 @@ export async function submit(page: Page, word: string, center = "S") {
 }
 
 export async function openHistory(page: Page) {
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   await button(page, "Deine Ergebnisse").tap();
   return page.getByRole("dialog", { name: "Deine Ergebnisse" });
 }

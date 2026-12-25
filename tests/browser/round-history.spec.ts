@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { dailyExamples } from "../daily-examples.ts";
 import { share } from "../share-example.ts";
-import { button, enter, openHistory, pager, submit } from "./play-round.ts";
+import { button, enter, helpButton, openHistory, pager, submit } from "./play-round.ts";
 
 test.use({ reducedMotion: "reduce", timezoneId: "America/Los_Angeles" });
 
@@ -26,7 +26,7 @@ test("review the complete result offline without disturbing today's draft", asyn
   ];
   await page.clock.setFixedTime(new Date("2026-03-30T21:59:59Z"));
   await page.goto("/?daily");
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText("Offline spielbar");
   await expect(button(page, "Deine Ergebnisse")).toBeHidden();
   await button(page, "Schließen").tap();
@@ -114,10 +114,17 @@ test("a saved finish takes precedence over a stale draft when storage fills up",
   });
   await button(page, "Wort prüfen").tap();
   await expect(page.getByText("80 / 80")).toBeVisible();
+  await expect(page.getByRole("alert")).toBeHidden();
+  await expect(button(page, "Ergebnis teilen")).toBeVisible();
   await page.reload();
   await expect(page.getByText("80 / 80")).toBeVisible();
   await expect(page.getByRole("listitem").last()).toHaveText("WESTEN+6");
   await expect(button(page, "Wort prüfen")).toBeHidden();
+  const history = await openHistory(page);
+  await history.getByRole("button", { name: "Ergebnis teilen" }).tap();
+  await expect(page.getByRole("region", { name: "Nachricht" })).toContainText(
+    "80P · 12W · 1I",
+  );
 });
 
 async function openAfterUpdate(page: Page, date = dailyExamples[0].date) {
@@ -151,7 +158,7 @@ test("ignore a completion with an expanded year instead of a puzzle date", async
   page,
 }) => {
   await openAfterUpdate(page, "+012345-05");
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   await expect(button(page, "Deine Ergebnisse")).toBeHidden();
 });
 
@@ -164,7 +171,7 @@ test("returning to a finished date keeps the original edition and the newer draf
   await page.reload();
   await expect(page.getByText("81 / 80")).toBeVisible();
   await expect(button(page, "Wort prüfen")).toBeHidden();
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText("Ausgabe 0");
   await expect(page.getByRole("dialog")).not.toContainText("Die Lösungen");
   await expect(page.getByRole("dialog")).not.toContainText("Das rote E");
@@ -208,12 +215,24 @@ test("keep a completed day from before the update when the corpus changes", asyn
   const fingerprint = result.getByRole("region", { name: "Fingerabdruck" });
   for (const [width, height] of [
     [568, 320],
+    [320, 400],
     [320, 568],
   ]) {
     await page.setViewportSize({ width, height });
+    if (width > height) await expect(next).toBeInViewport({ ratio: 1 });
+    const totals = result.getByText("80 Punkte · 12 Wörter · 1 Isogramm");
+    const spacing = await totals.evaluate((node) => {
+      const { fontSize, lineHeight } = getComputedStyle(node);
+      return parseFloat(lineHeight) / parseFloat(fontSize);
+    });
+    expect(spacing).toBeGreaterThanOrEqual(1.4);
     await fingerprint.scrollIntoViewIfNeeded();
     await expect(fingerprint).toBeVisible();
     await expect(fingerprint).toBeInViewport({ ratio: 0.99 });
+    await expect(
+      result.getByRole("button", { name: "Schließen" }),
+    ).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
   }
 });
 
@@ -259,7 +278,7 @@ test("ignore damaged and unfinished results without losing a new finish", async 
     );
   }, puzzle);
   await page.goto("/?daily");
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   await expect(button(page, "Deine Ergebnisse")).toBeHidden();
   await button(page, "Schließen").tap();
   await submit(page, "WESTEN");

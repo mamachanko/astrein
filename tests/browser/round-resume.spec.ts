@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { dailyExamples } from "../daily-examples.ts";
-import { button, enter, submit, switchApp, tile } from "./play-round.ts";
+import { button, enter, helpButton, submit, switchApp, tile } from "./play-round.ts";
 
 test.use({ timezoneId: "America/Los_Angeles", reducedMotion: "reduce" });
 
@@ -85,12 +85,119 @@ for (const [start, hours, center] of [
     await expect(page.getByText("12 / 80")).toBeVisible();
 
     await today.tap();
+    const confirm = page.getByRole("dialog", { name: "Rätsel wechseln?" });
+    await expect(confirm).toHaveAccessibleDescription(
+      "Danach kannst du diese Runde nicht mehr fortsetzen.",
+    );
+    await expect(button(page, "Weiterspielen")).toBeFocused();
+    await button(page, "Heute spielen").tap();
     await expect(tile(page, center, center)).toBeVisible();
     await expect(page.getByText("0 / 80")).toBeVisible();
     await expect(button(page, "Wort prüfen")).toBeDisabled();
     await expect(today).toBeHidden();
   });
+
+  for (const action of ["app return", "reload"]) {
+    test(`${action} opens today's puzzle after a ${hours}-hour Berlin day`, async ({
+      page,
+    }) => {
+      const midnight = new Date(start);
+      await page.clock.setFixedTime(midnight);
+      await page.goto("/?daily");
+      await enter(page, "STER", "E");
+      if (action === "app return") await switchApp(page, "hidden");
+      await page.clock.setFixedTime(
+        new Date(midnight.getTime() + hours * 3600000),
+      );
+      if (action === "app return") await switchApp(page, "visible");
+      else await page.reload();
+      await expect(tile(page, center, center)).toBeVisible();
+      await expect(button(page, "Wort prüfen")).toBeDisabled();
+    });
+  }
 }
+
+async function startBeforeMidnight(page: Page) {
+  await page.clock.install({ time: new Date("2026-03-30T21:59:00Z") });
+  await page.clock.pauseAt(new Date("2026-03-30T21:59:59Z"));
+  await page.goto("/?daily");
+}
+
+for (const state of ["empty", "completed"]) {
+  test(`switch directly to today's puzzle when the round is ${state}`, async ({
+    page,
+  }) => {
+    await startBeforeMidnight(page);
+    if (state === "completed") {
+      for (const word of dailyExamples[1].solutions) await submit(page, word);
+      await expect(
+        page.getByRole("heading", { name: "ASTREIN!" }),
+      ).toBeVisible();
+    }
+    await page.clock.fastForward(1000);
+    await button(page, "Heutiges Rätsel öffnen").tap();
+    await expect(tile(page, "H", "H")).toBeVisible();
+    await expect(page.getByText("0 / 80")).toBeVisible();
+  });
+}
+
+test("keep a shuffled draft and later finds when cancelling today's puzzle", async ({
+  page,
+}) => {
+  await startBeforeMidnight(page);
+  await enter(page, "STER");
+  await button(page, "Buchstaben mischen").tap();
+  const shuffled = await positions(page);
+  await page.clock.fastForward(1000);
+
+  const today = button(page, "Heutiges Rätsel öffnen");
+  await today.tap();
+  const keepPlaying = button(page, "Weiterspielen");
+  await expect(keepPlaying).toBeFocused();
+  await keepPlaying.tap();
+  await expect(today).toBeFocused();
+  await expect(page.getByText("STER", { exact: true })).toBeVisible();
+  expect(await positions(page)).toEqual(shuffled);
+
+  await submit(page, "NE");
+  await enter(page, "WAS");
+  await today.press("Enter");
+  await expect(keepPlaying).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(today).toBeFocused();
+  await expect(page.getByText("WAS", { exact: true })).toBeVisible();
+  await expect(page.getByText("6 / 80")).toBeVisible();
+  expect(await positions(page)).toEqual(shuffled);
+  await button(page, "1 Wort").tap();
+  await expect(page.getByRole("listitem")).toHaveText("STERNE+6");
+  await helpButton(page).tap();
+  await expect(page.getByRole("dialog")).toContainText(
+    "30.03.2026 (Berliner Zeit), Ausgabe 1",
+  );
+});
+
+test("keep both choices reachable on a short screen with doubled text", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 400 });
+  await startBeforeMidnight(page);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  await enter(page, "STER");
+  await page.clock.fastForward(1000);
+  await button(page, "Heutiges Rätsel öffnen").tap();
+  await expect(page.getByRole("dialog")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("dialog").getByRole("heading")).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(
+    page.getByText("Danach kannst du diese Runde nicht mehr fortsetzen."),
+  ).toBeInViewport({ ratio: 1 });
+  await expect(button(page, "Weiterspielen")).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Tab");
+  await expect(button(page, "Heute spielen")).toBeInViewport({ ratio: 1 });
+});
 
 test("returning from another app after Berlin midnight starts today's puzzle", async ({
   page,
@@ -149,23 +256,21 @@ test("restoring a suspended tab skips missed puzzles and opens the Berlin date",
   );
   await expect(tile(page, "H", "H")).toBeVisible();
   await expect(button(page, "Wort prüfen")).toBeDisabled();
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText("31.03.2026");
 });
 
 test("finish after midnight on the original date and edition, then refresh into today", async ({
   page,
 }) => {
-  await page.clock.install({ time: new Date("2026-03-30T21:59:00Z") });
-  await page.clock.pauseAt(new Date("2026-03-30T21:59:59Z"));
-  await page.goto("/?daily");
+  await startBeforeMidnight(page);
   for (const word of dailyExamples[1].solutions.slice(0, -1))
     await submit(page, word);
   await enter(page, "WEST");
   await page.clock.fastForward(1000);
   await submit(page, "EN");
   await expect(page.getByRole("heading", { name: "ASTREIN!" })).toBeVisible();
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   const help = page.getByRole("dialog");
   await expect(help).toContainText("30.03.2026");
   await expect(help).toContainText("Ausgabe 1");

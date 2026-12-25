@@ -63,6 +63,22 @@
 }
 
 #manual,
+#share-message,
+#share-more {
+  grid-area: 2 / 1;
+}
+
+#share-more {
+  align-self: end;
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 3px 3px 0;
+  rotate: 45deg;
+  translate: 0 100%;
+}
+
+#manual,
 #share-message {
   box-sizing: border-box;
   width: min(100%, 550px);
@@ -97,32 +113,34 @@
 }
 
 #share-actions {
-  position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, var(--diameter));
   justify-content: space-between;
   width: calc(2.55 * var(--diameter));
-  padding-bottom: 1.5rem;
 }
 
 #share-status {
-  position: absolute;
-  top: calc(var(--diameter) + 4px);
-  left: 50%;
-  transform: translateX(-50%);
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: max-content;
+  max-width: 86vw;
+  min-height: calc(1.5rem - 4px);
+  margin-top: 4px;
+  text-align: center;
+  text-wrap: balance;
   font-size: min(0.92rem, 7vw);
   font-weight: 650;
   line-height: 1.2;
-  white-space: nowrap;
 }
 
 #copy.copied {
-  color: #115a42;
-  background: #d1f2de;
+  color: var(--success);
+  background: var(--success-background);
 }
 
 #copy.copied ~ #share-status {
-  color: #115a42;
-  left: calc(var(--diameter) / 2);
+  color: var(--success);
+  grid-column: 1;
 }
 
 #share-actions button {
@@ -149,7 +167,7 @@
 @media (orientation: landscape) {
   #sharing[open] {
     --diameter: clamp(48px, 14.4dvh, 81px);
-    grid-template-rows: 58% 1fr;
+    grid-template-rows: minmax(0, 58%) 1fr;
     grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
     padding-block: max(6dvh, env(safe-area-inset-top))
       max(6dvh, env(safe-area-inset-bottom));
@@ -171,8 +189,13 @@
   }
 
   #manual,
-  #share-message {
+  #share-message,
+  #share-more {
     grid-area: 1 / 2 / -1;
+  }
+
+  #manual,
+  #share-message {
     padding: clamp(14px, 2.4vw, 30px);
   }
 
@@ -181,6 +204,7 @@
   }
 
   #share-status {
+    max-width: 32vw;
     font-size: min(0.92rem, 4vw);
   }
 }

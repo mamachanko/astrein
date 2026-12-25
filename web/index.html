@@ -15,8 +15,9 @@
     <main>
       <div id="title">
         <h1 aria-label="Astrein">
-          <button id="help" type="button" disabled aria-label="Spielhilfe" aria-haspopup="dialog">
+          <button id="help" type="button" disabled aria-label="Astrein – Spielhilfe und Ergebnisse" aria-haspopup="dialog">
             <img src="./wordmark.svg" alt="Astrein">
+            <span id="help-cue" aria-hidden="true">Spielhilfe</span>
           </button>
           <button type="button" id="reply" inert>
             <svg aria-hidden="true" viewBox="0 0 272 56" preserveAspectRatio="none">
@@ -25,7 +26,7 @@
             <span></span>
           </button>
         </h1>
-        <button id="roswitha" type="button" aria-label="Roswitha anstupsen" aria-controls="reply" aria-expanded="false">
+        <button id="roswitha" type="button" disabled aria-label="Roswitha anstupsen" aria-controls="reply" aria-expanded="false">
           <img src="./round/roswitha.svg" alt="Roswitha">
         </button>
       </div>
@@ -46,7 +47,7 @@
             <path d="M-16 0L-7 -11H12Q14 -11 14 -9V9Q14 11 12 11H-7ZM-2.5 -4L5.5 4M5.5 -4L-2.5 4" fill="none" stroke="currentColor" stroke-width="3.25" stroke-linecap="square" />
           </svg>
         </button>
-        <button type="button" id="shuffle" aria-label="Buchstaben mischen">
+        <button type="button" id="shuffle" disabled aria-label="Buchstaben mischen">
           <svg aria-hidden="true" viewBox="-40 -40 80 80">
             <path d="M-14 -8H-10C-2 -8 1 8 9 8H14M10 4L14 8L10 12M-14 8H-10Q-6 8 -4 5M4 -5Q6 -8 10 -8H14M10 -12L14 -8L10 -4" fill="none" stroke="currentColor" stroke-width="3.25" stroke-linecap="square" />
           </svg>
@@ -64,9 +65,16 @@
       </div>
       <div id="finds" class="answers"></div>
     </main>
+    <div id="save-warning" role="alert"></div>
     <dialog id="load-error" aria-labelledby="error-title">
       <h2 id="error-title">Das Rätsel konnte nicht geladen werden.</h2>
       <button type="button">Erneut versuchen</button>
+    </dialog>
+    <dialog id="today-dialog" aria-labelledby="today-title" aria-describedby="today-warning">
+      <h2 id="today-title">Rätsel wechseln?</h2>
+      <p id="today-warning">Danach kannst du diese Runde nicht mehr fortsetzen.</p>
+      <button id="continue" type="button">Weiterspielen</button>
+      <button id="switch" type="button">Heute spielen</button>
     </dialog>
     <dialog id="help-dialog" aria-labelledby="help-title">
       <form method="dialog">
@@ -100,13 +108,15 @@
         </button>
         <button type="submit" aria-label="Schließen">×</button>
       </form>
-      <div>
-        <select aria-label="Rätseltag"></select>
-        <span id="edition"></span>
+      <div id="result-summary">
+        <div>
+          <select aria-label="Rätseltag"></select>
+          <span id="edition"></span>
+        </div>
+        <p id="totals" aria-live="polite"></p>
+        <section id="fingerprint" aria-label="Fingerabdruck"></section>
       </div>
-      <p id="totals" aria-live="polite"></p>
       <div class="answers"></div>
-      <section id="fingerprint" aria-label="Fingerabdruck"></section>
     </dialog>
     <dialog id="sharing" aria-labelledby="share-title">
       <form method="dialog">
@@ -121,6 +131,7 @@
         <span id="dots" aria-hidden="true"></span>
       </section>
       <textarea id="manual" rows="8" aria-label="Text zum Kopieren" readonly hidden></textarea>
+      <span id="share-more" role="img" aria-label="Weiter unten" hidden></span>
       <div id="share-actions">
         <button id="copy" type="button" aria-label="Kopieren" title="Kopieren">
           <svg aria-hidden="true" viewBox="0 0 40 40">

@@ -220,8 +220,28 @@ test("select the whole message when clipboard permission is denied after midnigh
   await page.evaluate(() => window.dispatchEvent(new FocusEvent("focus")));
   const manual = dialog.getByRole("textbox", { name: "Text zum Kopieren" });
   await expect(manual).toBeFocused();
-  await expect(dialog.getByRole("status")).toHaveText("Text markiert");
+  const status = dialog.getByRole("status");
+  await expect(status).toHaveText("Text markiert. Jetzt manuell kopieren.");
   expect(await page.evaluate(() => getSelection()?.toString())).toBe(share);
+  for (const [width, height, size] of [
+    [320, 568, 100],
+    [320, 400, 200],
+    [568, 320, 200],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.addStyleTag({ content: `:root {font-size: ${size}%}` });
+    await expect(status).toBeInViewport({ ratio: 1 });
+    await expect(manual).toBeInViewport({ ratio: 1 });
+    for (const name of ["Kopieren", "Teilen"]) {
+      const action = button(page, name);
+      await expect(action).toBeInViewport({ ratio: 1 });
+      const box = await action.boundingBox();
+      if (!box) throw new Error("Missing action");
+      expect((await status.boundingBox())?.y).toBeGreaterThanOrEqual(
+        box.y + box.height,
+      );
+    }
+  }
   await button(page, "Schließen").tap();
   await button(page, "Ergebnis teilen").tap();
   await expect(manual).toBeHidden();
@@ -252,6 +272,59 @@ for (const outcome of ["resolve", "reject"] as const) {
   });
 }
 
+test("show more below only while the result overflows after resizing or rotating", async ({
+  page,
+}) => {
+  const dialog = await reopenResult(page);
+  const more = dialog.getByRole("img", { name: "Weiter unten" });
+  await expect(more).toBeHidden();
+  await page.setViewportSize({ width: 320, height: 400 });
+  await expect(more).toBeInViewport({ ratio: 1 });
+  expect(await dialog.getByRole("region").textContent()).toBe(share);
+  await page.setViewportSize({ width: 568, height: 320 });
+  await expect(more).toBeHidden();
+  await page.addStyleTag({ content: ":root {font-size: 200%}" });
+  await expect(more).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await expect(more).toBeHidden();
+});
+
+function atMessageEnd(node: Element) {
+  return (
+    node.scrollTop > 0 &&
+    node.scrollHeight - node.clientHeight - node.scrollTop <= 1
+  );
+}
+
+test("swipe to scroll the enlarged result message", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 400 });
+  const dialog = await reopenResult(page);
+  await page.addStyleTag({ content: ":root {font-size: 200%}" });
+  const preview = dialog.getByRole("region", { name: "Nachricht" });
+  const more = dialog.getByRole("img", { name: "Weiter unten" });
+  await expect(more).toBeVisible();
+  const box = await preview.boundingBox();
+  if (!box) throw new Error("Missing message");
+  const touch = await page.context().newCDPSession(page);
+  const x = box.x + box.width / 2;
+  const before = await preview.evaluate((node) => node.scrollTop);
+  for (const fraction of [0.9, 0.7, 0.5, 0.3, 0.1]) {
+    await touch.send("Input.dispatchTouchEvent", {
+      type: fraction === 0.9 ? "touchStart" : "touchMove",
+      touchPoints: [{ x, y: box.y + box.height * fraction }],
+    });
+  }
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await expect
+    .poll(() => preview.evaluate((node) => node.scrollTop))
+    .toBeGreaterThan(before);
+});
+
 test("scroll a long saved fingerprint without moving either action, even with large text", async ({
   page,
 }) => {
@@ -260,6 +333,7 @@ test("scroll a long saved fingerprint without moving either action, even with la
   const preview = dialog.getByRole("region", { name: "Nachricht" });
   const copy = button(page, "Kopieren");
   const send = button(page, "Teilen");
+  const more = dialog.getByRole("img", { name: "Weiter unten" });
   const text = await preview.textContent();
   const lines = text?.split("\n") ?? [];
   expect(lines.slice(0, 5)).toEqual([
@@ -290,17 +364,11 @@ test("scroll a long saved fingerprint without moving either action, even with la
       close.y + close.height <= message.y ||
         message.x + message.width <= close.x,
     ).toBe(true);
+    await expect(more).toBeInViewport({ ratio: 1 });
     const before = [await copy.boundingBox(), await send.boundingBox()];
     await preview.getByRole("link").press("End");
-    await expect
-      .poll(() =>
-        preview.evaluate(
-          (node) =>
-            node.scrollTop > 0 &&
-            node.scrollHeight - node.clientHeight - node.scrollTop <= 1,
-        ),
-      )
-      .toBe(true);
+    await expect.poll(() => preview.evaluate(atMessageEnd)).toBe(true);
+    await expect(more).toBeHidden();
     expect(
       await preview.evaluate((node) => node.scrollWidth <= node.clientWidth),
     ).toBe(true);
@@ -309,5 +377,6 @@ test("scroll a long saved fingerprint without moving either action, even with la
     );
     await preview.getByRole("link").press("Home");
     await expect.poll(() => preview.evaluate((node) => node.scrollTop)).toBe(0);
+    await expect(more).toBeInViewport({ ratio: 1 });
   }
 });

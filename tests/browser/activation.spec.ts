@@ -2,7 +2,7 @@ import { hash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, test, type BrowserContext, type Route } from "@playwright/test";
 import { dailyExamples } from "../daily-examples.ts";
-import { button, enter, openHistory, submit, tile } from "./play-round.ts";
+import { button, enter, helpButton, openHistory, submit, tile } from "./play-round.ts";
 
 test.skip(
   process.env.ASTREIN_LIVE === "1",
@@ -75,14 +75,14 @@ test("returning online on Tuesday picks up Monday's deployment before the first 
   server.deploy(1);
   await page.clock.setFixedTime(monday);
   await page.goto("/");
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText("Offline spielbar");
   await page.close();
   server.deploy(1, 3);
   const reopened = await context.newPage();
   await reopened.clock.setFixedTime(tuesday);
   await reopened.goto("/");
-  await button(reopened, "Spielhilfe").tap();
+  await helpButton(reopened).tap();
   await expect(reopened.getByRole("dialog")).toContainText(
     "31.03.2026 (Berliner Zeit), Ausgabe 3",
   );
@@ -96,7 +96,7 @@ test("retry recovers an evicted edition after its old URL leaves the deployment"
   server.deploy(1);
   await page.clock.setFixedTime(monday);
   await page.goto("/");
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText("Offline spielbar");
   await page.evaluate(async () => {
     for (const name of await caches.keys())
@@ -122,14 +122,14 @@ test("a prefetched edition waits for Berlin midnight even when Tuesday starts of
   await page.clock.setFixedTime(monday);
   await page.goto("/?daily");
   await expect(tile(page, "S")).toBeVisible();
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText("Offline spielbar");
   server.online = false;
   await context.setOffline(true);
   await page.clock.setFixedTime(tuesday);
   await page.reload();
   await expect(tile(page, "H", "H")).toBeVisible();
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText(
     "31.03.2026 (Berliner Zeit), Ausgabe 3",
   );
@@ -143,7 +143,7 @@ test("reconnecting retries a download even while the previous check is failing",
   server.deploy(1);
   await page.clock.setFixedTime(monday);
   await page.goto("/");
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText("Offline spielbar");
 
   const pending = Promise.withResolvers<Route>();
@@ -165,7 +165,7 @@ test("after a late deployment and interrupted retry an offline player finishes t
   server.deploy(1);
   await page.clock.setFixedTime(monday);
   await page.goto("/");
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText("Offline spielbar");
   server.online = false;
   await context.setOffline(true);
@@ -257,6 +257,54 @@ test.describe("tile lettering", () => {
   });
 });
 
+test("a slow daily puzzle announces loading and supports keyboard retry", async ({
+  context,
+  page,
+}) => {
+  test.skip(
+    !!process.env.ASTREIN_RESTORE,
+    "Earlier clients predate loading feedback",
+  );
+  const server = await deployments(context);
+  server.deploy(1);
+  await page.clock.setFixedTime(monday);
+  const first = Promise.withResolvers<Route>();
+  await page.route("**/editions/1.json", first.resolve, { times: 1 });
+  await page.goto("/", { waitUntil: "commit" });
+  const request = await first.promise;
+  const loading = page.getByLabel("Eingabe").getByRole("status");
+  const shuffle = button(page, "Buchstaben mischen");
+  const roswitha = button(page, "Roswitha anstupsen");
+  await expect(loading).toHaveText("Rätsel wird geladen …");
+  await expect(loading).toBeInViewport();
+  await expect(shuffle).toBeDisabled();
+  await expect(roswitha).toBeDisabled();
+  await expect(helpButton(page)).toBeDisabled();
+
+  await request.abort();
+  const retry = button(page, "Erneut versuchen");
+  await expect(retry).toBeFocused();
+  await expect(page.getByText("Rätsel wird geladen …")).toHaveCount(0);
+
+  const second = Promise.withResolvers<Route>();
+  await page.route("**/editions/1.json", second.resolve, { times: 1 });
+  await page.keyboard.press("Enter");
+  const retried = await second.promise;
+  await expect(loading).toHaveText("Rätsel wird geladen …");
+  await retried.fulfill({
+    contentType: "application/json",
+    body: server.files.get("editions/1.json"),
+  });
+  await expect(tile(page, "S")).toBeVisible();
+  await expect(loading).toBeEmpty();
+  await expect(shuffle).toBeEnabled();
+  await expect(roswitha).toBeEnabled();
+  await expect(button(page, "Wort prüfen")).toBeDisabled();
+  await expect(helpButton(page)).toBeEnabled();
+  await tile(page, "S").tap();
+  await expect(button(page, "Wort prüfen")).toBeEnabled();
+});
+
 test("the first download can be retried and an activation crossed while loading is honored", async ({
   context,
   page,
@@ -283,7 +331,7 @@ test("the first download can be retried and an activation crossed while loading 
   );
   await retry.click();
   await expect(tile(page, "H", "H")).toBeVisible();
-  await button(page, "Spielhilfe").tap();
+  await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText(
     "31.03.2026 (Berliner Zeit), Ausgabe 3",
   );
@@ -303,7 +351,7 @@ for (const fault of [
     server.deploy(1, 2);
     await page.clock.setFixedTime(monday);
     await page.goto("/");
-    await button(page, "Spielhilfe").tap();
+    await helpButton(page).tap();
     const help = page.getByRole("dialog");
     await expect(help).toContainText("Offline spielbar");
     await expect(help).toContainText("Ausgabe 1");
@@ -323,14 +371,14 @@ for (const fault of [
     }
     server.files.set("offline.json", JSON.stringify(manifest));
     await page.reload();
-    await button(page, "Spielhilfe").tap();
+    await helpButton(page).tap();
     await expect(help).toContainText("Offline spielbar");
     await expect(help).toContainText("Ausgabe 1");
     server.online = false;
     await context.setOffline(true);
     await page.clock.setFixedTime(tuesday);
     await page.reload();
-    await button(page, "Spielhilfe").tap();
+    await helpButton(page).tap();
     await expect(help).toContainText("31.03.2026 (Berliner Zeit), Ausgabe 2");
   });
 }

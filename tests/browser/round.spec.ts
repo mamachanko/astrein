@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { button, enter, firstTwelve, submit, tile } from "./play-round.ts";
+import { button, enter, firstTwelve, helpButton, submit, tile } from "./play-round.ts";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
@@ -208,6 +208,35 @@ test("correct the same draft until it includes the required center", async ({
   await expect(page.getByText("S", { exact: true })).toBeVisible();
 });
 
+test("forced colors show a contrasting focus ring inside every shuffled tile", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
+  await button(page, "Buchstaben mischen").press("Enter");
+  const foreground = await page.evaluate(
+    () => getComputedStyle(document.documentElement).color,
+  );
+  for (const letter of [..."WAESNRT"].reverse()) {
+    await page.keyboard.press("Shift+Tab");
+    await expect(tile(page, letter)).toBeFocused();
+    await expect(tile(page, letter)).toHaveCSS("background-color", foreground);
+  }
+});
+
+test("keyboard players can start the next word immediately after scoring or rejection", async ({
+  page,
+}) => {
+  await button(page, "Buchstaben mischen").press("Enter");
+  await tile(page, "W").press("Enter");
+  for (const rest of ["EST", "EST", "WWS"]) {
+    for (const letter of rest) await tile(page, letter).press("Enter");
+    await button(page, "Wort prüfen").press("Space");
+    await expect(tile(page, "W")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("status")).toHaveText("Dein Wort, W");
+  }
+});
+
 test("unknown and repeated words clear the draft and keep the first score", async ({
   page,
 }) => {
@@ -215,30 +244,34 @@ test("unknown and repeated words clear the draft and keep the first score", asyn
   await page.clock.pauseAt(1000);
   const message = page.getByRole("status");
   await submit(page, "STRESS");
-  await expect(
-    page.getByLabel("Eingabe").getByText("+6", { exact: true }),
-  ).toBeVisible();
+  await expect(tile(page, "W")).not.toBeFocused();
+  const points = page.getByLabel("Eingabe").getByText("+6", { exact: true });
+  await page.clock.fastForward(1199);
+  await expect(points).toBeVisible();
+  await page.clock.fastForward(1);
+  await expect(points).toBeHidden();
+
   for (const [word, notice] of [
     ["STRESS", "Schon gefunden!"],
     ["SSSS", "Nicht in der Wortliste"],
   ]) {
     await submit(page, word);
+    await expect(tile(page, "W")).not.toBeFocused();
     await expect(button(page, "Wort prüfen")).toBeDisabled();
+    await expect(page.getByText(word, { exact: true })).toBeHidden();
     await expect(message).toHaveText(notice);
-    await page.clock.fastForward(1199);
-    await expect(message).toHaveText(notice);
-    await page.clock.fastForward(1);
-    await expect(message).toBeEmpty();
+    await page.clock.fastForward(2500);
+    await expect(message).toBeInViewport({ ratio: 1 });
+    await expect(message).toMatchAriaSnapshot(`- status: ${notice}`);
 
-    await submit(page, word);
     await enter(page, "S");
     await expect(message).toHaveText("Dein Wort, S");
-    await page.clock.fastForward(1200);
     await expect(page.getByText("S", { exact: true })).toBeVisible();
     await button(page, "Letzten Buchstaben löschen").tap();
   }
   await expect(page.getByRole("progressbar")).toHaveAttribute("value", "6");
-  await expect(page.getByText("1 Wort", { exact: true })).toBeVisible();
+  await button(page, "1 Wort").tap();
+  await expect(page.getByRole("listitem")).toHaveText(["STRESS+6"]);
 });
 
 for (const [last, points, total, reducedMotion] of [
@@ -263,7 +296,10 @@ for (const [last, points, total, reducedMotion] of [
       await button(page, "Zurück zum Spiel").tap();
     }
 
-    await submit(page, last);
+    await enter(page, last);
+    const check = button(page, "Wort prüfen");
+    if (reducedMotion === "reduce") await check.press("Enter");
+    else await check.tap();
     if (reducedMotion === "reduce") {
       // Check the first view without waiting for a transparent list to fade in.
       const visible = await finds.evaluateAll((rows) =>
@@ -309,14 +345,23 @@ for (const [last, points, total, reducedMotion] of [
 test("read the rules and return to the draft with larger text", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 320, height: 360 });
   await page.addStyleTag({ content: ":root { font-size: 200% }" });
   await enter(page, "ST");
-  const help = button(page, "Spielhilfe");
+  const help = helpButton(page);
   await help.tap();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("80 Punkte");
   await expect(dialog).toContainText("Isogramm");
   await expect(dialog).toContainText("ß");
+  await dialog.hover();
+  await page.mouse.wheel(0, 10000);
+  const end = dialog.getByText(/Beim Neuladen beginnt/);
+  await expect(end).toBeInViewport({ ratio: 1 });
+  await page.mouse.wheel(0, 400);
+  await page.mouse.wheel(0, -600);
+  await expect(end).not.toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await expect(button(page, "Schließen")).toBeInViewport();
   await button(page, "Schließen").tap();
   await expect(dialog).toBeHidden();

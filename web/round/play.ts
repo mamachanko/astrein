@@ -10,10 +10,11 @@ import { setupRoswitha } from "./roswitha.ts";
 import { setupShuffle } from "./shuffle.ts";
 import { element, germanDate } from "./view.ts";
 
+const message = element('#entry [role="status"]');
 const { game, round, share } =
   import.meta.env.MODE === "round"
     ? (await import("./rehearsal.ts")).preview()
-    : await (await import("../main.ts")).dailyGame();
+    : await (await import("../main.ts")).dailyGame(message);
 const daily = game?.result ?? game?.puzzle;
 
 const board = element<HTMLFieldSetElement>("#board");
@@ -21,7 +22,6 @@ const tile = element<HTMLTemplateElement>("#tile");
 const draft = element("#draft");
 const check = element<HTMLButtonElement>("#check");
 const remove = element<HTMLButtonElement>("#delete");
-const message = element('[role="status"]');
 const score = element("#score");
 const count = element<HTMLButtonElement>("#count");
 const progress = element<HTMLProgressElement>("progress");
@@ -34,19 +34,30 @@ function showDraft(value: string, length = value.length) {
   draft.style.setProperty("--length", String(Math.max(1, length)));
 }
 
+const warning = element("#save-warning");
+function showSaveStatus(notice = "") {
+  warning.textContent = notice;
+  element("#resume").textContent =
+    (notice || "Dein Spielstand bleibt in diesem Browser.") +
+    " Ab Mitternacht kannst du weiterspielen oder mit „Heute“ zum neuen Rätsel wechseln. Wenn du zurückkommst oder neu lädst, öffnet sich das aktuelle Rätsel.";
+}
+
+if (daily) showSaveStatus();
+
+function save(order?: number[]) {
+  const notice = game?.save(word, order) ?? "";
+  if (warning.textContent !== notice) showSaveStatus(notice);
+}
+
 function edit(value: string) {
   cancelDelete();
   window.clearTimeout(dismissal);
   message.className = "spoken";
   word = value;
-  game?.save(word);
+  save();
   message.textContent = word ? `Dein Wort, ${word.split("").join(" ")}` : "";
   showDraft(word);
   check.disabled = remove.disabled = !word;
-}
-
-function dismissFeedbackSoon() {
-  dismissal = window.setTimeout(() => edit(""), 1200);
 }
 
 function makeTile(letter: string) {
@@ -110,9 +121,8 @@ remove.onclick = (event) => {
 };
 
 const shuffle = element<HTMLButtonElement>("#shuffle");
-const stopShuffling = setupShuffle(shuffle, outerTiles, game?.order, (order) =>
-  game?.save(word, order),
-);
+shuffle.disabled = false;
+const stopShuffling = setupShuffle(shuffle, outerTiles, game?.order, save);
 window.addEventListener("pagehide", stopShuffling);
 
 function setupFinds(container: HTMLElement) {
@@ -183,25 +193,40 @@ function showScore() {
 }
 
 if (game) {
-  offerToday(game.puzzle.date, element("#today"));
+  const today = element<HTMLButtonElement>("#today");
+  const prompt = element<HTMLDialogElement>("#today-dialog");
+  offerToday(game.puzzle.date, today);
+  today.onclick = () => {
+    if (round.finished || (!word && !round.answers.length))
+      return location.reload();
+    today.focus();
+    prompt.showModal();
+  };
+  element("#continue").onclick = () => prompt.close();
+  element("#switch").onclick = () => location.reload();
   if (!game.result) edit(game.draft);
   finds.append(...round.answers.map(findRow));
   showScore();
 }
 
-check.onclick = () => {
+function clearSubmission(event: MouseEvent) {
+  edit("");
+  if (event.detail === 0 && !round.finished)
+    element<HTMLButtonElement>("button:enabled", board).focus();
+}
+
+check.onclick = (event) => {
   if (round.finished) return;
   const result = round.submit(word);
   roswitha.react(result, round.puzzle.center);
   if (typeof result === "string") {
     if (result === "finished") return;
     if (result === "duplicate" || result === "unknown") {
-      edit("");
+      clearSubmission(event);
       showFeedback(
         message,
         result === "duplicate" ? "Schon gefunden!" : "Nicht in der Wortliste",
       );
-      dismissFeedbackSoon();
       return;
     }
     showFeedback(
@@ -214,7 +239,7 @@ check.onclick = () => {
     );
     return;
   }
-  edit("");
+  clearSubmission(event);
   finds.append(findRow(result));
   showScore();
   showDraft(`+${result.points}`, result.word.length);
@@ -235,15 +260,16 @@ check.onclick = () => {
     });
     finish.focus({ preventScroll: true });
   } else {
-    dismissFeedbackSoon();
+    dismissal = window.setTimeout(() => edit(""), 1200);
   }
 };
 
 const help = element<HTMLButtonElement>("#help");
-help.disabled = false;
+const portrait = element<HTMLButtonElement>("#roswitha");
+help.disabled = portrait.disabled = false;
 const roswitha = setupRoswitha(
   help,
-  element("#roswitha"),
+  portrait,
   element("#reply"),
   element("#reply span"),
 );
@@ -295,8 +321,6 @@ help.onclick = () => {
     const date = germanDate(daily.date);
     summary.hidden = false;
     summary.textContent = `Tagesrätsel vom ${date} (Berliner Zeit), Ausgabe ${daily.edition}.`;
-    element("#resume").textContent =
-      "Dein Spielstand bleibt in diesem Browser. Ab Mitternacht kannst du weiterspielen oder mit „Heute“ zum neuen Rätsel wechseln. Wenn du zurückkommst oder neu lädst, öffnet sich das aktuelle Rätsel.";
     if (round.finished && playedPuzzle)
       summary.textContent += ` Insgesamt waren ${playedPuzzle.points} Punkte möglich. Die Lösungen sind ${playedPuzzle.solutions.join(", ")}.`;
   }

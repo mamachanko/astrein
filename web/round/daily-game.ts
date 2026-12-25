@@ -26,7 +26,6 @@ export function offerToday(date: string, button: HTMLButtonElement) {
     const hour = 3600000;
     window.setTimeout(checkDate, hour - (Date.now() % hour));
   }
-  button.onclick = () => location.reload();
   checkDate();
 }
 
@@ -37,11 +36,12 @@ type SavedGame = {
   order?: number[];
 };
 
-function storedGame() {
+function storedGame(fallback: string | null = null) {
   try {
     return localStorage.getItem(key);
   } catch {
-    return null;
+    // Losing storage access is not evidence that another tab changed the game.
+    return fallback;
   }
 }
 
@@ -123,7 +123,7 @@ export function openDaily(
     if (document.visibilityState !== "visible") return;
     if (
       puzzle.date !== berlinDate(new Date()) ||
-      latest !== storedGame() ||
+      latest !== storedGame(latest) ||
       (!result && readResult(puzzle.date))
     )
       location.reload();
@@ -149,8 +149,11 @@ export function openDaily(
   function save(draft: string, order = game.order) {
     if (!(round instanceof Round)) return;
     // Never let an older tab overwrite a newer puzzle or a completed round.
-    if (latest !== storedGame()) return onReturn();
-    if (round.finished) result = saveResult(puzzle.date, puzzle.edition, round);
+    if (latest !== storedGame(latest)) return onReturn();
+    const finish = round.finished
+      ? saveResult(puzzle.date, puzzle.edition, round)
+      : undefined;
+    if (finish) result = finish.result;
     game.draft = draft;
     game.order = order;
     game.answers = round.answers.map((answer) => answer.word);
@@ -159,8 +162,11 @@ export function openDaily(
       localStorage.setItem(key, value);
       latest = value;
     } catch {
-      // Play can continue in this tab when storage is unavailable or full.
+      if (!finish)
+        return "Spielstand nicht gespeichert. Verlassen oder Neuladen kann ihn löschen.";
     }
+    if (finish && !finish.saved)
+      return "Dein Ergebnis fehlt im Verlauf. Kopiere es vor dem Verlassen oder Neuladen.";
   }
 
   return {

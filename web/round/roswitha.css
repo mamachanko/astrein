@@ -30,6 +30,35 @@ h1 {
   width: 100%;
 }
 
+#help {
+  position: relative;
+}
+
+#help-cue {
+  display: none;
+  position: absolute;
+  inset-inline: 0;
+  bottom: -0.8em;
+  margin-inline: auto;
+  width: fit-content;
+  padding: 0.1em 0.55em;
+  color: var(--paper);
+  background: var(--ink);
+  border-radius: 1em;
+  font-size: min(1rem, 11cqw, 26cqh);
+  font-weight: 650;
+}
+
+#help:focus-visible #help-cue {
+  display: block;
+}
+
+@media (hover: hover) {
+  #help:enabled:hover #help-cue {
+    display: block;
+  }
+}
+
 #reply {
   position: relative;
   padding: 6px 8%;
