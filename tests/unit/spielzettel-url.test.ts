@@ -1,0 +1,79 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { gunzipSync } from "node:zlib";
+import { spielzettelUrl } from "../../web/round/spielzettel-url.ts";
+import { sampleSpielzettel } from "../spielzettel.ts";
+
+const site = "https://astrein.example/test/?daily#old";
+
+function unpack(link: string) {
+  const { hash } = new URL(link);
+  assert.match(hash, /^#z=[\w-]+$/);
+  return JSON.parse(
+    gunzipSync(Buffer.from(hash.slice(3), "base64url")).toString(),
+  );
+}
+
+test("a Spielzettel carries the board, answers and exact events on the static result route", async () => {
+  const link = await spielzettelUrl(sampleSpielzettel, site);
+  assert.equal(link.split("#")[0], "https://astrein.example/test/?runde=1");
+  assert.deepEqual(unpack(link), sampleSpielzettel);
+});
+
+test("the largest answer list keeps exact events at QR-H capacity and switches to totals one byte later", async () => {
+  const answers = Array.from(
+    { length: 80 },
+    (_, i) =>
+      `S${i
+        .toString(7)
+        .padStart(3, "0")
+        .replace(/\d/g, (digit) => "AENRSTW"[Number(digit)])}`,
+  );
+  const events = `A${answers
+    .slice(1)
+    .map((_, i) => `${"M".repeat(i)}DRRA`)
+    .join("")}`;
+  const record = {
+    ...sampleSpielzettel,
+    answers,
+    details: { minutes: 45, events },
+  };
+  const ordinary = await spielzettelUrl(record, site);
+  // Extend the deployment path, independent of the platform's gzip output.
+  const path = `https://astrein.example/test/${"x".repeat(1273 - ordinary.length)}`;
+  const exact = await spielzettelUrl(record, path);
+  assert.equal(exact.length, 1273);
+  assert.deepEqual(unpack(exact), record);
+  const compact = await spielzettelUrl(record, `${path}x`);
+  assert.ok(compact.length <= 1273);
+  assert.deepEqual(unpack(compact), {
+    ...record,
+    details: {
+      minutes: 45,
+      counts: { shuffles: 3081, duplicates: 79, rejected: 158 },
+    },
+  });
+  assert.equal(record.details.events, events);
+});
+
+test("even highly compressible events respect the recipient's unpacked size limit", async () => {
+  const record = {
+    ...sampleSpielzettel,
+    details: { minutes: 38, events: "M".repeat(65536) + "A".repeat(12) },
+  };
+  assert.deepEqual(unpack(await spielzettelUrl(record, site)), {
+    ...record,
+    details: {
+      minutes: 38,
+      counts: { shuffles: 65536, duplicates: 0, rejected: 0 },
+    },
+  });
+});
+
+test("missing details remain unknown and an unrepresentable result never loses answers", async () => {
+  const record = { ...sampleSpielzettel, details: null };
+  assert.deepEqual(unpack(await spielzettelUrl(record, site)), record);
+  await assert.rejects(
+    spielzettelUrl(record, `https://astrein.example/${"x".repeat(1273)}`),
+  );
+});
