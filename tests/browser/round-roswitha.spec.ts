@@ -34,7 +34,7 @@ test.describe("title with a pointer", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 400 });
-    const title = page.getByRole("heading", { level: 1 }).getByRole("button");
+    const title = helpButton(page);
     await expect(title).toHaveAccessibleName(
       "Astrein – Spielhilfe und Ergebnisse",
     );
