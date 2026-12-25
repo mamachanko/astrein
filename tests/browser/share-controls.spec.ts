@@ -23,6 +23,7 @@ test.beforeEach(async ({ page }) => {
       json: {
         corpus: [...testData.corpus].sort(),
         pool: testData.pool,
+        sources: {},
         notices: "Example",
       },
     }),
@@ -72,7 +73,7 @@ test("unavailable or failed file sharing offers the same picture for saving and 
       });
       return calls;
     }, outcome);
-    if (outcome === "unavailable" || outcome === "unsupported") {
+    if (outcome !== "success") {
       const download = page.waitForEvent("download");
       await send.press("Enter");
       const saved = await download;
@@ -158,6 +159,8 @@ test("the two controls and passive preview stay usable with large text after mid
 test("cancelling the share sheet after midnight keeps yesterday's result until an app switch", async ({
   page,
 }) => {
+  const downloads: string[] = [];
+  page.on("download", (file) => downloads.push(file.suggestedFilename()));
   const dialog = await openPreview(page);
   await page.clock.setFixedTime(new Date("2026-04-10T22:00:00Z"));
   await page.evaluate(() => {
@@ -176,6 +179,7 @@ test("cancelling the share sheet after midnight keeps yesterday's result until a
   await switchApp(page, "hidden");
   await switchApp(page, "visible");
   await expect(tile(page, "H", "H")).toBeVisible();
+  expect(downloads).toEqual([]);
 });
 
 test("a late share failure cannot interrupt a different result or today's draft", async ({

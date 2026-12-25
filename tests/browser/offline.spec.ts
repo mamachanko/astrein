@@ -106,6 +106,35 @@ test("returning online on Tuesday picks up Monday's deployment before the first 
   await expect(reopened.getByRole("dialog")).toContainText(
     "31.03.2026 (Berliner Zeit).",
   );
+  await reopened.getByText("Quellen der Wortliste", { exact: true }).tap();
+  await expect(reopened.getByRole("link", { name: "Liste H" })).toHaveAttribute(
+    "href",
+    "https://example.org/H",
+  );
+  await expect(reopened.getByText(/Lizenz H/)).toBeVisible();
+  await reopened.getByRole("link", { name: /Alle Hinweise/ }).tap();
+  await expect(reopened.getByText("Hinweise H")).toBeVisible();
+});
+
+test("a stalled transfer leaves the cached game playable and the next update can finish", async ({
+  context,
+  page,
+}) => {
+  const server = await deployments(context);
+  server.deploy("S");
+  await page.clock.setFixedTime(monday);
+  await page.goto("/");
+  await helpButton(page).tap();
+  await expect(page.getByRole("dialog")).toContainText("Offline spielbar");
+
+  server.deploy("H");
+  const pending = Promise.withResolvers<Route>();
+  await context.route("**/game.json", pending.resolve, { times: 1 });
+  await page.reload({ waitUntil: "commit" });
+  await pending.promise;
+  await expect(tile(page, "S")).toBeVisible({ timeout: 7000 });
+  await page.reload();
+  await expect(tile(page, "H", "H")).toBeVisible();
 });
 
 test("retry recovers evicted game data after a broken update", async ({
@@ -222,6 +251,7 @@ test.describe("tile lettering", () => {
       const letters = center + alphabet.replace(center, "").slice(0, 6);
       return route.fulfill({
         json: {
+          sources: {},
           notices: "Example",
           corpus: [letters, center.repeat(70)],
           pool: [{ letters, center }],

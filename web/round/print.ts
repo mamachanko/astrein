@@ -5,7 +5,7 @@ import {
   validateSpielzettel,
 } from "../../rules/spielzettel.ts";
 import { spielzettelUrl } from "./spielzettel-url.ts";
-import { element, germanDate } from "./view.ts";
+import { element, germanDate, isogramLabel, wordLabel } from "./view.ts";
 
 const ink = "#193898";
 const paper = "#fffef9";
@@ -120,8 +120,8 @@ export async function printSpielzettel(record: Spielzettel) {
   const isograms = countIsograms(result.answers);
   const totals = [
     [result.score, "Punkte"],
-    [words, words === 1 ? "Wort" : "Wörter"],
-    [isograms, isograms === 1 ? "Isogramm" : "Isogramme"],
+    [words, wordLabel(words)],
+    [isograms, isogramLabel(isograms)],
   ] as const;
   ctx.textAlign = "center";
   for (const [i, [value, label]] of totals.entries()) {

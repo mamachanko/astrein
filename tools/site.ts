@@ -49,9 +49,10 @@ export function verifiedGame() {
     JSON.parse(readFileSync("corpus/eligibility.json", "utf8")),
     readFileSync("corpus/familiarity.txt", "utf8"),
   );
-  return JSON.stringify(
-    gameData(words, readFileSync("corpus/CREDITS.txt", "utf8"), selection),
-  );
+  return JSON.stringify({
+    ...gameData(words, readFileSync("corpus/CREDITS.txt", "utf8"), selection),
+    sources: JSON.parse(readFileSync("corpus/sources.json", "utf8")),
+  });
 }
 
 export function writeManifest(directory: string) {

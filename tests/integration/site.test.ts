@@ -45,11 +45,20 @@ test("the site identifies the selected build and new builds ship the latest revi
   );
   if (process.env.ASTREIN_RESTORE) return;
   const data = JSON.parse(readFileSync("dist/game.json", "utf8"));
-  assert.deepEqual(Object.keys(data).sort(), ["corpus", "notices", "pool"]);
+  assert.deepEqual(Object.keys(data).sort(), [
+    "corpus",
+    "notices",
+    "pool",
+    "sources",
+  ]);
   const keys = data.pool.map(({ letters, center }: Board) => letters + center);
   assert.ok(keys.length > 0);
   assert.deepEqual(keys, [...new Set(keys)].sort());
   const { words } = JSON.parse(readFileSync("corpus/generated.json", "utf8"));
   assert.deepEqual(data.corpus, Object.keys(words));
+  assert.deepEqual(
+    data.sources,
+    JSON.parse(readFileSync("corpus/sources.json", "utf8")),
+  );
   assert.equal(data.notices, readFileSync("corpus/CREDITS.txt", "utf8"));
 });

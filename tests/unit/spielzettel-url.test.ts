@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { gunzipSync } from "node:zlib";
-import { spielzettelUrl } from "../../web/round/spielzettel-url.ts";
+import { gunzipSync, gzipSync } from "node:zlib";
+import {
+  readSpielzettel,
+  spielzettelUrl,
+} from "../../web/round/spielzettel-url.ts";
 import { sampleSpielzettel } from "../spielzettel.ts";
 
 const site = "https://astrein.example/test/?daily#old";
@@ -76,4 +79,38 @@ test("missing details remain unknown and an unrepresentable result never loses a
   await assert.rejects(
     spielzettelUrl(record, `https://astrein.example/${"x".repeat(1273)}`),
   );
+});
+
+test("the fragment holds a gzip member with UTF-8 JSON, encoded as URL-safe Base64", async () => {
+  const hash = `#z=${gzipSync(JSON.stringify(sampleSpielzettel)).toString("base64url")}`;
+  assert.deepEqual((await readSpielzettel(hash))?.record, sampleSpielzettel);
+});
+
+test("the reader rejects corrupt, oversized and invalid UTF-8 fragments", async () => {
+  const json = JSON.stringify(sampleSpielzettel);
+  const zipped = gzipSync(json).toString("base64url");
+  // A gzip comment can bloat even an otherwise tiny record.
+  const large = Buffer.from(zipped, "base64url");
+  large[3] |= 16;
+  const comment = Buffer.alloc(3072, 65);
+  const bloated = Buffer.concat([
+    large.subarray(0, 10),
+    comment,
+    Buffer.of(0),
+    large.subarray(10),
+  ]);
+  const malformed = Buffer.concat([
+    Buffer.from('{"extra":"'),
+    Buffer.of(255),
+    Buffer.from(`",${json.slice(1)}`),
+  ]);
+  for (const hash of [
+    `#x=${zipped}`,
+    "#z=!",
+    `#z=${zipped.slice(0, -4)}`,
+    `#z=${bloated.toString("base64url")}`,
+    `#z=${gzipSync(" ".repeat(65536) + json).toString("base64url")}`,
+    `#z=${gzipSync(malformed).toString("base64url")}`,
+  ])
+    assert.equal(await readSpielzettel(hash), undefined);
 });

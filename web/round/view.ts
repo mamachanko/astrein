@@ -13,16 +13,14 @@ export function germanDate(date: string) {
   return date.split("-").reverse().join(".");
 }
 
-export function findRow(answer: Answer, center: string | undefined) {
+export function findRow(answer: Answer, center: string) {
   const row = document.createElement("li");
   const points = document.createElement("span");
   points.textContent = `+${answer.points}`;
   const spelling = document.createElement("div");
-  const parts = center
-    ? answer.word.split(new RegExp(`(${center}+)`))
-    : [answer.word];
+  const parts = answer.word.split(new RegExp(`(${center}+)`));
   for (const part of parts) {
-    if (center && part.startsWith(center)) {
+    if (part.startsWith(center)) {
       const accent = document.createElement("span");
       accent.className = "accent";
       accent.textContent = part;
@@ -33,6 +31,14 @@ export function findRow(answer: Answer, center: string | undefined) {
   return row;
 }
 
+export function wordLabel(words: number) {
+  return words === 1 ? "Wort" : "Wörter";
+}
+
 export function wordCount(words: number) {
-  return `${words} ${words === 1 ? "Wort" : "Wörter"}`;
+  return `${words} ${wordLabel(words)}`;
+}
+
+export function isogramLabel(isograms: number) {
+  return isograms === 1 ? "Isogramm" : "Isogramme";
 }

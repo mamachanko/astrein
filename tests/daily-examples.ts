@@ -66,5 +66,16 @@ export function exampleGame({
   center,
   solutions,
 }: (typeof dailyExamples)[number]) {
-  return { corpus: solutions, pool: [{ letters, center }], notices: "Example" };
+  return {
+    corpus: solutions,
+    pool: [{ letters, center }],
+    sources: {
+      example: {
+        name: `Liste ${center}`,
+        url: `https://example.org/${center}`,
+        notice: `Lizenz ${center}`,
+      },
+    },
+    notices: `Hinweise ${center}`,
+  };
 }

@@ -58,10 +58,11 @@ async function prepare() {
     if (!response.ok) throw new Error("Missing game manifest");
     const files: Files = await response.clone().json();
     await checkManifest(files, cache, known);
+    const signal = AbortSignal.timeout(known["index.html"] ? 3000 : 30000);
     const needed: Request[] = [];
     for (const [path, integrity] of Object.entries(files))
       if (known[path] !== integrity || !has(path))
-        needed.push(new Request(path, { integrity, cache: "reload" }));
+        needed.push(new Request(path, { integrity, cache: "reload", signal }));
 
     // addAll commits these files together. A failed transfer cannot change
     // either the installed page or the puzzles for the next draw.
@@ -71,7 +72,7 @@ async function prepare() {
         await response.arrayBuffer(),
       );
       const integrity = `sha256-${btoa(String.fromCharCode(...new Uint8Array(digest)))}`;
-      needed.push(new Request(manifest, { integrity, cache: "reload" }));
+      needed.push(new Request(manifest, { integrity, cache: "reload", signal }));
       await cache.addAll(needed);
     }
   } catch (error) {

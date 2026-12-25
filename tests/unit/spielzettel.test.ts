@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { gzipSync } from "node:zlib";
-import {
-  readSpielzettel,
-  validateSpielzettel,
-} from "../../rules/spielzettel.ts";
+import { validateSpielzettel } from "../../rules/spielzettel.ts";
 import { sampleSpielzettel as sample } from "../spielzettel.ts";
 
 test("the March 30 Spielzettel scores exactly 80 with one isogram", () => {
@@ -32,6 +28,22 @@ test("every answer must be legal, distinct and needed to cross 80", () => {
     ["WASSERs", ...overshoot.answers],
   ])
     assert.equal(validateSpielzettel({ ...overshoot, answers }), undefined);
+});
+
+test("a first answer worth 80 ends play before a duplicate is possible", () => {
+  const record = { ...sample, answers: ["S".repeat(80)] };
+  const counts = { shuffles: 1, rejected: 2, duplicates: 0 };
+  for (const details of [
+    { minutes: 1, events: "MRRA" },
+    { minutes: 1, counts },
+  ])
+    assert.equal(validateSpielzettel({ ...record, details })?.score, 80);
+  for (const details of [
+    { minutes: 1, events: "DA" },
+    { minutes: 1, events: "AD" },
+    { minutes: 1, counts: { ...counts, duplicates: 1 } },
+  ])
+    assert.equal(validateSpielzettel({ ...record, details }), undefined);
 });
 
 test("version one identifies a real day and a sorted seven-letter board", () => {
@@ -81,38 +93,4 @@ test("details are unavailable, ordered through the winning answer or totals alon
     ].map((events) => ({ minutes: 1, events })),
   ])
     assert.equal(validateSpielzettel({ ...sample, details }), undefined);
-});
-
-test("the fragment holds a gzip member with UTF-8 JSON, encoded as URL-safe Base64", async () => {
-  const hash = `#z=${gzipSync(JSON.stringify(sample)).toString("base64url")}`;
-  assert.deepEqual((await readSpielzettel(hash))?.record, sample);
-});
-
-test("the reader rejects corrupt, oversized and invalid UTF-8 fragments", async () => {
-  const json = JSON.stringify(sample);
-  const zipped = gzipSync(json).toString("base64url");
-  // A gzip comment can bloat even an otherwise tiny record.
-  const large = Buffer.from(zipped, "base64url");
-  large[3] |= 16;
-  const comment = Buffer.alloc(3072, 65);
-  const bloated = Buffer.concat([
-    large.subarray(0, 10),
-    comment,
-    Buffer.of(0),
-    large.subarray(10),
-  ]);
-  const malformed = Buffer.concat([
-    Buffer.from('{"extra":"'),
-    Buffer.of(255),
-    Buffer.from(`",${json.slice(1)}`),
-  ]);
-  for (const hash of [
-    `#x=${zipped}`,
-    "#z=!",
-    `#z=${zipped.slice(0, -4)}`,
-    `#z=${bloated.toString("base64url")}`,
-    `#z=${gzipSync(" ".repeat(65536) + json).toString("base64url")}`,
-    `#z=${gzipSync(malformed).toString("base64url")}`,
-  ])
-    assert.equal(await readSpielzettel(hash), undefined);
 });
