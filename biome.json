@@ -1,6 +1,6 @@
 {
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["cli/**", "rules/**", "tools/**", "web/**", "tests/**", "*.config.ts"] },
+  "files": { "includes": ["rules/**", "tools/**", "web/**", "tests/**", "*.config.ts"] },
   "formatter": { "indentStyle": "space" },
   "linter": { "rules": { "preset": "recommended" } }
 }

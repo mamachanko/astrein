@@ -135,11 +135,11 @@ image offline without opening the link. Signal needs no integration.
   `web/round/` contains the shared game, with `rehearsal.ts` and the test
   edition reserved for the separate local preview.
 - Keep shared rules in `rules/` independent of browser and Node APIs.
-  Node corpus tools live in `tools/corpus/` and the decoder lives in `cli/`.
+  Node corpus tools live in `tools/corpus/`.
   See the [glossary](GLOSSARY.md) for shared terms.
 - `tests/unit/` checks game rules and indexing behavior. `tests/integration/`
-  checks the CLIs and built HTML. `tests/browser/` exercises a fresh browser
-  and direct HTTP requests.
+  checks the corpus tools, release workflows and built HTML.
+  `tests/browser/` exercises a fresh browser and direct HTTP requests.
 
 The repository and site are public. Keep local credentials, family data,
 archives, prototypes and experimental inputs outside the checkout. Review

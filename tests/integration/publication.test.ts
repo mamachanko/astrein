@@ -1,10 +1,7 @@
-import { downloadEdition, reproduce } from "../../tools/editions/read.ts";
+import { downloadEdition } from "../../tools/editions/read.ts";
 import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { gunzipSync } from "node:zlib";
-import { drawPuzzle } from "../../rules/daily.ts";
-import { decodeFingerprint } from "../../rules/fingerprint.ts";
 import { editionData } from "../../tools/editions/archive.ts";
 import { publish } from "../../tools/editions/publish.ts";
 import { ReleaseServer } from "../release-server.ts";
@@ -16,34 +13,14 @@ const example = editionData(
 );
 const run = { repository: "owner/game", token: "test", sha: "a".repeat(40) };
 
-async function puzzle(server: ReleaseServer, edition: number) {
-  const response = await server.fetch(
-    `https://github.com/owner/game/releases/download/edition-${edition}/${edition}.json.gz`,
-  );
-  assert.equal(response.status, 200);
-  const data = JSON.parse(gunzipSync(await response.arrayBuffer()).toString());
-  return {
-    ...drawPuzzle(
-      { ...data, corpus: new Set<string>(data.corpus) },
-      "2026-03-29",
-    ),
-    codec: data.codec,
-  };
+function download(server: ReleaseServer, edition: number) {
+  return downloadEdition(run.repository, edition, server.fetch);
 }
 
-test("a permanent download reproduces the ordered solutions and decodes the finishing word", async () => {
+test("a permanent download retains the exact verified inputs", async () => {
   const server = new ReleaseServer();
   assert.equal(await publish(example, run, server.fetch), 0);
-  const first = await puzzle(server, 0);
-  assert.equal(first.center, "E");
-  assert.equal(first.letters, "AEINRST");
-  assert.deepEqual(first.solutions, [long, "STEIRAN"]);
-  // Rank 4 is the last of two permutations, following the empty list and two singletons.
-  const share = `${"⠁".repeat(20)}⠅`;
-  assert.deepEqual(decodeFingerprint(first, share).answers, [
-    { word: "STEIRAN", points: 10 },
-    { word: long, points: 70 },
-  ]);
+  assert.deepEqual(await download(server, 0), { edition: 0, ...example });
 });
 
 const update = editionData(
@@ -67,16 +44,16 @@ test("a merge during upload leaves a private draft for the current build to resu
   );
   assert.equal(await publish(example, next, server.fetch), 0);
   assert.equal(server.releases.length, 1);
-  assert.deepEqual((await puzzle(server, 0)).solutions, [long, "STEIRAN"]);
+  assert.deepEqual((await download(server, 0)).corpus, [long, "STEIRAN"]);
 });
 
-test("a new spelling shifts positions only in its edition, even across a rollback", async () => {
+test("a new spelling changes only its own archive, even across a rollback", async () => {
   const server = new ReleaseServer();
   assert.equal(await publish(example, run, server.fetch), 0);
   server.main = next.sha;
   assert.equal(await publish(example, next, server.fetch), 0); // visual change
   assert.equal(await publish(update, next, server.fetch), 1);
-  assert.deepEqual((await puzzle(server, 1)).solutions, [
+  assert.deepEqual((await download(server, 1)).corpus, [
     "AARE",
     long,
     "STEIRAN",
@@ -84,12 +61,8 @@ test("a new spelling shifts positions only in its edition, even across a rollbac
   server.main = run.sha;
   assert.equal(await publish(example, run, server.fetch), 0);
   assert.equal(server.releases.length, 2);
-  const old = await puzzle(server, 0);
-  assert.deepEqual(old.solutions, [long, "STEIRAN"]);
-  assert.equal(decodeFingerprint(old, `${"⠁".repeat(20)}⠅`).score, 80);
-  const newer = await puzzle(server, 1);
-  // Ranks 4–9 are pairs. Indices [2, 1] encode the last pair.
-  assert.equal(decodeFingerprint(newer, `⠁⠂${"⠁".repeat(18)}⠊`).score, 80);
+  assert.deepEqual(await download(server, 0), { edition: 0, ...example });
+  assert.deepEqual(await download(server, 1), { edition: 1, ...update });
 });
 
 test("every deployment requires both immutable status and a fresh, intact anonymous download", async () => {
@@ -153,8 +126,8 @@ test("concurrent merges can never publish different data under the same tag", as
   const added = await publish(update, next, server.fetch);
   assert.ok(old !== undefined && added !== undefined);
   assert.notEqual(old, added);
-  assert.deepEqual((await puzzle(server, old)).solutions, [long, "STEIRAN"]);
-  assert.deepEqual((await puzzle(server, added)).solutions, [
+  assert.deepEqual((await download(server, old)).corpus, [long, "STEIRAN"]);
+  assert.deepEqual((await download(server, added)).corpus, [
     "AARE",
     long,
     "STEIRAN",
@@ -212,7 +185,7 @@ test("a failed GitHub upload can leave an empty starter asset for the next run",
   await assert.rejects(publish(example, run, interrupt), /502/);
   server.main = next.sha;
   assert.equal(await publish(example, next, server.fetch), 0);
-  assert.deepEqual((await puzzle(server, 0)).solutions, [long, "STEIRAN"]);
+  assert.deepEqual((await download(server, 0)).corpus, [long, "STEIRAN"]);
 });
 
 test("the publishing command refuses PR and branch runs before contacting GitHub", () => {
@@ -227,25 +200,6 @@ test("the publishing command refuses PR and branch runs before contacting GitHub
     assert.equal(result.status, 1);
     assert.match(result.stderr, /only.*main/i);
   }
-});
-
-test("the archive reader checks the public bytes against the exact edition and rule set", async () => {
-  const server = new ReleaseServer();
-  const edition = await publish(example, run, server.fetch);
-  assert.equal(edition, 0);
-  const old = await downloadEdition(run.repository, edition, server.fetch);
-  assert.deepEqual(reproduce(old, "2026-03-29"), {
-    edition: 0,
-    date: "2026-03-29",
-    letters: "AEINRST",
-    center: "E",
-    solutions: [long, "STEIRAN"],
-    points: 80,
-  });
-  assert.throws(
-    () => reproduce({ ...old, scoring: "unknown" }, "2026-03-29"),
-    /unsupported/i,
-  );
 });
 
 test("a retry after losing the tag creation response cannot reuse that reservation", async () => {
@@ -275,11 +229,20 @@ test("identical contenders racing for a free number leave one readable edition o
   assert.equal(server.releases.length, 1);
 });
 
-test("the publisher refuses a rule it cannot reproduce before making a release", async () => {
+test("the publisher refuses an unsupported rule before making a release", async () => {
   const server = new ReleaseServer();
   await assert.rejects(
     publish({ ...example, scoring: "unknown" }, run, server.fetch),
     /unsupported/i,
   );
   assert.equal(server.releases.length, 0);
+});
+
+test("the publisher checks the archive inputs before reserving a tag", async () => {
+  const server = new ReleaseServer();
+  await assert.rejects(
+    publish({ ...example, sources: [] }, run, server.fetch),
+    /sources/i,
+  );
+  assert.equal(server.tags.size, 0);
 });

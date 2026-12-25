@@ -35,7 +35,6 @@ export function checkEdition(
   if (
     data?.edition !== edition ||
     typeof data.draw !== "string" ||
-    typeof data.codec !== "string" ||
     !Array.isArray(data.corpus) ||
     !data.corpus.length ||
     !data.corpus.every(
@@ -48,14 +47,13 @@ export function checkEdition(
   )
     throw new Error("Invalid edition data");
   if (
+    data.codec !== rulesV1.codec ||
     data.spelling !== rulesV1.spelling ||
     data.scoring !== rulesV1.scoring ||
     data.solutionOrder !== rulesV1.solutionOrder
   )
     throw new Error("Unsupported edition rules");
   if (data.draw !== rulesV1.draw) throw new Error("Unsupported draw rule");
-  if (data.codec !== rulesV1.codec)
-    throw new Error("Unsupported fingerprint codec");
 }
 
 function ordered(values: readonly string[]) {

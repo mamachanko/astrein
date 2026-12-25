@@ -30,7 +30,6 @@ jobs:
       actions: read
     outputs:
       manifest: ${{ steps.stage.outputs.manifest }}
-      decoder: ${{ steps.select.outputs.decoder }}
     steps:
       - &latest
         name: Require current main
@@ -76,17 +75,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node tools/restore.ts stage
       - run: npm ci
-      - run: npm run verify:decoder
-        env:
-          ASTREIN_DEPLOYED_DECODER: ${{ steps.select.outputs.decoder }}
       - run: node --test tests/integration/site.test.ts
       - &chromium
         run: npx playwright install --with-deps chromium --only-shell
       - run: npm run test:e2e -- --project site
         env:
-          ASTREIN_VERIFY_SHARING: "1"
           ASTREIN_DEPLOYED: ${{ steps.select.outputs.deployed }}
-          ASTREIN_DEPLOYED_DECODER: ${{ steps.select.outputs.decoder }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
@@ -132,4 +126,3 @@ jobs:
       - run: npm run test:e2e
         env:
           ASTREIN_LIVE: "1"
-          ASTREIN_DEPLOYED_DECODER: ${{ needs.verify.outputs.decoder }}

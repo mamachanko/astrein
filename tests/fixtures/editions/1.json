@@ -1,7 +1,6 @@
 {
   "edition": 1,
   "draw": "fmix32-v1",
-  "codec": "ordered-v1",
   "spelling": "az-v1",
   "scoring": "points-v1",
   "solutionOrder": "az-v1",

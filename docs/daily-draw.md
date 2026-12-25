@@ -32,7 +32,7 @@ and run `npm run build`. The draw still gives each eligible pair equal weight.
 
 Use the calendar date in `Europe/Berlin`. A reader must supply a real
 calendar date in exactly `YYYY-MM-DD` format. Edition numbers range from
-0 through 65,024 because the fingerprint uses two base-255 cells.
+0 through 65,024.
 
 Use unsigned 32-bit arithmetic with wraparound and zero-fill right
 shifts. For MurmurHash3's `fmix32` finalizer, XOR the value with itself

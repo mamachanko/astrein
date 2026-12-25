@@ -718,11 +718,6 @@ li span {
   padding-inline: 0.4em;
 }
 
-#edition {
-  font-size: 0.875rem;
-  white-space: nowrap;
-}
-
 #result-summary {
   display: contents;
 }

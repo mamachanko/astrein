@@ -12,5 +12,4 @@ playwright-report/
 *.zip
 Astrein-handoff/
 *.prototype.html
-dist-decoder/
 .rehearsal/

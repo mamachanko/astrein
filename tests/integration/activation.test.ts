@@ -4,8 +4,6 @@ import { hash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import test, { type TestContext } from "node:test";
-import { drawPuzzle } from "../../rules/daily.ts";
-import { decodeFingerprint } from "../../rules/fingerprint.ts";
 import { taggedEdition } from "../../tools/editions/activation.ts";
 import { editionData, rulesV1 } from "../../tools/editions/archive.ts";
 import {
@@ -61,20 +59,7 @@ test("tuning eligibility alone preserves the old pool and activates the new one 
     assert.equal(await publish(data, { ...run, sha }, server.fetch), number);
   }
   const archived = await downloadEdition(run.repository, 0, server.fetch);
-  const old = drawPuzzle(
-    { ...archived, corpus: new Set(archived.corpus) },
-    "2026-03-27",
-  );
-  assert.equal(old.center, "A");
-  assert.deepEqual(old.solutions, ["A".repeat(70), "STEIRAN"]);
-  const result = decodeFingerprint(
-    { ...old, codec: archived.codec },
-    `${"⠁".repeat(20)}⠅`,
-  );
-  assert.deepEqual(result.answers, [
-    { word: "STEIRAN", points: 10 },
-    { word: "A".repeat(70), points: 70 },
-  ]);
+  assert.deepEqual(archived.pool, taggedEdition(cwd, original).pool);
 
   const plan = await activationFor(run, 2, "2026-03-30", server.fetch, cwd);
   assert.deepEqual(plan, {

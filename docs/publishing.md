@@ -11,11 +11,9 @@ with write access.
 Only a passing run on `main` can publish. Runs on `main` queue through
 the live check. **Publish and verify edition** archives the verified corpus
 and supplies [the active and pending editions](editions.md#when-a-change-reaches-players)
-from verified downloads. **Publish and verify decoder** checks the public
-GitHub Release. **Verify the archived game before deployment** requires
-both publications and tests the final Pages artifact, including the
-[exact copied message](#check-sharing-before-deployment). Only then can
-**Deploy to Pages** run.
+from verified downloads. **Verify the archived game before deployment**
+tests the final Pages artifact, including [PNG sharing](#check-sharing-before-deployment).
+Only then can **Deploy to Pages** run.
 The workflow checks the head of `main` before starting the archive,
 immediately before publishing a draft and before deploying to Pages.
 If a newer merge has landed at any of those checks, the run skips
@@ -34,7 +32,7 @@ These settings live outside Git. Repository administration, access to the
 owner's GitHub Pages settings and DNS access for `maxbrauer.com` are needed.
 
 Before merging edition publication, enable [immutable releases](editions.md#before-the-first-merge).
-Only the edition and decoder publication jobs need contents write access.
+Only the edition publication job needs contents write access.
 
 1. Enable GitHub Actions. Run the workflow on a PR to register the job
    names. In **Settings → Rules → Rulesets**, target the default branch
@@ -90,75 +88,16 @@ deployed commit and `noindex`. To verify that a failed build preserved
 the site, compare the live revision before and after the failed run and
 check that **Deploy to Pages** was skipped.
 
-## Release the decoder
-
-Keep [immutable releases](editions.md#before-the-first-merge) enabled.
-GitHub Actions uses its built-in repository token. Readers install from
-a public GitHub Release, so no npm registry setup or credentials are needed.
-
-1. For a code or package change, bump the stable semantic version in
-   [cli/package.json](../cli/package.json) and update the URL in the
-   [guide](../cli/README.md). For example, ship a correction to 1.0.0 as
-   1.0.1. Preserve all earlier releases. A compatible corpus change leaves
-   the package untouched.
-2. Run `npm run pack:decoder` and inspect the archive under `dist-decoder/`
-   with `tar -tvf dist-decoder/astrein-1.0.0.tgz` using the proposed version.
-   Review the generated JavaScript and guide. Only the executable, manifest,
-   guide and MIT notice belong there. Keep edition data, credentials and
-   personal material out. The root package stays private.
-3. Run the [six checks](../README.md#check-a-change). Integration tests
-   compare two clean builds and run npx and an installed command against
-   a local fixture outside the checkout. After checks and edition publication
-   on `main`, **Publish and verify decoder** takes the tested tarball from
-   the integration job and verifies both draft assets before publishing
-   `decoder-v1.0.0/astrein-1.0.0.tgz` and its `.sha256` file for that version.
-   The job rechecks the head of `main` and confirms release immutability.
-4. The job compares the anonymous download to the tested bytes. It runs
-   `npm run verify:decoder` to check the published package from a fresh home
-   with the [invented edition 0 share](../cli/README.md#try-it-with-npx).
-   The command verifies the checksum, runs npx, installs the package, clears
-   npm's cache and repeats the decode with network fetches disabled.
-   A mismatch in the date, puzzle, totals or any ordered answer fails the job.
-
-Run `npm run verify:decoder` from the checkout to repeat the public check
-without publishing anything.
-
-For an interrupted publication, rerun **Astrein** on current `main`.
-Identical bytes resume the matching draft or verify the existing release.
-A changed tarball under an existing version fails. Investigate unexpected
-differences or a bad checksum before bumping the version in a corrective PR.
-Never replace historical assets or move their tags.
-
 ## Check sharing before deployment
 
-On each release the [browser check](../tests/browser/sharing.spec.ts)
-plays an invented round from archived edition 0. It compares the copied
-message with the fixed example in the guide and adds a spelling that
-shifts the solution order in a simulated replacement. It disconnects
-the browser and opens the original result from history. Copy and
-simulated system sharing must reproduce the message without a network
-request. No message is sent. After deployment, the live check opens
-that same HTTPS link in a clean browser and plays today's puzzle.
+The [browser check](../tests/browser/sharing.spec.ts) plays a sample round
+and captures the file passed to the system share sheet. It scans the PNG
+at full and chat sizes and opens the recovered link in a second browser
+with an unfinished round. The recipient can reveal the ordered answers
+without disturbing their own game. After a simulated corpus change, the
+sender goes offline and shares the same result from history. The test
+compares the recovered [Spielzettel](spielzettel.md) each time.
 
-The published CLI reads the exact copy through npx and the later copy
-through an offline installation. Both must match the independently
-checked date, edition, puzzle, ordered words, points, flags and totals.
-The check also plays a past date with each active and pending edition
-in the final artifact and submits those copies to the published decoder.
-
-To repeat this check online, unpack the final `github-pages` artifact for
-the commit under test into `dist/` and run the following command.
-
-```sh
-ASTREIN_VERIFY_SHARING=1 npm run test:e2e -- --project site
-```
-
-Local builds use number 0 for the checkout's corpus. Their messages may
-require different data from the published archive. The ordinary PR checks
-use local fixtures and do not require a published candidate.
-
-Before changing the format, add a fixed example with independent expected
-answers to [the verification](../tools/decoder/verify.ts) and play that
-example in the browser check. Keep earlier examples. If the package,
-archive or a decode fails verification, Pages keeps the previous client.
-Fix the incompatibility through a PR and rerun the workflow.
+Run `npm run build` and `npm run test:e2e -- --project site sharing.spec.ts`
+to repeat this check locally. The test uses an invented round and sends
+no message.

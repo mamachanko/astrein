@@ -103,7 +103,6 @@ export type DrawEdition = Readonly<{
   pool: readonly Board[];
 }>;
 
-// Two base-255 fingerprint cells encode editions from 0 up to this limit.
 export const editionLimitExclusive = 255 ** 2;
 
 export function isEditionNumber(edition: number) {
