@@ -329,7 +329,13 @@ test("invalid saved puzzles leave today's puzzle playable", async ({
     await page.evaluate((puzzle) => {
       localStorage.setItem(
         "astrein.daily",
-        JSON.stringify({ puzzle, answers: [], draft: "ST" }),
+        JSON.stringify({
+          puzzle,
+          answers: [],
+          draft: "ST",
+          events: "",
+          elapsed: 5000,
+        }),
       );
     }, invalid);
     await page.reload();

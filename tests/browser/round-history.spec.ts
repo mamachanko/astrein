@@ -62,7 +62,7 @@ test("review the complete result offline without disturbing today's draft", asyn
   const { previous, next, announcement } = pager(page);
   await expect(announcement).toHaveText("Seite 1 von 2");
   const rows = result.getByRole("listitem");
-  expect((await rowInk(rows.first())).colors).toEqual(new Set([cobalt]));
+  expect((await rowInk(rows.first())).accentedLetters).toBe("SS");
   const first = await rows.allTextContents();
   await next.press("Enter");
   await expect(announcement).toHaveText("Seite 2 von 2");
@@ -118,7 +118,7 @@ test("review the complete result offline without disturbing today's draft", asyn
   await enter(page, "WE", "E");
   const history = await openHistory(page);
   const water = await rowInk(history.getByRole("listitem").first());
-  expect(water.colors).toEqual(new Set([cobalt]));
+  expect(water.accentedLetters).toBe("SS");
 });
 
 test("a saved finish takes precedence over a stale draft when storage fills up", async ({
@@ -129,6 +129,9 @@ test("a saved finish takes precedence over a stale draft when storage fills up",
   await page.goto("/?daily");
   for (const word of solutions.slice(0, -1)) await submit(page, word);
   await enter(page, "WESTEN");
+  const stale = await page.context().newPage();
+  await stale.goto("/?daily");
+  await expect(stale.getByText("WESTEN", { exact: true })).toBeVisible();
   await page.evaluate(() => {
     const write = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key, value) {
@@ -141,6 +144,8 @@ test("a saved finish takes precedence over a stale draft when storage fills up",
   await expect(page.getByText("80 / 80")).toBeVisible();
   await expect(page.getByRole("alert")).toBeHidden();
   await expect(button(page, "Ergebnis teilen")).toBeVisible();
+  await button(stale, "Letzten Buchstaben löschen").tap();
+  await expect(stale.getByText("80 / 80")).toBeVisible();
   await page.reload();
   await expect(page.getByText("80 / 80")).toBeVisible();
   await expect(page.getByRole("listitem").last()).toHaveText("WESTEN+6");
@@ -153,7 +158,7 @@ test("a saved finish takes precedence over a stale draft when storage fills up",
 });
 
 async function openAfterUpdate(page: Page, date = dailyExamples[0].date) {
-  // The previous preview kept one round. This edition also accepted WAREN.
+  // A finish whose history write failed. The original corpus also accepted WAREN.
   const { instant, ...puzzle } = dailyExamples[0];
   await page.clock.setFixedTime(new Date(dailyExamples[1].instant));
   await page.goto("/");
@@ -168,6 +173,8 @@ async function openAfterUpdate(page: Page, date = dailyExamples[0].date) {
             solutions: [...puzzle.solutions, "WAREN"].sort(),
             points: 86,
           },
+          events: "AAAAAAAAAAAAA",
+          elapsed: 420000,
           answers: puzzle.solutions,
           draft: "",
         }),
@@ -195,14 +202,14 @@ test("returning to a finished date keeps the original edition and the newer draf
   await page.clock.setFixedTime(new Date(dailyExamples[0].instant));
   await page.reload();
   await expect(page.getByText("81 / 80")).toBeVisible();
-  expect((await rowInk(page.getByRole("listitem").last())).colors).toEqual(
-    new Set([cobalt]),
-  );
+  expect(
+    (await rowInk(page.getByRole("listitem").last())).accentedLetters,
+  ).toBe("EE");
   await expect(button(page, "Wort prüfen")).toBeHidden();
   await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText("Ausgabe 0");
   await expect(page.getByRole("dialog")).not.toContainText("Die Lösungen");
-  await expect(page.getByRole("dialog")).not.toContainText("Das rote E");
+  await expect(page.getByRole("dialog")).toContainText("Das rote E");
   await page.clock.setFixedTime(new Date(dailyExamples[1].instant));
   await page.reload();
   await expect(page.getByText("STER", { exact: true })).toBeVisible();
@@ -224,7 +231,7 @@ test("keep a completed day from before the update when the corpus changes", asyn
   expect((await rowInk(first)).accentedLetters).toBe("S");
   const date = result.getByRole("combobox", { name: "Rätseltag" });
   await date.selectOption("29.03.2026");
-  expect((await rowInk(first)).colors).toEqual(new Set([cobalt]));
+  expect((await rowInk(first)).accentedLetters).toBe("E");
   await expect(result).toContainText("Ausgabe 0");
   await expect(result).toContainText("81 Punkte · 13 Wörter · 1 Isogramm");
   // Length 13 of 14, skipping the ninth solution, gives rank 62,618,582,558.
@@ -275,36 +282,35 @@ test("ignore damaged and unfinished results without losing a new finish", async 
   await page.clock.setFixedTime(new Date(instant));
   await page.goto("/");
   await page.evaluate((puzzle) => {
-    const unfinished = {
-      score: 6,
-      edition: 1,
-      fingerprint: "⠁⠂⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⡉⠉⣶⡿",
-      answers: [{ word: "WASSER", points: 6, isogram: false }],
+    const record = {
+      v: 1,
+      letters: puzzle.letters,
+      center: puzzle.center,
+      answers: puzzle.solutions,
+      details: null,
     };
     localStorage.setItem("astrein.result.2026-03-27", "broken");
     for (const [date, changes] of [
-      [
-        "2026-03-26",
-        {
-          score: 80,
-          answers: [
-            { word: "ABCDEFGH".repeat(10), points: 80, isogram: false },
-          ],
-        },
-      ],
-      ["2026-03-28", {}],
-      ["2026-03-29", { score: 80 }],
-      [puzzle.date, { score: 80, fingerprint: "broken" }],
+      ["2026-03-26", { answers: ["ABCDEFGH".repeat(10)] }],
+      ["2026-03-28", { answers: ["WASSER"] }],
+      ["2026-03-29", { date: "2026-03-28" }],
+      [puzzle.date, { details: { minutes: 1, events: "A" } }],
     ] as const)
       localStorage.setItem(
         `astrein.result.${date}`,
-        JSON.stringify({ ...unfinished, date, ...changes }),
+        JSON.stringify({
+          record: { ...record, date, ...changes },
+          edition: 1,
+          fingerprint: "⠁⠂⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⡉⠉⣶⡿",
+        }),
       );
     localStorage.setItem(
       "astrein.daily",
       JSON.stringify({
         puzzle: { ...puzzle, edition: 1 },
         answers: puzzle.solutions.slice(0, -1),
+        elapsed: 90000,
+        events: "AAAAAAAAAAA",
         draft: "",
       }),
     );

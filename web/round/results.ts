@@ -1,79 +1,72 @@
-import { isPuzzleDate } from "../../rules/daily.ts";
 import {
   encodeFingerprint,
   fingerprintEdition,
 } from "../../rules/fingerprint.ts";
+import { resultAnswers, type Round } from "../../rules/round.ts";
 import {
-  answerPoints,
-  isIsogram,
-  resultAnswers,
-  type Round,
-  targetScore,
-} from "../../rules/round.ts";
-import { corpusSpelling } from "../../rules/spelling.ts";
+  type Spielzettel,
+  validateSpielzettel,
+} from "../../rules/spielzettel.ts";
 
-export type Result = {
-  date: string;
+type SavedResult = {
+  record: Spielzettel;
   edition: number;
+  fingerprint: string;
+};
+
+export type Result = SavedResult & {
+  date: string;
   score: number;
   answers: ReturnType<typeof resultAnswers>;
-  fingerprint: string;
 };
 
 const prefix = "astrein.result.";
 
-export function readResult(date: string) {
+export function readResult(date: string): Result | undefined {
   try {
-    const result: Result | null = JSON.parse(
+    const saved: SavedResult | null = JSON.parse(
       localStorage.getItem(prefix + date) ?? "null",
     );
-    if (
-      !result ||
-      date !== result.date ||
-      !isPuzzleDate(date) ||
-      fingerprintEdition(result.fingerprint) !== result.edition ||
-      !Array.isArray(result.answers)
-    )
-      return;
-
-    // Check the saved round on its own, without today's board or corpus.
-    let total = 0;
-    const seen = new Set<string>();
-    for (const { word, points, isogram } of result.answers) {
-      if (
-        total >= targetScore ||
-        typeof word !== "string" ||
-        corpusSpelling(word) !== word ||
-        seen.has(word) ||
-        points !== answerPoints(word) ||
-        isogram !== isIsogram(word)
-      )
-        return;
-      seen.add(word);
-      total += points;
-    }
-    if (total >= targetScore && total === result.score) return result;
+    if (!saved || saved.record?.date !== date) return;
+    const { edition, fingerprint } = saved;
+    if (fingerprintEdition(fingerprint) !== edition) return;
+    const result = validateSpielzettel(saved.record);
+    if (result) return { ...result, date, edition, fingerprint };
   } catch {
     // An unreadable day should not hide the rest of the history.
   }
 }
 
-export function saveResult(date: string, edition: number, round: Round) {
+export function saveResult(
+  date: string,
+  edition: number,
+  round: Round,
+  { events, elapsed }: { events: string; elapsed: number | null },
+) {
   const saved = readResult(date);
   if (saved) return { result: saved, saved: true };
   const answers = resultAnswers(round);
-  const result: Result = {
-    date,
+  const stored: SavedResult = {
+    record: {
+      v: 1,
+      date,
+      letters: [...round.puzzle.letters].sort().join(""),
+      center: round.puzzle.center,
+      answers: answers.map(({ word }) => word),
+      details:
+        elapsed === null
+          ? null
+          : { minutes: Math.max(1, Math.round(elapsed / 60000)), events },
+    },
     edition,
-    score: round.score,
-    answers,
     fingerprint: encodeFingerprint(
       { ...round.puzzle, edition, codec: "ordered-v1" },
       answers.map(({ word }) => word),
     ),
   };
+  const result: Result = { ...stored, date, score: round.score, answers };
   try {
-    localStorage.setItem(prefix + date, JSON.stringify(result));
+    localStorage.setItem(prefix + date, JSON.stringify(stored));
   } catch {
     return { result, saved: false };
   }

@@ -67,20 +67,28 @@ async function deployments(context: BrowserContext) {
   return state;
 }
 
-for (const draft of ["", "HAM"]) {
-  test(`the early launch ${draft ? "preserves a draft" : "replaces an untouched board"}`, async ({
+for (const [state, draft] of [
+  ["untouched", ""],
+  ["started", "HAM"],
+  ["erased", ""],
+]) {
+  test(`an update draws a new puzzle only for an untouched board (${state})`, async ({
     context,
     page,
   }) => {
     const server = await deployments(context);
     server.deploy(0);
-    await page.clock.setFixedTime(new Date("2026-12-25T12:00:00Z"));
+    await page.clock.install({ time: new Date("2026-03-30T11:59:00Z") });
+    await page.clock.pauseAt(new Date("2026-03-30T12:00:00Z"));
     await page.goto("/");
     await expect(tile(page, "H", "H")).toBeVisible();
-    await enter(page, draft, "H");
+    if (state === "erased") {
+      await enter(page, "H", "H");
+      await button(page, "Letzten Buchstaben löschen").tap();
+    } else await enter(page, draft, "H");
     server.deploy(1);
     await page.reload();
-    await expect(draft ? tile(page, "H", "H") : tile(page, "S")).toBeVisible();
+    await expect(state === "untouched" ? tile(page, "S") : tile(page, "H", "H")).toBeVisible();
     await expect(page.locator("#draft")).toHaveText(draft);
   });
 }
