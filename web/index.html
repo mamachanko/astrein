@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="./round/round.css">
     <link rel="stylesheet" href="./round/roswitha.css">
     <link rel="stylesheet" href="./round/sharing.css">
-    <script type="module" src="./round/play.ts"></script>
+    <script type="module" src="./start.ts"></script>
   </head>
   <body>
     <main>
@@ -153,6 +153,25 @@
         </button>
       </form>
     </dialog>
+    <template id="shared-round">
+      <header>
+        <span id="score"></span>
+        <span id="shared-count"></span>
+        <progress value="80" max="80" aria-label="Punkte"></progress>
+      </header>
+      <section>
+        <h2>Spielzettel vom <time></time></h2>
+        <p id="isograms"></p>
+        <p id="details"></p>
+        <details id="sequence" hidden>
+          <summary>Spielverlauf</summary>
+          <p></p>
+        </details>
+        <button id="reveal" type="button" aria-controls="words" aria-expanded="false">Wörter zeigen</button>
+        <ol id="words" aria-label="Gefundene Wörter" hidden></ol>
+      </section>
+      <a href="./">Zum eigenen Spiel</a>
+    </template>
     <template id="found-words">
       <ol aria-label="Gefundene Wörter"></ol>
       <footer>
