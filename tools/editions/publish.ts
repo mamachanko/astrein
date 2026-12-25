@@ -1,4 +1,5 @@
 import { hash } from "node:crypto";
+import { checkRelease } from "../../rules/edition.ts";
 import { editionLimitExclusive } from "../../rules/daily.ts";
 import {
   type Client,
@@ -11,7 +12,7 @@ import {
 } from "../github.ts";
 import { activation, mergedEditions, taggedEdition } from "./activation.ts";
 import { archive, type EditionData } from "./archive.ts";
-import { downloadEdition, type Http, reproduce } from "./read.ts";
+import { downloadEdition, type Http } from "./read.ts";
 import { playerData } from "./site.ts";
 
 function editionNumber(tag: string) {
@@ -58,13 +59,10 @@ async function editions(client: Client) {
 
 function verifier(edition: number, inputs: EditionData) {
   const expected = { edition, ...inputs };
-  const date = "2026-03-29";
-  const puzzle = reproduce(expected, date);
+  checkRelease(expected, edition);
   return (downloaded: typeof expected) => {
     if (JSON.stringify(downloaded) !== JSON.stringify(expected))
       throw new Error("Downloaded edition differs from the verified inputs");
-    if (JSON.stringify(reproduce(downloaded, date)) !== JSON.stringify(puzzle))
-      throw new Error("Downloaded edition cannot reproduce the puzzle");
   };
 }
 
