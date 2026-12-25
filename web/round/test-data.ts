@@ -34,9 +34,7 @@ const corpus = new Set([
   "HATTEST",
 ]);
 
-export const testEdition = {
-  edition: 1,
-  draw: "fmix32-v1",
+export const testData = {
   corpus,
   pool: buildPool(corpus),
 };

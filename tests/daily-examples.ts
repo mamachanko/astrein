@@ -1,4 +1,4 @@
-// Fixed expectations for edition 1, checked independently with integer arithmetic.
+// Fixed expectations for the local preview, checked independently with integer arithmetic.
 // Its pool, in order, is AEHMRST/H, AENRSTW/E, AENRSTW/S.
 const hamster = [
   "HAERTER",
@@ -44,8 +44,8 @@ export const dailyExamples = [
     points: 81,
   },
   {
-    instant: "2026-03-29T22:00:00Z",
-    date: "2026-03-30",
+    instant: "2026-04-09T22:00:00Z",
+    date: "2026-04-10",
     letters: "AENRSTW",
     center: "S",
     solutions: wartens,

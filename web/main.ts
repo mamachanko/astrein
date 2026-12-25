@@ -1,5 +1,5 @@
 import sources from "../corpus/sources.json" with { type: "json" };
-import { berlinDate, type DrawEdition } from "../rules/daily.ts";
+import { berlinDate, type PuzzleData } from "../rules/daily.ts";
 import { openDaily } from "./round/daily-game.ts";
 import { nativePromptOpen, showShare } from "./round/sharing.ts";
 import { element } from "./round/view.ts";
@@ -26,7 +26,8 @@ async function download() {
   for (;;) {
     const number = current();
     const response = await fetch(`./editions/${number}.json`);
-    const data: Omit<DrawEdition, "corpus"> & {
+    const data: Omit<PuzzleData, "corpus"> & {
+      edition: number;
       corpus: string[];
       notices: string;
     } = await response.json();
@@ -37,7 +38,7 @@ async function download() {
       new Blob([data.notices], { type: "text/plain;charset=utf-8" }),
     );
     return openDaily(
-      { ...data, corpus: new Set(data.corpus) },
+      { pool: data.pool, corpus: new Set(data.corpus) },
       nativePromptOpen,
     );
   }

@@ -15,9 +15,7 @@ export function activation(changes: Change[], today: string) {
   let pending: { edition: number; from: string } | undefined;
   for (const { merged, edition } of changes) {
     const day = berlinDate(new Date(merged));
-    // Launch the first filtered draw on its merge date, before public play.
-    const earlyLaunch = edition === 1 && day === "2026-12-25" && today === day;
-    if (day < today || earlyLaunch) {
+    if (day < today) {
       active = edition;
       pending = undefined;
     } else if (active === edition) pending = undefined;
