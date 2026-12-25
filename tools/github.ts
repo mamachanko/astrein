@@ -1,6 +1,6 @@
 import { hash } from "node:crypto";
-import type { Http } from "../cli/release.ts";
 
+export type Http = (url: string, init?: RequestInit) => Promise<Response>;
 export type Run = { repository: string; token: string; sha: string };
 export function publicationRun() {
   const {

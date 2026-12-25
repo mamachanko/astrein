@@ -29,7 +29,7 @@ test.skip(
 );
 test.use({ hasTouch: true, reducedMotion: "reduce" });
 
-test("a restored client reads a newer result offline and finishes its saved round on the original edition", async ({
+test("a restored client reads a newer result offline and finishes its saved round on the original board", async ({
   context,
   page,
 }, info) => {
@@ -132,7 +132,6 @@ test("a restored client reads a newer result offline and finishes its saved roun
   await expect(page.getByText("HAE", { exact: true })).toBeVisible();
   expect(await letterOrder()).toEqual(shuffled);
   const history = await openHistory(page);
-  await expect(history).toContainText("Ausgabe 1");
   await expect(history.getByRole("listitem").first()).toHaveText("WASSER+6");
   await history.getByRole("button", { name: "Ergebnis teilen" }).tap();
   await expect(
@@ -152,7 +151,6 @@ test("a restored client reads a newer result offline and finishes its saved roun
     "11.04.2026",
     "10.04.2026",
   ]);
-  await expect(finished).toContainText("Ausgabe 1");
   await expect(finished.getByRole("listitem").first()).toHaveText("HAERTER+7");
 });
 

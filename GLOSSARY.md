@@ -50,13 +50,10 @@ A **solution word** that uses each of the seven letters of a **daily puzzle** ex
 The sum of the points earned in a **round**, including any points above 80. Each four-letter **answer** earns 1 point, each **isogram** earns 10 points in total, and every other **answer** earns 1 point per letter.
 
 **Result**  
-The full **score** and complete **answer list** from a finished **round**. A result keeps its **puzzle date** and **edition** even if the player finishes or shares it later.
+The full **score** and complete **answer list** from a finished **round**. A result keeps its **puzzle date**, letters, **center letter** and any recorded round details even if the player shares it later.
 
-**Fingerprint**  
-The part of a shared **result** that identifies the **edition** and lets a reader recover the player’s **answer list** without displaying the words in plain sight.
-
-**Decoder**  
-A tool that uses the **puzzle date**, **fingerprint** and matching puzzle data to recover the **answer list** and calculate the **score**, word count and **isogram** count offline.
+**Spielzettel**\
+A PNG showing the **puzzle date**, **score**, word count and **isogram** count. Its QR links to a read-only **result**. The [link itself](docs/spielzettel.md) carries the board, ordered **answers** and recorded details, so the reader can recover the round offline.
 
 ## Family standings
 

@@ -100,7 +100,7 @@ function resume(stored: string | null, date: string) {
     if (puzzle.date === date) return { game, round };
     if (round.finished) {
       // Retry a failed history write before replacing yesterday's draft.
-      saveResult(puzzle.date, puzzle.edition, round, game);
+      saveResult(puzzle.date, round, game);
     }
   } catch {
     // A blocked or unreadable store must not prevent play.
@@ -190,7 +190,7 @@ export function openDaily(
       game.events += "M";
     }
     const finish = round.finished
-      ? saveResult(date, game.puzzle.edition, round, game)
+      ? saveResult(date, round, game)
       : undefined;
     if (finish) result = finish.result;
     game.draft = draft;

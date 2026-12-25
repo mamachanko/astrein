@@ -281,9 +281,8 @@ function offerHistory() {
       button.hidden = false;
       button.onclick = () => share(result);
     }
-    const { answers, score, edition } = result;
+    const { answers, score } = result;
     const isograms = countIsograms(answers);
-    element("#edition").textContent = `Ausgabe ${edition}`;
     element("#totals").textContent =
       `${score} Punkte · ${wordCount(answers.length)} · ${isograms} ${isograms === 1 ? "Isogramm" : "Isogramme"}`;
     const center = result.record.center;

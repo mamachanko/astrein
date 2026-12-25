@@ -56,9 +56,7 @@ test("review the complete result offline without disturbing today's draft", asyn
   await page.setViewportSize({ width: 320, height: 480 });
   const result = await openHistory(page);
   await expect(result.getByRole("option")).toHaveText(["10.04.2026"]);
-  await expect(result).toContainText("Ausgabe 1");
   await expect(result).toContainText("80 Punkte · 12 Wörter · 1 Isogramm");
-  await expect(result.getByLabel("Fingerabdruck")).toHaveCount(0);
 
   const { previous, next, announcement } = pager(page);
   await expect(announcement).toHaveText("Seite 1 von 2");
@@ -99,7 +97,6 @@ test("review the complete result offline without disturbing today's draft", asyn
   ]);
   await page.keyboard.press("Escape");
   await expect(open).toBeFocused();
-  await expect(result).toContainText("Ausgabe 1");
   await expect(announcement).toHaveText("Seite 2 von 2");
   await expect(rows.last()).toHaveText("WARTENS+10");
   expect(requests).toEqual([]);
@@ -116,7 +113,7 @@ test("review the complete result offline without disturbing today's draft", asyn
   await submit(page, "STER", "H");
   await expect(page.getByText("10 / 80")).toBeVisible();
 
-  // The same edition and seven letters are also used on a day centered on E.
+  // The same seven letters are also used on a day centered on E.
   await page.clock.setFixedTime(new Date(dailyExamples[0].instant));
   await page.reload();
   await enter(page, "WE", "E");
@@ -197,7 +194,7 @@ test("ignore a completion with an expanded year instead of a puzzle date", async
   await expect(button(page, "Deine Ergebnisse")).toBeHidden();
 });
 
-test("returning to a finished date keeps the original edition and the newer draft", async ({
+test("returning to a finished date keeps the original board and the newer draft", async ({
   page,
 }) => {
   await openAfterUpdate(page);
@@ -210,7 +207,6 @@ test("returning to a finished date keeps the original edition and the newer draf
   ).toBe("EE");
   await expect(button(page, "Wort prüfen")).toBeHidden();
   await helpButton(page).tap();
-  await expect(page.getByRole("dialog")).toContainText("Ausgabe 0");
   await expect(page.getByRole("dialog")).not.toContainText("Die Lösungen");
   await expect(page.getByRole("dialog")).toContainText("Das rote E");
   await page.clock.setFixedTime(new Date(dailyExamples[1].instant));
@@ -235,7 +231,6 @@ test("keep a completed day from before the update when the corpus changes", asyn
   const date = result.getByRole("combobox", { name: "Rätseltag" });
   await date.selectOption("29.03.2026");
   expect((await rowInk(first)).accentedLetters).toBe("E");
-  await expect(result).toContainText("Ausgabe 0");
   await expect(result).toContainText("81 Punkte · 13 Wörter · 1 Isogramm");
 
   await page.setViewportSize({ width: 844, height: 390 });
@@ -249,7 +244,6 @@ test("keep a completed day from before the update when the corpus changes", asyn
   await expect(date).toBeInViewport({ ratio: 1 });
 
   await date.selectOption("10.04.2026");
-  await expect(result).toContainText("Ausgabe 1");
   await expect(result).toContainText("80 Punkte · 12 Wörter · 1 Isogramm");
 
   for (const [width, height] of [
@@ -298,11 +292,7 @@ test("ignore damaged and unfinished results without losing a new finish", async 
     ] as const)
       localStorage.setItem(
         `astrein.result.${date}`,
-        JSON.stringify({
-          record: { ...record, date, ...changes },
-          edition: 1,
-          fingerprint: "⠁⠂⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⡉⠉⣶⡿",
-        }),
+        JSON.stringify({ ...record, date, ...changes }),
       );
     localStorage.setItem(
       "astrein.daily",
