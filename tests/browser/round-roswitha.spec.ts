@@ -138,8 +138,7 @@ test("dismissing Roswitha leaves each correction or notice intact", async ({
   await pauseClock(page);
   const message = page.getByLabel("Eingabe").getByRole("status");
   for (const [letters, quip, feedback] of [
-    ["W", "Vier Buchstaben, bitte!", "Mindestens vier Buchstaben"],
-    ["ARTEN", "Psst! Da fehlt das S.", "Das S fehlt"],
+    ["WARTEN", "Psst! Da fehlt das S.", "Das S fehlt"],
     ["SS", "Das kenn ich ja gar nicht!", "Nicht in der Wortliste"],
   ]) {
     await submit(page, letters);
@@ -220,7 +219,7 @@ test("the portrait phone leaves balanced space for corrections and controls", as
   if (!area) throw new Error("Missing board");
   // Titel R centers the board near 480px on the 844px screen.
   expect(Math.abs(area.y + area.height / 2 - 480)).toBeLessThan(5);
-  await submit(page, "S");
+  await submit(page, "WART");
   expect(await board.boundingBox()).toEqual(area);
   await page.addStyleTag({ content: ":root {font-size: 200%}" });
   const note = await page

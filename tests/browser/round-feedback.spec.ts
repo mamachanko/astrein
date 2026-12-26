@@ -10,20 +10,18 @@ for (const [width, height] of [
   [568, 320],
   [540, 520],
 ]) {
-  test(`the complete short-word correction grows within two lines at ${width} × ${height}`, async ({
+  test(`the missing-center correction and draft grow without overlap at ${width} × ${height}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     const board = page.getByRole("group", { name: "Buchstaben" });
     const start = await board.boundingBox();
-    await submit(page, "S");
+    await submit(page, "WART");
     const message = page.getByLabel("Eingabe").getByRole("status");
-    await expect(message).toMatchAriaSnapshot(
-      "- status: Mindestens vier Buchstaben",
-    );
+    await expect(message).toMatchAriaSnapshot("- status: Das S fehlt");
     const score = page.getByText("0 / 80");
-    const word = page.getByText("S", { exact: true });
+    const word = page.getByText("WART", { exact: true });
     const normal = await fontSize(message);
     const normalScore = await fontSize(score);
     const [normalInk] = await draftInk(page);
@@ -46,15 +44,20 @@ for (const [width, height] of [
     expect(
       note.y + note.height <= start.y || note.x + note.width <= start.x,
     ).toBe(true);
-    expect(note.height).toBeGreaterThan(enlarged * 1.5);
-    expect(note.height).toBeLessThan(enlarged * 2.5);
+    await submit(page, "SS");
+    await expect(message).toHaveText("Nicht in der Wortliste");
+    const notice = await message.boundingBox();
+    if (!notice) throw new Error("Missing notice");
+    expect(notice.height).toBeLessThan(enlarged * 2.5);
+    await expect(message).toBeInViewport({ ratio: 1 });
     expect(await board.boundingBox()).toEqual(start);
   });
 }
 
-test("the checkmark looks pressed and submits only with a draft", async ({
+test("the checkmark looks pressed and submits only from four letters", async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const check = button(page, "Wort prüfen");
   const message = page.getByLabel("Eingabe").getByRole("status");
@@ -67,14 +70,21 @@ test("the checkmark looks pressed and submits only with a draft", async ({
     return { before, pressed };
   }
 
+  await enter(page, "WAR");
+  await expect(check).toBeDisabled();
   const disabled = await pressCheck();
   expect(disabled.pressed).toEqual(disabled.before);
-  await expect(message).toBeEmpty();
+  await expect(message).toHaveText("Dein Wort, W A R");
 
-  await enter(page, "S");
+  await enter(page, "T");
+  await expect(check).toBeEnabled();
   const enabled = await pressCheck();
   expect(enabled.pressed).not.toEqual(enabled.before);
-  await expect(message).toHaveText("Mindestens vier Buchstaben");
+  await expect(message).toHaveText("Das S fehlt");
+
+  await button(page, "Letzten Buchstaben löschen").tap();
+  await expect(check).toBeDisabled();
+  expect(await check.screenshot()).toEqual(disabled.before);
 });
 
 test("the missing-center correction keeps the cobalt arc editable", async ({

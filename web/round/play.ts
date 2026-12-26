@@ -1,4 +1,5 @@
 import { countIsograms, isIsogram } from "../../rules/round.ts";
+import { setupCheck } from "./check.ts";
 import { offerToday } from "./daily-game.ts";
 import { type DraftSource, setupDraft } from "./draft.ts";
 import { playFinish } from "./finish.ts";
@@ -28,6 +29,7 @@ const tile = element<HTMLTemplateElement>("#tile");
 const draft = element("#draft");
 const drawDraft = setupDraft(draft, round.puzzle.center);
 const check = element<HTMLButtonElement>("#check");
+const drawCheck = setupCheck(check);
 const remove = element<HTMLButtonElement>("#delete");
 const score = element("#score");
 const count = element<HTMLButtonElement>("#count");
@@ -64,7 +66,8 @@ function edit(value: string, source: DraftSource = "input") {
   message.textContent = word ? `Dein Wort, ${word.split("").join(" ")}` : "";
   setDraftLength(word);
   drawDraft(word, source);
-  check.disabled = remove.disabled = !word;
+  remove.disabled = !word;
+  drawCheck(word.length, source);
 }
 
 function makeTile(letter: string) {

@@ -57,7 +57,23 @@
         </button>
         <button type="button" id="check" aria-label="Wort prüfen" disabled>
           <svg aria-hidden="true" viewBox="-40 -40 80 80">
-            <circle r="32" fill="currentColor"/>
+            <g class="rim" fill="none" stroke-width="3.8" stroke-linecap="round">
+              <g stroke="#b1bde4">
+                <path id="quarter" pathLength="1" d="M3.05 -29.945A30.1 30.1 0 0 1 29.945 -3.05"/>
+                <use href="#quarter" transform="rotate(90)"/>
+                <use href="#quarter" transform="rotate(180)"/>
+                <use href="#quarter" transform="rotate(270)"/>
+              </g>
+              <g class="charge" stroke="currentColor">
+                <use href="#quarter" opacity="0"/>
+                <use href="#quarter" transform="rotate(90)" opacity="0"/>
+                <use href="#quarter" transform="rotate(180)" opacity="0"/>
+                <use href="#quarter" transform="rotate(270)" opacity="0"/>
+              </g>
+            </g>
+            <circle class="face" r="24.8" fill="#9aa8d7"/>
+            <circle class="solid" r="32" fill="currentColor" opacity="0"/>
+            <circle class="pool" fill="none" stroke="currentColor" opacity="0"/>
             <path d="M-12 0L-4 8L13 -10" stroke="#fffef9" stroke-width="5" stroke-linecap="square" fill="none"/>
           </svg>
         </button>
