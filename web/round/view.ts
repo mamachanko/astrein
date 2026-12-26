@@ -1,4 +1,9 @@
 import type { Answer } from "../../rules/round.ts";
+import {
+  countEvents,
+  roundEvent,
+  type Spielzettel,
+} from "../../rules/spielzettel.ts";
 
 export function element<T extends Element = HTMLElement>(
   selector: string,
@@ -41,4 +46,20 @@ export function wordCount(words: number) {
 
 export function isogramLabel(isograms: number) {
   return isograms === 1 ? "Isogramm" : "Isogramme";
+}
+
+export function eventSummary(details: NonNullable<Spielzettel["details"]>) {
+  const { shuffles, duplicates, rejected } =
+    "counts" in details ? details.counts : countEvents(details.events);
+  return `${shuffles}× gemischt · ${duplicates}× doppelt · ${rejected}× abgelehnt`;
+}
+
+export function eventSequence(events: string) {
+  let accepted = 0;
+  return Array.from(events, (event) => {
+    if (event === roundEvent.answer) return `${++accepted}. Wort`;
+    if (event === roundEvent.shuffle) return "Gemischt";
+    if (event === roundEvent.duplicate) return "Doppelt";
+    return "Abgelehnt";
+  }).join(" → ");
 }
