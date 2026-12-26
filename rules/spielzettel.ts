@@ -1,24 +1,25 @@
-import { isBoard, isPuzzleDate } from "./daily.ts";
-import { resultAnswers, Round, targetScore } from "./round.ts";
+import { type Board, isBoard, isPuzzleDate } from "./daily.ts";
+import { compareFinishes, resultAnswers, Round, targetScore } from "./round.ts";
 
-export type Spielzettel = {
-  readonly v: 1;
-  readonly date: string;
-  readonly letters: string;
-  readonly center: string;
-  readonly answers: readonly string[];
-  readonly details:
-    | null
-    | { readonly minutes: number; readonly events: string }
-    | {
-        readonly minutes: number;
-        readonly counts: {
-          readonly shuffles: number;
-          readonly duplicates: number;
-          readonly rejected: number;
+export type Spielzettel = Board &
+  (
+    | { readonly v: 1 }
+    | { readonly v: 2; readonly optimal: readonly string[] }
+  ) & {
+    readonly date: string;
+    readonly answers: readonly string[];
+    readonly details:
+      | null
+      | { readonly minutes: number; readonly events: string }
+      | {
+          readonly minutes: number;
+          readonly counts: {
+            readonly shuffles: number;
+            readonly duplicates: number;
+            readonly rejected: number;
+          };
         };
-      };
-};
+  };
 
 export const roundEvent = {
   answer: "A",
@@ -54,38 +55,82 @@ export function countEvents(events: string) {
   return counts;
 }
 
-function validDetails(details: Spielzettel["details"], words: number) {
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function validDetails(
+  details: unknown,
+  words: number,
+): details is Spielzettel["details"] {
   if (details === null) return true;
-  if (!Number.isSafeInteger(details?.minutes) || details.minutes < 1)
+  if (
+    !isObject(details) ||
+    typeof details.minutes !== "number" ||
+    !Number.isSafeInteger(details.minutes) ||
+    details.minutes < 1
+  )
     return false;
   if ("events" in details)
-    return !("counts" in details) && validEvents(details.events, words, true);
+    return (
+      !("counts" in details) &&
+      typeof details.events === "string" &&
+      validEvents(details.events, words, true)
+    );
   const { counts } = details;
   return (
-    counts &&
+    isObject(counts) &&
     (words > 1 || counts.duplicates === 0) &&
     [counts.shuffles, counts.duplicates, counts.rejected].every(
-      (count) => Number.isSafeInteger(count) && count >= 0,
+      (count) =>
+        typeof count === "number" && Number.isSafeInteger(count) && count >= 0,
     )
   );
 }
 
+function isWordList(words: unknown): words is readonly string[] {
+  if (!Array.isArray(words) || words.length > targetScore) return false;
+  for (const word of words) if (typeof word !== "string") return false;
+  return true;
+}
+
+function replay(board: Board, words: unknown) {
+  if (!isWordList(words)) return;
+  // The sender decided dictionary membership. Replay all other rules here.
+  const round = new Round({ ...board, corpus: new Set(words) });
+  for (const word of words) {
+    if (typeof round.submit(word) === "string") return;
+  }
+  if (round.finished)
+    return { words, score: round.score, answers: resultAnswers(round) };
+}
+
 export function validateSpielzettel(value: unknown) {
-  const record = value as Spielzettel;
-  if (record?.v !== 1 || !isPuzzleDate(record.date)) return;
-  const { letters, center, answers } = record;
+  if (!isObject(value) || (value.v === 1 && "optimal" in value)) return;
+  const { v, date, letters, center, details } = value;
   if (
-    !isBoard(record) ||
-    !Array.isArray(answers) ||
-    answers.length > targetScore
+    (v !== 1 && v !== 2) ||
+    typeof date !== "string" ||
+    !isPuzzleDate(date) ||
+    typeof letters !== "string" ||
+    typeof center !== "string"
   )
     return;
-  // The sender decided dictionary membership. Replay all other rules here.
-  const round = new Round({ letters, center, corpus: new Set(answers) });
-  for (const word of answers) {
-    if (typeof word !== "string" || typeof round.submit(word) === "string")
-      return;
-  }
-  if (!round.finished || !validDetails(record.details, answers.length)) return;
-  return { record, score: round.score, answers: resultAnswers(round) };
+  const board = { letters, center };
+  if (!isBoard(board)) return;
+  const played = replay(board, value.answers);
+  if (!played || !validDetails(details, played.words.length)) return;
+  const base = { date, letters, center, answers: played.words, details };
+  const { score, answers } = played;
+  if (v === 1)
+    return {
+      record: { ...base, v } satisfies Spielzettel,
+      score,
+      answers,
+      optimal: undefined,
+    };
+  const example = replay(board, value.optimal);
+  if (!example || compareFinishes(answers, example.answers) < 0) return;
+  const record: Spielzettel = { ...base, v, optimal: example.words };
+  return { record, score, answers, optimal: example.answers };
 }

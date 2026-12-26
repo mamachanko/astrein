@@ -5,7 +5,7 @@ import {
   readSpielzettel,
   spielzettelUrl,
 } from "../../web/round/spielzettel-url.ts";
-import { sampleSpielzettel } from "../spielzettel.ts";
+import { comparisonSpielzettel, sampleSpielzettel } from "../spielzettel.ts";
 
 const site = "https://astrein.example/test/?daily#old";
 
@@ -113,4 +113,14 @@ test("the reader rejects corrupt, oversized and invalid UTF-8 fragments", async 
     `#z=${gzipSync(malformed).toString("base64url")}`,
   ])
     assert.equal(await readSpielzettel(hash), undefined);
+});
+
+test("version two announces the comparison route and the fragment carries the entire example", async () => {
+  const link = await spielzettelUrl(comparisonSpielzettel, site);
+  assert.equal(link.split("#")[0], "https://astrein.example/test/?runde=2");
+  assert.deepEqual(unpack(link), comparisonSpielzettel);
+  assert.deepEqual(
+    (await readSpielzettel(new URL(link).hash))?.record,
+    comparisonSpielzettel,
+  );
 });
