@@ -45,6 +45,7 @@ export function drawWord(
   svg.setAttribute("aria-hidden", "true");
   for (const [index, letter] of [...word].entries()) {
     const path = document.createElementNS(namespace, "path");
+    path.classList.add("glyph");
     path.setAttribute("d", glyphs[letter]);
     path.setAttribute("transform", position(index, word.length));
     if (letter === center) path.classList.add("accent");

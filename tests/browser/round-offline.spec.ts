@@ -44,7 +44,9 @@ test("one download lets a traveler reopen and play new Berlin puzzles offline", 
     await expect(logo).toBeVisible();
     await logo.evaluate((image: HTMLImageElement) => image.decode());
     await submit(page, "HHHH", center);
-    await expect(page.getByRole("status")).toHaveText("Nicht in der Wortliste");
+    await expect(page.getByRole("status")).toHaveText(
+      "HHHH. Nicht in der Wortliste.",
+    );
     await enter(page, "H", center);
     await button(page, "Letzten Buchstaben löschen").tap();
     await button(page, "Buchstaben mischen").tap();

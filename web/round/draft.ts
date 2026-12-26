@@ -3,6 +3,15 @@ import { drawWord, spoken } from "./lettering.ts";
 export type DraftSource = "input" | "restore";
 
 const minimumRise = 0.14;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+
+export function canAnimateDraft(draft: HTMLElement) {
+  return (
+    !reduced.matches &&
+    typeof SVGElement.prototype.animate === "function" &&
+    typeof draft.getAnimations === "function"
+  );
+}
 
 function highArc(index: number, length: number) {
   const scale = Math.min(36 / 37, 316 / (length * 32 + 12));
@@ -20,20 +29,21 @@ function highArc(index: number, length: number) {
 }
 
 export function setupDraft(draft: HTMLElement, center: string) {
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  reduced.addEventListener("change", () => {
-    if (!reduced.matches || !draft.getAnimations) return;
-    for (const animation of draft.getAnimations({ subtree: true }))
+  function settle() {
+    for (const animation of draft.getAnimations?.({ subtree: true }) ?? [])
       animation.cancel();
+  }
+  reduced.addEventListener("change", () => {
+    if (reduced.matches) settle();
   });
 
   return function drawDraft(word: string, source: DraftSource) {
-    if (!word) return draft.replaceChildren();
-    const move =
-      source === "input" &&
-      !reduced.matches &&
-      typeof SVGElement.prototype.animate === "function" &&
-      typeof draft.getAnimations === "function";
+    if (!word || draft.querySelector(".reaction")) {
+      settle();
+      draft.replaceChildren();
+      if (!word) return;
+    }
+    const move = source === "input" && canAnimateDraft(draft);
     const previous = move
       ? Array.from(draft.querySelectorAll("path"), (path) => path.getCTM())
       : [];

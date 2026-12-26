@@ -137,14 +137,11 @@ test("dismissing Roswitha leaves each correction or notice intact", async ({
   await page.emulateMedia({ reducedMotion: "reduce" });
   await pauseClock(page);
   const message = page.getByLabel("Eingabe").getByRole("status");
-  for (const [letters, quip, feedback] of [
-    ["WARTEN", "Psst! Da fehlt das S.", "Das S fehlt"],
-    ["SS", "Das kenn ich ja gar nicht!", "Nicht in der Wortliste"],
-  ]) {
-    await submit(page, letters);
-    await button(page, `${quip} · Schließen`).tap();
-    await expect(message).toHaveText(feedback);
-  }
+  await submit(page, "WARTEN");
+  await button(page, "Psst! Da fehlt das S. · Schließen").tap();
+  await expect(message).toHaveText("Das S fehlt");
+  await submit(page, "SS");
+  await expect(helpButton(page)).toBeVisible();
   await submit(page, "NEST");
   await submit(page, "NEST");
   await button(page, "Schon erschnüffelt! · Schließen").tap();

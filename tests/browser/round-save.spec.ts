@@ -183,6 +183,11 @@ test("save the board, answers and qualifying events in play order", async ({
   await button(page, "Buchstaben mischen").tap();
   await submit(page, "WARE");
   await submit(page, "SS");
+  await expect(page.getByRole("status")).toHaveText(
+    "WARESS. Nicht in der Wortliste.",
+  );
+  await page.reload();
+  await expect(page.getByLabel("Eingabe")).toHaveText("");
   await submit(page, "WASSER");
   await page.reload();
   await submit(page, "WASSER");

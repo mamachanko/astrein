@@ -274,7 +274,7 @@ test("keyboard players can start the next word immediately after scoring or reje
   }
 });
 
-test("unknown and repeated words clear the draft and keep the first score", async ({
+test("a duplicate clears the draft and keeps its notice and the first score", async ({
   page,
 }) => {
   await page.clock.install({ time: 0 });
@@ -288,25 +288,19 @@ test("unknown and repeated words clear the draft and keep the first score", asyn
   await page.clock.fastForward(1);
   await expect(points).toBeHidden();
 
-  for (const [word, notice] of [
-    ["STRESS", "Schon gefunden!"],
-    ["SSSS", "Nicht in der Wortliste"],
-  ]) {
-    await submit(page, word);
-    await expect(tile(page, "W")).not.toBeFocused();
-    await expect(button(page, "Wort prüfen")).toBeDisabled();
-    await expect(page.getByText(word, { exact: true })).toBeHidden();
-    await expect(message).toHaveText(notice);
-    await page.clock.fastForward(2500);
-    await expect(message).toBeInViewport({ ratio: 1 });
-    await expect(message).toMatchAriaSnapshot(`- status: ${notice}`);
+  await submit(page, "STRESS");
+  await expect(tile(page, "W")).not.toBeFocused();
+  await expect(button(page, "Wort prüfen")).toBeDisabled();
+  await expect(page.locator("#draft")).toBeEmpty();
+  await page.clock.fastForward(2500);
+  await expect(message).toBeInViewport({ ratio: 1 });
+  await expect(message).toMatchAriaSnapshot("- status: Schon gefunden!");
 
-    await enter(page, "S");
-    await expect(message).toHaveText("Dein Wort, S");
-    await expect(page.locator("#draft")).toHaveText("S");
-    expect((await draftInk(page))[0].color).toBe(coral);
-    await button(page, "Letzten Buchstaben löschen").tap();
-  }
+  await enter(page, "S");
+  await expect(message).toHaveText("Dein Wort, S");
+  await expect(page.locator("#draft")).toHaveText("S");
+  expect((await draftInk(page))[0].color).toBe(coral);
+  await button(page, "Letzten Buchstaben löschen").tap();
   await expect(page.getByRole("progressbar")).toHaveAttribute("value", "6");
   await button(page, "1 Wort").tap();
   await expect(page.getByRole("listitem")).toHaveText(["STRESS+6"]);
@@ -407,6 +401,7 @@ test("read the rules and return to the draft with larger text", async ({
 });
 
 for (const [width, height, size] of [
+  [320, 400, 200],
   [320, 568, 100],
   [390, 844, 200],
   [568, 320, 100],
@@ -424,7 +419,10 @@ for (const [width, height, size] of [
     const initial = await board.boundingBox();
     if (!initial) throw new Error("Missing board");
     await submit(page, "SSSS");
-    const message = page.getByRole("status");
+    await expect(page.getByRole("status")).toHaveText(
+      "SSSS. Nicht in der Wortliste.",
+    );
+    const message = page.getByLabel("Eingabe").locator(".feedback");
     await expect(message).toHaveText("Nicht in der Wortliste");
     await expect(message).toBeInViewport({ ratio: 1 });
     const note = await message.boundingBox();
@@ -470,12 +468,19 @@ for (const [width, height, size] of [
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(width);
-    const draftSize = await word.evaluate(
-      (node) => getComputedStyle(node).fontSize,
-    );
     await button(page, "Wort prüfen").tap();
-    await expect(
-      page.getByLabel("Eingabe").getByText("+14", { exact: true }),
-    ).toHaveCSS("font-size", draftSize);
+    const points = page.getByLabel("Eingabe").getByText("+14", { exact: true });
+    await expect(points).toBeInViewport({ ratio: 1 });
+    const answer = await draftInk(page);
+    expect(answer).toHaveLength(14);
+    const label = await points.boundingBox();
+    if (!label) throw new Error("Missing points");
+    expect(label.y).toBeGreaterThan(
+      Math.max(...answer.map((mark) => mark.bottom)),
+    );
+    expect(
+      label.y + label.height <= initial.y || label.x + label.width <= initial.x,
+    ).toBe(true);
+    expect(await board.boundingBox()).toEqual(initial);
   });
 }
