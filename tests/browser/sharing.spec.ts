@@ -90,7 +90,9 @@ test("a family member scans the shared PNG and an offline reshare preserves the 
       await submit(page, sample.answers[next++]);
     }
   }
-  await expect(page.getByText("80 / 80")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Du" })).toContainText(
+    "80 Punkte",
+  );
   await button(page, "Ergebnis teilen").tap();
   const link = await sendPicture(page);
 

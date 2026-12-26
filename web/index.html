@@ -63,8 +63,16 @@
         </button>
       </div>
       <div id="finish">
-        <h2 tabindex="-1">ASTREIN!</h2>
-        <button id="share-finish" type="button" aria-haspopup="dialog" hidden>Ergebnis teilen</button>
+        <div id="finish-heading">
+          <p class="result-date"></p>
+          <h2 tabindex="-1">Astrein!</h2>
+        </div>
+        <div id="comparison-body">
+          <button id="share-finish" type="button" aria-haspopup="dialog" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M6 10H3v11h18V10h-3"/></svg>
+            Ergebnis teilen
+          </button>
+        </div>
       </div>
       <div id="finds" class="answers"></div>
     </main>

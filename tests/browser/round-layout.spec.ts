@@ -14,7 +14,7 @@ import {
 test.use({ reducedMotion: "reduce" });
 
 for (const puzzle of dailyExamples.slice(0, 2)) {
-  test(`the ${puzzle.points}-point finish clears the progress bar on short phones`, async ({
+  test(`the ${puzzle.points}-point finish keeps both columns aligned on small and enlarged screens`, async ({
     page,
   }) => {
     await page.clock.setFixedTime(new Date(puzzle.instant));
@@ -25,30 +25,55 @@ for (const puzzle of dailyExamples.slice(0, 2)) {
         await tile(page, letter, puzzle.center).press("Enter");
       await button(page, "Wort prüfen").press("Enter");
     }
-    const heading = page.getByRole("heading", { name: "ASTREIN!" });
+    const heading = page.getByRole("heading", {
+      name: puzzle.points === 80 ? "Perfekt gespielt!" : "Astrein!",
+    });
     await expect(heading).toBeFocused();
-    for (const height of [400, 480]) {
-      if (height === 480) {
-        await page.setViewportSize({ width: 320, height });
-        await page.reload();
-      }
-      const bar = await page.getByRole("progressbar").boundingBox();
-      const title = await heading.boundingBox();
-      const share = await button(page, "Ergebnis teilen").boundingBox();
+    await expect(page.getByRole("progressbar")).toBeHidden();
+    const played = page.getByRole("region", { name: "Du" });
+    const best = page.getByRole("region", { name: "Optimum" });
+    await expect(played).toContainText(`${puzzle.points} Punkte`);
+    await expect(best).toContainText(/12\s*Wörter\s*80 Punkte\s*1 Isogramm/);
+    for (const [width, height, size] of [
+      [320, 400, 100],
+      [320, 480, 200],
+      [1180, 700, 200],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.addStyleTag({ content: `:root {font-size: ${size}%}` });
+      const left = await played.boundingBox();
+      const right = await best.boundingBox();
+      if (!left || !right) throw new Error("Missing comparison");
+      expect(left.width).toBeCloseTo(right.width, 0);
+      expect(right.x).toBeCloseTo(left.x + left.width, 0);
+      expect(right.y).toBe(left.y);
+      expect(right.height).toBe(left.height);
+      const label = best.getByRole("heading");
+      expect(
+        await label.evaluate((node) => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          return range.getClientRects().length;
+        }),
+      ).toBe(1);
+      await button(page, "Deine Wörter anzeigen").tap();
       const last = page.getByRole("listitem").last();
       await expect(last).toHaveText("WESTEN+6");
+      await last.scrollIntoViewIfNeeded();
       await expect(last).toBeInViewport({ ratio: 1 });
       expect((await rowInk(last)).accentedLetters).toBe(
         puzzle.center === "E" ? "EE" : "S",
       );
-      const first = await page.getByRole("listitem").first().boundingBox();
-      if (!bar || !title || !share || !first) throw new Error("Missing finish");
-      expect(title.y).toBeGreaterThan(bar.y + bar.height);
-      expect(share.y).toBeGreaterThanOrEqual(title.y + title.height);
-      expect(first.y).toBeGreaterThanOrEqual(share.y + share.height);
-      await expect(page.getByText(`${puzzle.points} / 80`)).toBeInViewport({
-        ratio: 1,
-      });
+      await button(page, "Optimale Lösung anzeigen").tap();
+      await expect(page.getByRole("list")).toHaveCount(2);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(width);
+      const share = button(page, "Ergebnis teilen");
+      await share.scrollIntoViewIfNeeded();
+      await expect(share).toBeInViewport({ ratio: 1 });
+      await button(page, "Optimale Lösung ausblenden").tap();
+      await button(page, "Deine Wörter ausblenden").tap();
     }
   });
 }
@@ -146,8 +171,7 @@ test("keep the play row through review, completion and sharing", async ({
     for (const letter of word) await tile(page, letter).press("Enter");
     await button(page, "Wort prüfen").press("Enter");
   }
-  await expectAligned("Vorige Seite");
-  await expectAligned("Nächste Seite");
+  await expect(button(page, "Deine Wörter anzeigen")).toBeVisible();
   await button(page, "Ergebnis teilen").tap();
   for (const [i, name] of ["Zurück", "Teilen"].entries()) {
     const action = button(page, name);

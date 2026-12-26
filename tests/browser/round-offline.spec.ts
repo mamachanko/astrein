@@ -54,8 +54,12 @@ test("one download lets a traveler reopen and play new Berlin puzzles offline", 
     await expect(page.getByText("10 / 80", { exact: true })).toBeVisible();
     for (const word of solutions)
       if (word !== "HAMSTER") await submit(page, word, center);
-    await expect(page.getByRole("heading", { name: "ASTREIN!" })).toBeVisible();
-    await expect(page.getByText("80 / 80", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Perfekt gespielt!" }),
+    ).toBeVisible();
+    await expect(page.getByRole("region", { name: "Du" })).toContainText(
+      "80 Punkte",
+    );
   }
 });
 

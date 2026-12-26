@@ -118,15 +118,3 @@
   letter-spacing: -0.04em;
   text-wrap: balance;
 }
-
-#shared-result .comparison {
-  container-type: inline-size;
-}
-
-#shared-result .comparison h3 {
-  font-size: min(1rem, 7.5cqw);
-}
-
-#shared-result .comparison section > div {
-  font-size: min(clamp(0.84rem, 3.8vw, 0.95rem), 7.25cqw);
-}

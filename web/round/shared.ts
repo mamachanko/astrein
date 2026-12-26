@@ -1,13 +1,11 @@
 import { countIsograms } from "../../rules/round.ts";
-import {
-  countEvents,
-  roundEvent,
-  type Spielzettel,
-} from "../../rules/spielzettel.ts";
+import type { Spielzettel } from "../../rules/spielzettel.ts";
 import { finishColumn, wordDisclosure } from "./comparison.ts";
 import { readSpielzettel } from "./spielzettel-url.ts";
 import {
   element,
+  eventSequence,
+  eventSummary,
   findRow,
   germanDate,
   isogramLabel,
@@ -91,9 +89,7 @@ function showDetails(details: Spielzettel["details"]) {
     return;
   }
   const { minutes } = details;
-  const { shuffles, duplicates, rejected } =
-    "counts" in details ? details.counts : countEvents(details.events);
-  summary.textContent = `${minutes} ${minutes === 1 ? "Minute" : "Minuten"} · ${shuffles}× gemischt · ${duplicates}× doppelt · ${rejected}× abgelehnt`;
+  summary.textContent = `${minutes} ${minutes === 1 ? "Minute" : "Minuten"} · ${eventSummary(details)}`;
   if ("counts" in details) {
     summary.append(
       document.createElement("br"),
@@ -107,12 +103,6 @@ function showDetails(details: Spielzettel["details"]) {
   sequence.ontoggle = () => {
     const text = element("p", sequence);
     if (!sequence.hasAttribute("open") || text.textContent) return;
-    let accepted = 0;
-    text.textContent = Array.from(details.events, (event) => {
-      if (event === roundEvent.answer) return `${++accepted}. Wort`;
-      if (event === roundEvent.shuffle) return "Gemischt";
-      if (event === roundEvent.duplicate) return "Doppelt";
-      return "Abgelehnt";
-    }).join(" → ");
+    text.textContent = eventSequence(details.events);
   };
 }

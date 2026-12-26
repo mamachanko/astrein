@@ -30,10 +30,14 @@ for (const {
     await button(page, "Schließen").tap();
 
     for (const word of solutions.toReversed()) await submit(page, word, center);
-    await expect(page.getByRole("heading", { name: "ASTREIN!" })).toBeVisible();
     await expect(
-      page.getByText(`${points} / 80`, { exact: true }),
+      page.getByRole("heading", {
+        name: points === 80 ? "Perfekt gespielt!" : "Astrein!",
+      }),
     ).toBeVisible();
+    await expect(page.getByRole("region", { name: "Du" })).toContainText(
+      `${points} Punkte`,
+    );
     await helpButton(page).tap();
     await expect(help).toContainText(`${points} Punkte möglich`);
     await expect(help).toContainText(solutions.join(", "));

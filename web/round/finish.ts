@@ -9,7 +9,6 @@ interface Finish {
   actions: HTMLElement;
   heading: HTMLElement;
   results: HTMLElement;
-  alongside: boolean;
 }
 
 export function playFinish({
@@ -20,7 +19,6 @@ export function playFinish({
   actions,
   heading,
   results,
-  alongside,
 }: Finish) {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   if (reducedMotion.matches || !board.animate) return;
@@ -154,11 +152,11 @@ export function playFinish({
     { opacity: 0, transform: blend ? "none" : "translateY(9px)" },
     { opacity: 1, transform: "none" },
   ];
+  if (progress.parentElement)
+    move(progress.parentElement, fade, blend ? 0.32 : 0.48, 0.15);
   move(heading, reveal, blend ? 0.41 : 0.62, blend ? 0.42 : 0.36);
-  if (!alongside) {
-    results.inert = true;
-    move(results, reveal, blend ? 0.48 : 0.72, blend ? 0.42 : 0.28);
-  }
+  results.inert = true;
+  move(results, reveal, blend ? 0.48 : 0.72, blend ? 0.42 : 0.28);
 
   const listeners = new AbortController();
   function done() {

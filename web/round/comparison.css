@@ -1,4 +1,5 @@
 .comparison {
+  container-type: inline-size;
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
@@ -27,7 +28,7 @@
 
 .comparison h3 {
   margin: 0;
-  font-size: 1rem;
+  font-size: min(1rem, 7.5cqw);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -42,7 +43,7 @@
   border-top: 1px dashed;
   margin: 16px 8% 0;
   padding-top: 12px;
-  font-size: clamp(0.84rem, 3.8vw, 0.95rem);
+  font-size: min(clamp(0.84rem, 3.8vw, 0.95rem), 6.35cqw);
   line-height: 1.55;
 }
 

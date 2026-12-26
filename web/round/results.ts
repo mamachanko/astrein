@@ -1,4 +1,8 @@
-import { resultAnswers, type Round } from "../../rules/round.ts";
+import {
+  optimalSolution,
+  type Round,
+  resultAnswers,
+} from "../../rules/round.ts";
 import {
   type Spielzettel,
   validateSpielzettel,
@@ -9,6 +13,7 @@ export type Result = {
   date: string;
   score: number;
   answers: ReturnType<typeof resultAnswers>;
+  optimal?: ReturnType<typeof optimalSolution>;
 };
 
 const prefix = "astrein.result.";
@@ -43,7 +48,13 @@ export function saveResult(
         ? null
         : { minutes: Math.max(1, Math.round(elapsed / 60000)), events },
   };
-  const result: Result = { record, date, score: round.score, answers };
+  const result: Result = {
+    record,
+    date,
+    score: round.score,
+    answers,
+    optimal: optimalSolution(round.puzzle),
+  };
   try {
     localStorage.setItem(prefix + date, JSON.stringify(record));
   } catch {

@@ -1,7 +1,14 @@
-import { countIsograms, isIsogram } from "../../rules/round.ts";
+import {
+  countIsograms,
+  isIsogram,
+  optimalSolution,
+  Round,
+  resultAnswers,
+} from "../../rules/round.ts";
 import { offerToday } from "./daily-game.ts";
 import { type DraftSource, setupDraft } from "./draft.ts";
 import { playFinish } from "./finish.ts";
+import { showFinish } from "./finish-result.ts";
 import { glyphs, showFeedback } from "./lettering.ts";
 import { prepareOffline } from "./offline.ts";
 import { enablePaging } from "./paging.ts";
@@ -178,6 +185,13 @@ function showScore() {
     board.disabled = shuffle.disabled = true;
     main.classList.add("finished");
     const result = game?.result;
+    if (result) showFinish(result);
+    else if (round instanceof Round)
+      showFinish({
+        answers: resultAnswers(round),
+        optimal: optimalSolution(round.puzzle),
+        record: { center: round.puzzle.center, details: null },
+      });
     if (result && share) {
       const button = element("#share-finish");
       button.hidden = false;
@@ -252,9 +266,8 @@ check.onclick = (event) => {
       progress,
       draft,
       actions: element("#actions"),
-      heading: finish,
-      results,
-      alongside: alongside.matches,
+      heading: element("#finish-heading"),
+      results: element("#comparison-body"),
     });
     finish.focus({ preventScroll: true });
   } else {

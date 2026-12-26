@@ -113,7 +113,9 @@ export async function rowInk(row: Locator) {
     marks,
     colors: new Set(marks.map((mark) => mark.color)),
     accentedLetters: marks
-      .filter((mark) => mark.color === coral)
+      .filter(
+        (mark) => mark.color === coral || mark.color === "rgb(198, 57, 37)",
+      )
       .map((mark) => mark.letter)
       .join(""),
   };

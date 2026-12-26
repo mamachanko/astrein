@@ -115,7 +115,9 @@ test("share a finish missing from history and recover it from the saved round on
   expect((await download).suggestedFilename()).toBe("Astrein-2026-04-10.png");
   await blocked.dispose();
   await page.reload();
-  await expect(page.getByText("80 / 80")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Du" })).toContainText(
+    "80 Punkte",
+  );
   await expect(warning).toBeHidden();
   const history = await openHistory(page);
   await expect(history).toContainText("80 Punkte · 12 Wörter · 1 Isogramm");
@@ -171,8 +173,13 @@ test("keep tiles separate and the final answer readable above a save warning", a
   for (const word of sampleSpielzettel.answers) await submit(page, word);
   await expect(page.getByRole("alert")).toContainText("Ergebnis fehlt");
   await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("region", { name: "Optimum" })).toContainText(
+    "80 Punkte",
+  );
+  await button(page, "Deine Wörter anzeigen").tap();
   const last = page.getByRole("listitem").last();
   await expect(last).toHaveText("WARTENS+10");
+  await last.scrollIntoViewIfNeeded();
   await expect(last).toBeInViewport({ ratio: 1 });
 });
 
@@ -191,6 +198,13 @@ test("save the board, answers and qualifying events in play order", async ({
   await submit(page, "WASSER");
   await button(page, "Buchstaben mischen").tap();
   for (const word of solutions) if (word !== "WASSER") await submit(page, word);
+  await page.getByText("Spielverlauf · 1 Min.").tap();
+  await expect(
+    page.getByText("2× gemischt · 1× doppelt · 1× abgelehnt"),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/^Gemischt → Abgelehnt → 1. Wort → Doppelt → Gemischt/),
+  ).toBeVisible();
   const history = await page.evaluate(() => ({ ...localStorage }));
   expect(JSON.stringify(history)).not.toContain("WARESS");
   expect(JSON.parse(history[`astrein.result.${date}`])).toEqual({
@@ -226,7 +240,9 @@ test("round visible playing time once across an app switch and reload", async ({
   for (const word of solutions.slice(1)) await submit(page, word);
   await page.clock.fastForward(600000);
   await page.reload();
-  await expect(page.getByText("80 / 80")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Du" })).toContainText(
+    "80 Punkte",
+  );
   const saved = await page.evaluate(
     (date) => JSON.parse(localStorage[`astrein.result.${date}`]),
     date,
