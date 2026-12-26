@@ -337,8 +337,28 @@ test("keep a completed day from before the update when the corpus changes", asyn
       result.getByRole("button", { name: "Schließen" }),
     ).toBeInViewport({ ratio: 1 });
     await expect(date).toBeInViewport({ ratio: 1 });
-    await own.scrollIntoViewIfNeeded();
+    // Nearest-edge scrolling can leave half a pixel outside the saved result.
+    await own.evaluate((button) =>
+      button.scrollIntoView({ block: "center", behavior: "instant" }),
+    );
     await expect(own).toBeInViewport({ ratio: 1 });
+    const labelFits = await own.evaluate((button) => {
+      const range = document.createRange();
+      range.selectNodeContents(button);
+      const label = range.getBoundingClientRect();
+      const box = button.getBoundingClientRect();
+      return (
+        label.left >= box.left &&
+        label.right <= box.right &&
+        label.top >= box.top &&
+        label.bottom <= box.bottom
+      );
+    });
+    expect(labelFits).toBe(true);
+    await own.tap();
+    await expect(first).toHaveText("ERNST+5");
+    await result.getByRole("button", { name: "Deine Wörter ausblenden" }).tap();
+    await expect(first).toBeHidden();
     expect(await result.evaluate((node) => node.scrollWidth)).toBe(
       await result.evaluate((node) => node.clientWidth),
     );
