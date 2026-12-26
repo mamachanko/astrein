@@ -99,13 +99,13 @@ The header and favicon share that SVG. After changing it, run
 
 ## Check a change
 
-Install the headless Chromium build once and again after Playwright upgrades.
+Install headless Chromium and WebKit once and again after Playwright upgrades.
 On Linux, add `--with-deps` to install the system libraries too. Stop any
 running preview first. The last two commands exercise the existing build,
 so rebuild after changes or switching commits.
 
 ```sh
-npx playwright install chromium --only-shell
+npx playwright install chromium webkit --only-shell
 npm run lint
 npm run typecheck
 npm run test:unit
