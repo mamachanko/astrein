@@ -22,13 +22,14 @@ export function countIsograms(answers: readonly { isogram: boolean }[]) {
 }
 
 export const targetScore = 80;
+export const minimumWordLength = 4;
 
 export function answerPoints(word: string) {
   return word.length === 4 ? 1 : isIsogram(word) ? 10 : word.length;
 }
 
 function spellingProblem({ letters, center }: Puzzle, word: string) {
-  if (word.length < 4) return "too-short";
+  if (word.length < minimumWordLength) return "too-short";
   for (const letter of word) {
     if (!letters.includes(letter)) return "unavailable-letter";
   }
