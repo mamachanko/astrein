@@ -108,13 +108,13 @@
       <h2 id="error-title">Das Rätsel konnte nicht geladen werden.</h2>
       <button type="button">Erneut versuchen</button>
     </dialog>
-    <dialog id="today-dialog" aria-labelledby="today-title" aria-describedby="today-warning">
+    <dialog id="today-dialog" tabindex="-1" aria-labelledby="today-title" aria-describedby="today-warning">
       <h2 id="today-title">Rätsel wechseln?</h2>
       <p id="today-warning">Danach kannst du diese Runde nicht mehr fortsetzen.</p>
       <button id="continue" type="button">Weiterspielen</button>
       <button id="switch" type="button">Heute spielen</button>
     </dialog>
-    <dialog id="help-dialog" aria-labelledby="help-title">
+    <dialog id="help-dialog" tabindex="-1" aria-labelledby="help-title">
       <form method="dialog">
         <h2 id="help-title">So geht’s</h2>
         <button type="submit" aria-label="Schließen">×</button>
@@ -138,7 +138,7 @@
         <p><a id="notices" href="https://github.com/mamachanko/astrein/blob/main/corpus/CREDITS.txt">Alle Hinweise zur Bearbeitung und zu den Lizenzen</a></p>
       </details>
     </dialog>
-    <dialog id="result" aria-labelledby="result-title">
+    <dialog id="result" tabindex="-1" aria-labelledby="result-title">
       <form method="dialog">
         <h2 id="result-title">Deine Ergebnisse</h2>
         <button id="share-saved" hidden type="button" aria-label="Ergebnis teilen" title="Ergebnis teilen" aria-haspopup="dialog">

@@ -131,7 +131,7 @@ for (const [start, hours, center] of [
     await expect(confirm).toHaveAccessibleDescription(
       "Danach kannst du diese Runde nicht mehr fortsetzen.",
     );
-    await expect(button(page, "Weiterspielen")).toBeFocused();
+    await expect(confirm).toBeFocused();
     await button(page, "Heute spielen").tap();
     await expect(tile(page, center, center)).toBeVisible();
     await expect(page.getByText("0 / 80")).toBeVisible();
@@ -196,7 +196,6 @@ test("keep a shuffled draft and later finds when cancelling today's puzzle", asy
   const today = button(page, "Heutiges Rätsel öffnen");
   await today.tap();
   const keepPlaying = button(page, "Weiterspielen");
-  await expect(keepPlaying).toBeFocused();
   await keepPlaying.tap();
   await expect(today).toBeFocused();
   await expect(page.getByText("STER", { exact: true })).toBeVisible();

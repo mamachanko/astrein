@@ -236,6 +236,10 @@ dialog:where(#load-error, #today-dialog) button {
   color: inherit;
 }
 
+dialog:focus {
+  outline: none;
+}
+
 dialog::backdrop {
   background: #19389840;
 }

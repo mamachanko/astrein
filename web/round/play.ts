@@ -16,7 +16,7 @@ import { showReaction } from "./paw.ts";
 import { savedResults } from "./results.ts";
 import { setupRoswitha } from "./roswitha.ts";
 import { setupShuffle } from "./shuffle.ts";
-import { element, findRow, germanDate, wordCount } from "./view.ts";
+import { element, findRow, germanDate, openDialog, wordCount } from "./view.ts";
 
 const message = element('#entry [role="status"]');
 const { game, round, share } =
@@ -202,11 +202,11 @@ if (game) {
   const today = element<HTMLButtonElement>("#today");
   const prompt = element<HTMLDialogElement>("#today-dialog");
   offerToday(game.date, today);
-  today.onclick = () => {
+  today.onclick = (event) => {
     if (round.finished || (!word && !round.answers.length))
       return location.reload();
     today.focus();
-    prompt.showModal();
+    openDialog(prompt, event);
   };
   element("#continue").onclick = () => prompt.close();
   element("#switch").onclick = () => location.reload();
@@ -309,19 +309,19 @@ function offerHistory() {
     }
     showSavedFinish(result);
   }
-  historyButton.onclick = () => {
+  historyButton.onclick = (event) => {
     dates.replaceChildren(
       ...results.map(({ date }) => new Option(germanDate(date))),
     );
     dates.onchange = showDay;
-    resultDialog.showModal();
+    openDialog(resultDialog, event);
     showDay();
   };
 }
 if (daily) void prepareOffline(element("#offline"));
 element("#required-letter").textContent =
   `Das rote ${round.puzzle.center} muss dabei sein.`;
-help.onclick = () => {
+help.onclick = (event) => {
   if (daily) {
     const summary = element("#daily");
     offerHistory();
@@ -338,5 +338,5 @@ help.onclick = () => {
     )
       summary.textContent += ` Insgesamt waren ${playedPuzzle.points} Punkte möglich. Die Lösungen sind ${playedPuzzle.solutions.join(", ")}.`;
   }
-  dialog.showModal();
+  openDialog(dialog, event);
 };
