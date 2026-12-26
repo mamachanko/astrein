@@ -314,7 +314,7 @@ test("a slow daily puzzle announces loading and supports keyboard retry", async 
   await expect(roswitha).toBeEnabled();
   await expect(button(page, "Wort prüfen")).toBeDisabled();
   await expect(helpButton(page)).toBeEnabled();
-  await tile(page, "S").tap();
+  await enter(page, "STER");
   await expect(button(page, "Wort prüfen")).toBeEnabled();
 });
 

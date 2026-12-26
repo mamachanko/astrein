@@ -129,7 +129,7 @@ test("cancelling a touch leaves the moving tile available by keyboard", async ({
     type: "touchCancel",
     touchPoints: [],
   });
-  await expect(button(page, "Wort prüfen")).toBeDisabled();
+  await expect(page.locator("#draft")).toBeEmpty();
   await tile(page, "W").press("Enter");
   await expect(page.getByText("W", { exact: true })).toBeVisible();
 });
@@ -227,10 +227,7 @@ test("correct the same draft until it includes the required center", async ({
   page,
 }) => {
   const message = page.getByRole("status");
-  await submit(page, "W");
-  await expect(message).toHaveText("Mindestens vier Buchstaben");
-  await expect(page.getByText("W", { exact: true })).toBeVisible();
-  await submit(page, "ARTEN");
+  await submit(page, "WARTEN");
   await expect(message).toHaveText("Das S fehlt");
   await expect(page.getByText("WARTEN", { exact: true })).toBeVisible();
   await submit(page, "S");
@@ -421,9 +418,12 @@ for (const [width, height, size] of [
     const progress = page.getByRole("progressbar");
     const initial = await board.boundingBox();
     if (!initial) throw new Error("Missing board");
-    await submit(page, "S");
-    const message = page.getByRole("status");
-    await expect(message).toHaveText("Mindestens vier Buchstaben");
+    await submit(page, "SSSS");
+    await expect(page.getByRole("status")).toHaveText(
+      "SSSS. Nicht in der Wortliste.",
+    );
+    const message = page.getByLabel("Eingabe").locator(".feedback");
+    await expect(message).toHaveText("Nicht in der Wortliste");
     await expect(message).toBeInViewport({ ratio: 1 });
     const note = await message.boundingBox();
     if (!note) throw new Error("Missing correction");
@@ -437,7 +437,6 @@ for (const [width, height, size] of [
       expect(bar.x + bar.width).toBeLessThan(initial.x);
     if (width > height && height >= 510)
       expect(bar.x).toBeGreaterThan(initial.x + initial.width);
-    await button(page, "Letzten Buchstaben löschen").tap();
     await enter(page, "WASSERSTRASSEN");
     const word = page.locator("#draft");
     await expect(word).toHaveText("WASSERSTRASSEN");

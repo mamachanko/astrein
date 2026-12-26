@@ -352,6 +352,16 @@ button:focus-visible {
     scale: 0.96;
   }
 }
+
+#check:disabled {
+  opacity: 1;
+}
+
+#check:where(:enabled):active svg {
+  scale: 1;
+  filter: brightness(0.85);
+}
+
 #delete {
   touch-action: none;
 }
