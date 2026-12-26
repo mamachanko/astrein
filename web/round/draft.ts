@@ -21,14 +21,20 @@ function highArc(index: number, length: number) {
 
 export function setupDraft(draft: HTMLElement, center: string) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  reduced.addEventListener("change", () => {
-    if (!reduced.matches || !draft.getAnimations) return;
-    for (const animation of draft.getAnimations({ subtree: true }))
+  function settle() {
+    for (const animation of draft.getAnimations?.({ subtree: true }) ?? [])
       animation.cancel();
+  }
+  reduced.addEventListener("change", () => {
+    if (reduced.matches) settle();
   });
 
   return function drawDraft(word: string, source: DraftSource) {
-    if (!word) return draft.replaceChildren();
+    if (!word || draft.querySelector(".reaction")) {
+      settle();
+      draft.replaceChildren();
+      if (!word) return;
+    }
     const move =
       source === "input" &&
       !reduced.matches &&

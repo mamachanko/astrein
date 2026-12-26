@@ -1,5 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
-import { button, enter, firstTwelve, pager, tile } from "./play-round.ts";
+import {
+  button,
+  enter,
+  firstTwelve,
+  pager,
+  paintedWord,
+  tile,
+} from "./play-round.ts";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
@@ -46,6 +53,26 @@ async function completeFinish(page: Page) {
   await finishAnimations(page);
   await expectResult(page);
 }
+
+test("the last highlight completes before the word and points fade together", async ({
+  page,
+}) => {
+  await finishAt(page, 0.05, 235);
+  await expect(page.getByRole("heading", { name: "ASTREIN!" })).toBeFocused();
+  await expect(page.getByText("85 / 80")).toBeVisible();
+  const draft = page.locator("#draft");
+  await expect(draft.getByText("+10")).toBeVisible();
+  const highlighted = await paintedWord(page, 235);
+  expect(highlighted.paw).toBeNull();
+  expect(highlighted.mint).toBeGreaterThan(highlighted.ink);
+  await paintedWord(page, 350);
+  const opacity = await draft.evaluate((el) =>
+    Number(getComputedStyle(el).opacity),
+  );
+  expect(opacity).toBeGreaterThan(0);
+  expect(opacity).toBeLessThan(1);
+  await completeFinish(page);
+});
 
 test("Blende fades the seven tiles in place and locks play at 85", async ({
   page,

@@ -5,6 +5,7 @@ import { playFinish } from "./finish.ts";
 import { glyphs, showFeedback } from "./lettering.ts";
 import { prepareOffline } from "./offline.ts";
 import { enablePaging } from "./paging.ts";
+import { showReaction } from "./paw.ts";
 import { savedResults } from "./results.ts";
 import { setupRoswitha } from "./roswitha.ts";
 import { setupShuffle } from "./shuffle.ts";
@@ -216,16 +217,13 @@ check.onclick = (event) => {
   if (round.finished) return;
   const result = game ? game.submit(word) : round.submit(word);
   roswitha.react(result, round.puzzle.center);
-  if (typeof result === "string") {
-    if (result === "finished") return;
-    if (result === "duplicate" || result === "unknown") {
-      clearSubmission(event);
-      showFeedback(
-        message,
-        result === "duplicate" ? "Schon gefunden!" : "Nicht in der Wortliste",
-      );
-      return;
-    }
+  if (result === "finished") return;
+  if (result === "duplicate") {
+    clearSubmission(event);
+    showFeedback(message, "Schon gefunden!");
+    return;
+  }
+  if (typeof result === "string" && result !== "unknown") {
     showFeedback(
       message,
       {
@@ -236,11 +234,27 @@ check.onclick = (event) => {
     );
     return;
   }
+
+  const spelling = word;
+  const ink = element<SVGSVGElement>("svg", draft);
   clearSubmission(event);
+  const reason = "Nicht in der Wortliste";
+  const delay = showReaction(
+    draft,
+    ink,
+    result === "unknown"
+      ? { kind: "unknown", reason }
+      : { kind: "answer", points: result.points, finishing: round.finished },
+  );
+  if (!round.finished)
+    dismissal = window.setTimeout(() => edit("", "restore"), delay);
+  if (result === "unknown") {
+    message.textContent = `${spelling}. ${reason}.`;
+    return;
+  }
+
   finds.append(findRow(result, round.puzzle.center));
   showScore();
-  setDraftLength(result.word);
-  draft.textContent = `+${result.points}`;
   const bonus = isIsogram(result.word) ? "Isogramm. " : "";
   const total = `${round.score} ${round.score === 1 ? "Punkt" : "Punkte"}`;
   message.textContent = `${result.word}. ${bonus}Plus ${result.points}. ${total}. ${count.textContent}.`;
@@ -257,8 +271,6 @@ check.onclick = (event) => {
       alongside: alongside.matches,
     });
     finish.focus({ preventScroll: true });
-  } else {
-    dismissal = window.setTimeout(() => edit("", "restore"), 1200);
   }
 };
 

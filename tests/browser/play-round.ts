@@ -58,7 +58,7 @@ export const cobalt = "rgb(25, 56, 152)";
 export const coral = "rgb(250, 94, 64)";
 
 export function draftInk(page: Page) {
-  return page.locator("#draft svg *").evaluateAll((nodes) => {
+  return page.locator("#draft > svg .glyph").evaluateAll((nodes) => {
     // All strokes drawn at the same screen origin belong to one letter.
     const strokes = nodes.filter((node) => node instanceof SVGGeometryElement);
     const letters = Map.groupBy(strokes, (stroke) => stroke.getScreenCTM()?.e);
@@ -117,4 +117,42 @@ export async function rowInk(row: Locator) {
       .map((mark) => mark.letter)
       .join(""),
   };
+}
+
+// Sample the actual painted columns, including clipping and layer order.
+export async function paintedWord(page: Page, time: number) {
+  const word = page.locator("#draft > svg");
+  await page.locator("#draft").evaluate((draft, time) => {
+    for (const animation of draft.getAnimations({ subtree: true })) {
+      animation.pause();
+      animation.currentTime = time;
+    }
+  }, time);
+  const png = await word.screenshot();
+  return page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const { width, height } = image;
+    const ctx = new OffscreenCanvas(width, height).getContext("2d");
+    if (!ctx) throw new Error("Missing canvas");
+    ctx.drawImage(image, 0, 0);
+    const pixels = ctx.getImageData(0, 0, width, height).data;
+    const paw: number[] = [];
+    const mint: number[] = [];
+    const ink: number[] = [];
+    for (let i = 0; i < pixels.length; i += 4) {
+      const x = (i / 4) % width;
+      const [r, g, b] = pixels.subarray(i, i + 3);
+      if (r < 20 && g < 20 && b < 20) paw.push(x);
+      if (r === 164 && g === 222 && b === 199) mint.push(x);
+      if (r === 25 && g === 56 && b === 152) ink.push(x);
+    }
+    return {
+      middle: width / 2,
+      paw: paw.length ? (Math.min(...paw) + Math.max(...paw)) / 2 : null,
+      mint: Math.max(-1, ...mint),
+      ink: Math.max(-1, ...ink),
+    };
+  }, png.toString("base64"));
 }

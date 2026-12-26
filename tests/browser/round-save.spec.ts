@@ -186,6 +186,11 @@ test("save the board, answers and qualifying events in play order", async ({
   await submit(page, "WA");
   await submit(page, "RE");
   await submit(page, "SS");
+  await expect(page.getByRole("status")).toHaveText(
+    "WARESS. Nicht in der Wortliste.",
+  );
+  await page.reload();
+  await expect(page.getByLabel("Eingabe")).toHaveText("");
   await submit(page, "WASSER");
   await page.reload();
   await submit(page, "WASSER");

@@ -69,8 +69,6 @@ export function setupRoswitha(
         return say(`Psst! Da fehlt das ${center}.`);
       case "duplicate":
         return say("Schon erschnüffelt!");
-      case "unknown":
-        return say("Das kenn ich ja gar nicht!");
     }
     if (typeof result === "object" && isIsogram(result.word))
       say("Alle sieben! Wuff!");
