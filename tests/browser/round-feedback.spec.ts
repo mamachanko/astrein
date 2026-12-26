@@ -222,6 +222,47 @@ test("the draft stays editable without Web Animations, including after a motion 
   expect(errors).toEqual([]);
 });
 
+for (const [width, height] of [
+  [320, 400],
+  [320, 568],
+  [390, 844],
+  [844, 390],
+  [1180, 820],
+]) {
+  test(`checking a word leaves its letters alone at ${width} × ${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    for (const [word, feedback] of [
+      ["WASSER", "+6"],
+      ["WASSERSTRASSEN", "+14"],
+      ["WASSE", "Nicht in der Wortliste"],
+      ["WART", "Das S fehlt"],
+    ]) {
+      await enter(page, word);
+      const typed = await draftInk(page);
+      await button(page, "Wort prüfen").tap();
+      await expect(
+        page.getByLabel("Eingabe").getByText(feedback).last(),
+      ).toBeVisible();
+      const checked = await draftInk(page);
+      expect(checked).toHaveLength(word.length);
+      for (const [i, letter] of checked.entries()) {
+        const { left, right, top, bottom } = typed[i];
+        expect(letter.right - letter.left, word).toBeCloseTo(right - left, 1);
+        expect(letter.bottom - letter.top, word).toBeCloseTo(bottom - top, 1);
+        expect(letter.left, word).toBeCloseTo(left, 1);
+        // The correction sits below the draft and lifts the word.
+        if (word === "WART") continue;
+        // The tightest phones lift the word slightly to fit the label.
+        expect(Math.abs(letter.top - top), word).toBeLessThan(3);
+      }
+    }
+  });
+}
+
 test("the black paw draws mint from left to right behind WASSER", async ({
   page,
 }) => {
