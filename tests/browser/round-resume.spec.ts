@@ -23,7 +23,7 @@ const positions = (page: Page) =>
 test("resume today's finds, draft and shuffled tiles on reload", async ({
   page,
 }) => {
-  await page.clock.setFixedTime(new Date("2026-03-29T22:10:00Z"));
+  await page.clock.setFixedTime(new Date("2026-04-09T22:10:00Z"));
   await page.goto("/?daily");
   await submit(page, "WASSER");
   await submit(page, "ERNST");
@@ -40,8 +40,8 @@ test("resume today's finds, draft and shuffled tiles on reload", async ({
   const shuffled = await positions(page);
   expect(shuffled).not.toEqual(original);
 
-  // The traveler's local date has changed, but it's still March 30 in Berlin.
-  await page.clock.setFixedTime(new Date("2026-03-30T12:00:00Z"));
+  // The traveler's local date has changed, but it's still April 10 in Berlin.
+  await page.clock.setFixedTime(new Date("2026-04-10T12:00:00Z"));
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.reload();
   await expect(page.getByText("11 / 80")).toBeVisible();
@@ -82,8 +82,8 @@ test("reopen a completed daily puzzle at its result without replay", async ({
 });
 
 for (const [start, hours, center] of [
-  ["2026-03-28T23:00:00Z", 23, "S"],
-  ["2026-10-24T22:00:00Z", 25, "H"],
+  ["2027-03-27T23:00:00Z", 23, "S"],
+  ["2029-10-27T22:00:00Z", 25, "H"],
 ] as const) {
   test(`offer today's puzzle without interrupting play after a ${hours}-hour Berlin day`, async ({
     page,
@@ -146,9 +146,10 @@ for (const [start, hours, center] of [
 }
 
 async function startBeforeMidnight(page: Page) {
-  await page.clock.install({ time: new Date("2026-03-30T21:59:00Z") });
-  await page.clock.pauseAt(new Date("2026-03-30T21:59:59Z"));
+  await page.clock.install({ time: new Date("2026-04-10T21:59:00Z") });
+  await page.clock.pauseAt(new Date("2026-04-10T21:59:59Z"));
   await page.goto("/?daily");
+  await expect(tile(page, "S")).toBeVisible();
 }
 
 for (const state of ["empty", "completed"]) {
@@ -200,7 +201,7 @@ test("keep a shuffled draft and later finds when cancelling today's puzzle", asy
   await expect(page.getByRole("listitem")).toHaveText("STERNE+6");
   await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText(
-    "30.03.2026 (Berliner Zeit), Ausgabe 1",
+    "10.04.2026 (Berliner Zeit).",
   );
 });
 
@@ -230,12 +231,12 @@ test("keep both choices reachable on a short screen with doubled text", async ({
 test("returning from another app after Berlin midnight starts today's puzzle", async ({
   page,
 }) => {
-  await page.clock.setFixedTime(new Date("2026-03-30T21:59:59Z"));
+  await page.clock.setFixedTime(new Date("2026-04-10T21:59:59Z"));
   await page.goto("/?daily");
   await submit(page, "WASSER");
   await enter(page, "ER");
   await switchApp(page, "hidden");
-  await page.clock.setFixedTime(new Date("2026-03-30T22:00:00Z"));
+  await page.clock.setFixedTime(new Date("2026-04-10T22:00:00Z"));
   await switchApp(page, "visible");
   await expect(tile(page, "H", "H")).toBeVisible();
   await expect(button(page, "Wort prüfen")).toBeDisabled();
@@ -245,11 +246,11 @@ test("returning from another app after Berlin midnight starts today's puzzle", a
 test("refocusing a window that stayed visible opens today's puzzle", async ({
   page,
 }) => {
-  await page.clock.setFixedTime(new Date("2026-03-30T21:59:59Z"));
+  await page.clock.setFixedTime(new Date("2026-04-10T21:59:59Z"));
   await page.goto("/?daily");
   await enter(page, "ER");
   await page.evaluate(() => window.dispatchEvent(new FocusEvent("blur")));
-  await page.clock.setFixedTime(new Date("2026-03-30T22:00:00Z"));
+  await page.clock.setFixedTime(new Date("2026-04-10T22:00:00Z"));
   await page.evaluate(() => window.dispatchEvent(new FocusEvent("focus")));
   await expect(tile(page, "H", "H")).toBeVisible();
   await expect(button(page, "Wort prüfen")).toBeDisabled();
@@ -258,10 +259,10 @@ test("refocusing a window that stayed visible opens today's puzzle", async ({
 test("a first load completing after midnight keeps the active draft", async ({
   page,
 }) => {
-  await page.clock.setFixedTime(new Date("2026-03-30T21:59:59Z"));
+  await page.clock.setFixedTime(new Date("2026-04-10T21:59:59Z"));
   await page.goto("/?daily");
   await enter(page, "WASSE");
-  await page.clock.setFixedTime(new Date("2026-03-30T22:00:00Z"));
+  await page.clock.setFixedTime(new Date("2026-04-10T22:00:00Z"));
   await page.evaluate(() =>
     window.dispatchEvent(new PageTransitionEvent("pageshow")),
   );
@@ -276,7 +277,7 @@ test("restoring a suspended tab skips missed puzzles and opens the Berlin date",
   await page.clock.setFixedTime(new Date("2026-03-29T21:59:59Z"));
   await page.goto("/?daily");
   await enter(page, "WE", "E");
-  await page.clock.setFixedTime(new Date("2026-03-30T22:00:00Z"));
+  await page.clock.setFixedTime(new Date("2026-04-10T22:00:00Z"));
   await page.evaluate(() =>
     window.dispatchEvent(
       new PageTransitionEvent("pageshow", { persisted: true }),
@@ -285,10 +286,10 @@ test("restoring a suspended tab skips missed puzzles and opens the Berlin date",
   await expect(tile(page, "H", "H")).toBeVisible();
   await expect(button(page, "Wort prüfen")).toBeDisabled();
   await helpButton(page).tap();
-  await expect(page.getByRole("dialog")).toContainText("31.03.2026");
+  await expect(page.getByRole("dialog")).toContainText("11.04.2026");
 });
 
-test("finish after midnight on the original date and edition, then refresh into today", async ({
+test("finish after midnight on the original date, then refresh into today", async ({
   page,
 }) => {
   await startBeforeMidnight(page);
@@ -300,8 +301,8 @@ test("finish after midnight on the original date and edition, then refresh into 
   await expect(page.getByRole("heading", { name: "ASTREIN!" })).toBeVisible();
   await helpButton(page).tap();
   const help = page.getByRole("dialog");
-  await expect(help).toContainText("30.03.2026");
-  await expect(help).toContainText("Ausgabe 1");
+  await expect(help).toContainText("10.04.2026");
+  await expect(help).not.toContainText("Ausgabe");
   await page.reload();
   await expect(tile(page, "H", "H")).toBeVisible();
   await expect(page.getByText("0 / 80")).toBeVisible();
@@ -313,22 +314,28 @@ test("invalid saved puzzles leave today's puzzle playable", async ({
   const { instant, ...puzzle } = dailyExamples[1];
   await page.clock.setFixedTime(new Date(instant));
   await page.goto("/?daily");
-  const saved = { ...puzzle, edition: 1 };
+
   for (const invalid of [
     { date: puzzle.date },
-    { ...puzzle, edition: -1 },
-    { ...puzzle, edition: 65025 },
-    { ...saved, solutions: ["WASSER"] },
-    { ...saved, solutions: ["WARTENS", "WASSER"], points: 16 },
-    { ...saved, solutions: ["S".repeat(80)] },
-    { ...saved, solutions: ["ERNST", ...saved.solutions], points: 85 },
-    { ...saved, solutions: [...saved.solutions, "WERT"], points: 81 },
-    { ...saved, points: 81 },
+    { ...puzzle, letters: "WAENRST" },
+    { ...puzzle, center: "W" },
+    { ...puzzle, solutions: ["WASSER"] },
+    { ...puzzle, solutions: ["WARTENS", "WASSER"], points: 16 },
+    { ...puzzle, solutions: ["S".repeat(80)] },
+    { ...puzzle, solutions: ["ERNST", ...puzzle.solutions], points: 85 },
+    { ...puzzle, solutions: [...puzzle.solutions, "WERT"], points: 81 },
+    { ...puzzle, points: 81 },
   ]) {
     await page.evaluate((puzzle) => {
       localStorage.setItem(
         "astrein.daily",
-        JSON.stringify({ puzzle, answers: [], draft: "ST" }),
+        JSON.stringify({
+          puzzle,
+          answers: [],
+          draft: "ST",
+          events: "",
+          elapsed: 5000,
+        }),
       );
     }, invalid);
     await page.reload();

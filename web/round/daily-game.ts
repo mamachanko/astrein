@@ -2,8 +2,8 @@ import {
   availablePoints,
   berlinDate,
   drawPuzzle,
-  type DrawEdition,
-  isEditionNumber,
+  type PuzzleData,
+  isBoard,
   isPuzzleDate,
 } from "../../rules/daily.ts";
 import {
@@ -12,6 +12,7 @@ import {
   solutionWords,
   targetScore,
 } from "../../rules/round.ts";
+import { roundEvent, validEvents } from "../../rules/spielzettel.ts";
 import { readResult, saveResult } from "./results.ts";
 
 const key = "astrein.daily";
@@ -33,6 +34,8 @@ type SavedGame = {
   puzzle: Omit<ReturnType<typeof drawPuzzle>, "corpus">;
   answers: string[];
   draft: string;
+  events: string;
+  elapsed: number | null;
   order?: number[];
 };
 
@@ -45,17 +48,11 @@ function storedGame(fallback: string | null = null) {
   }
 }
 
-function validGame({ puzzle, answers, draft, order }: SavedGame) {
-  const { letters, center, edition, solutions, points } = puzzle;
+function validGame({ puzzle, answers, draft, order, elapsed }: SavedGame) {
+  const { letters, center, solutions, points } = puzzle;
   return (
     isPuzzleDate(puzzle.date) &&
-    isEditionNumber(edition) &&
-    typeof letters === "string" &&
-    /^[A-Z]{7}$/.test(letters) &&
-    new Set(letters).size === 7 &&
-    typeof center === "string" &&
-    center.length === 1 &&
-    letters.includes(center) &&
+    isBoard(puzzle) &&
     Array.isArray(solutions) &&
     solutions.every((word) => typeof word === "string") &&
     solutions.some(isIsogram) &&
@@ -65,6 +62,9 @@ function validGame({ puzzle, answers, draft, order }: SavedGame) {
     points >= targetScore &&
     Array.isArray(answers) &&
     answers.every((word) => typeof word === "string") &&
+    elapsed !== null &&
+    Number.isFinite(elapsed) &&
+    elapsed >= 0 &&
     typeof draft === "string" &&
     [...draft].every((letter) => letters.includes(letter)) &&
     (order === undefined ||
@@ -74,75 +74,79 @@ function validGame({ puzzle, answers, draft, order }: SavedGame) {
   );
 }
 
-function restoreRound(game: SavedGame) {
-  const { puzzle } = game;
-  // Only the original solutions are needed to judge today's words after an update.
-  const round = new Round({ ...puzzle, corpus: new Set(puzzle.solutions) });
-  for (const word of game.answers) round.submit(word);
-  return round;
-}
-
-// Earlier previews kept a single round, including its original solutions.
-function keepPreviousResult(game: SavedGame) {
-  const { date, edition } = game.puzzle;
-  if (readResult(date)) return;
-  const round = restoreRound(game);
-  if (round.finished && round.answers.length === game.answers.length)
-    saveResult(date, edition, round);
-}
-
-function readGame(edition: DrawEdition, stored: string | null): SavedGame {
-  const date = berlinDate(new Date());
+function resume(stored: string | null, date: string) {
   try {
-    const saved: SavedGame | null = JSON.parse(stored ?? "null");
-    if (saved && validGame(saved)) {
-      if (saved.puzzle.date === date) {
-        // Opening the page alone saved an empty board before the early launch.
-        const replaceEmptyBoard =
-          date === "2026-12-25" &&
-          saved.puzzle.edition === 0 &&
-          edition.edition === 1 &&
-          !saved.answers.length &&
-          !saved.draft &&
-          !saved.order &&
-          !readResult(date);
-        if (!replaceEmptyBoard) return saved;
-      } else keepPreviousResult(saved);
+    const game: SavedGame | null = JSON.parse(stored ?? "null");
+    if (!game || !validGame(game)) return;
+    const { puzzle, answers, events, draft } = game;
+    // Only the original solutions are needed to judge words after an update.
+    const round = new Round({ ...puzzle, corpus: new Set(puzzle.solutions) });
+    for (const word of answers)
+      if (typeof round.submit(word) === "string") return;
+    if (!validEvents(events, answers.length, round.finished)) return;
+    if (round.finished && draft) return;
+    if (puzzle.date === date) return { game, round };
+    if (round.finished) {
+      // Retry a failed history write before replacing yesterday's draft.
+      saveResult(puzzle.date, round, game);
     }
   } catch {
     // A blocked or unreadable store must not prevent play.
   }
-  const { corpus: _, ...puzzle } = drawPuzzle(edition, date);
-  return { puzzle, answers: [], draft: "" };
 }
 
-export function openDaily(
-  edition: DrawEdition,
-  nativePromptOpen: () => boolean,
-) {
-  let latest = storedGame();
-  const game = readGame(edition, latest);
-  const { puzzle } = game;
-  let result = readResult(puzzle.date);
-  // The result can survive a failed write to the draft slot.
-  const round = result
-    ? { ...result, puzzle, finished: true as const }
-    : restoreRound(game);
+function startRound(data: PuzzleData, date: string) {
+  const { corpus, ...puzzle } = drawPuzzle(data, date);
+  const game: SavedGame = {
+    puzzle,
+    answers: [],
+    draft: "",
+    events: "",
+    elapsed: null,
+  };
+  return { game, round: new Round({ ...puzzle, corpus }) };
+}
 
+export function openDaily(data: PuzzleData, nativePromptOpen: () => boolean) {
+  let latest = storedGame();
+  const date = berlinDate(new Date());
+  let result = readResult(date);
+  const saved = resume(latest, date);
+  // A result is complete even if the draft slot is missing or out of date.
+  const { game, round } = result
+    ? {
+        game: saved?.game,
+        round: { ...result, puzzle: result.record, finished: true as const },
+      }
+    : (saved ?? startRound(data, date));
+
+  // Only an accumulated duration leaves this tab. The next interaction
+  // restarts the clock after a reload or an interruption.
+  let playingSince: number | undefined;
+  function start() {
+    if (document.visibilityState === "visible")
+      playingSince ??= performance.now();
+  }
+  function pause() {
+    if (!game || playingSince === undefined || round.finished) return;
+    save(game.draft);
+    playingSince = undefined;
+  }
+  window.addEventListener("pagehide", pause);
+
+  function stale() {
+    return latest !== storedGame(latest) || (!result && readResult(date));
+  }
   function onReturn() {
     if (document.visibilityState !== "visible") return;
-    if (
-      puzzle.date !== berlinDate(new Date()) ||
-      latest !== storedGame(latest) ||
-      (!result && readResult(puzzle.date))
-    )
-      location.reload();
+    if (date !== berlinDate(new Date()) || stale()) location.reload();
   }
   // A native prompt can settle before focus or visibility returns. Check
   // what took the player away while the request is still in progress.
   let hiddenByPrompt = false;
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") {
+      pause();
       hiddenByPrompt = nativePromptOpen();
     } else if (hiddenByPrompt) {
       hiddenByPrompt = false;
@@ -156,16 +160,23 @@ export function openDaily(
     if (event.persisted) onReturn();
   });
 
-  function save(draft: string, order = game.order) {
-    if (!(round instanceof Round)) return;
+  function save(draft: string, action?: "input" | number[]) {
+    if (!game || !(round instanceof Round)) return;
     // Never let an older tab overwrite a newer puzzle or a completed round.
-    if (latest !== storedGame(latest)) return onReturn();
-    const finish = round.finished
-      ? saveResult(puzzle.date, puzzle.edition, round)
-      : undefined;
+    if (stale()) return onReturn();
+    if (action) start();
+    if (playingSince !== undefined) {
+      const now = performance.now();
+      game.elapsed = (game.elapsed ?? 0) + (now - playingSince);
+      playingSince = now;
+    }
+    if (Array.isArray(action)) {
+      game.order = action;
+      game.events += roundEvent.shuffle;
+    }
+    const finish = round.finished ? saveResult(date, round, game) : undefined;
     if (finish) result = finish.result;
     game.draft = draft;
-    game.order = order;
     game.answers = round.answers.map((answer) => answer.word);
     try {
       const value = JSON.stringify(game);
@@ -176,13 +187,25 @@ export function openDaily(
         return "Spielstand nicht gespeichert. Verlassen oder Neuladen kann ihn löschen.";
     }
     if (finish && !finish.saved)
-      return "Dein Ergebnis fehlt im Verlauf. Kopiere es vor dem Verlassen oder Neuladen.";
+      return "Dein Ergebnis fehlt im Verlauf. Teile es vor dem Verlassen oder Neuladen.";
   }
 
   return {
-    ...game,
+    date,
+    puzzle: game?.puzzle,
+    draft: game?.draft ?? "",
+    order: game?.order,
     round,
     save,
+    submit(word: string) {
+      if (!game || !(round instanceof Round)) return "finished" as const;
+      start();
+      const submission = round.submit(word);
+      if (typeof submission !== "string") game.events += roundEvent.answer;
+      else if (submission === "duplicate") game.events += roundEvent.duplicate;
+      else if (submission === "unknown") game.events += roundEvent.rejected;
+      return submission;
+    },
     get result() {
       return result;
     },

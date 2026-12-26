@@ -9,5 +9,5 @@
     "types": ["node", "vite/client"],
     "skipLibCheck": true
   },
-  "include": ["cli", "rules", "tools", "web", "tests", "*.config.ts"]
+  "include": ["rules", "tools", "web", "tests", "*.config.ts"]
 }

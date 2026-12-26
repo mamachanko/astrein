@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
 const live = process.env.ASTREIN_LIVE === "1";
+const restore = Boolean(process.env.ASTREIN_RESTORE);
 const preview = new URL("http://127.0.0.1:4173");
 const roundPreview = new URL("http://127.0.0.1:4174");
 const roundTests = "**/round*.spec.ts";
@@ -17,7 +18,7 @@ const round = {
 
 export default defineConfig({
   testDir: "tests/browser",
-  projects: live ? [site] : [site, round],
+  projects: live || restore ? [site] : [site, round],
   retries: live ? 2 : 0,
   use: {
     viewport: { width: 320, height: 568 },
@@ -33,5 +34,5 @@ export default defineConfig({
           command: `npm run build:round && vite preview --mode round --host ${roundPreview.hostname} --port ${roundPreview.port} --strictPort`,
           url: roundPreview.origin,
         },
-      ],
+      ].slice(0, restore ? 1 : 2),
 });

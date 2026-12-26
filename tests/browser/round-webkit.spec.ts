@@ -21,6 +21,11 @@ test("share a daily result after the finish animation on a landscape iPad", asyn
   await expect(open).toBeVisible();
   await open.tap();
   const dialog = page.getByRole("dialog", { name: "Dein Ergebnis" });
-  await expect(dialog.getByRole("region")).toContainText("81P · 13W · 1I");
-  await expect(button(page, "Teilen")).toBeInViewport({ ratio: 1 });
+  const image = dialog.getByRole("img", {
+    name: /81 Punkte, 13 Wörter, 1 Isogramm/,
+  });
+  await expect(image).toBeVisible();
+  const send = button(page, "Teilen");
+  await expect(send).toBeEnabled();
+  await expect(send).toBeInViewport({ ratio: 1 });
 });

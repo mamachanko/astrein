@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { berlinDate, buildPool, drawPuzzle } from "../../rules/daily.ts";
 import { answerPoints, Round, solutionWords } from "../../rules/round.ts";
-import { testEdition } from "../../web/round/test-edition.ts";
+import { testData } from "../../web/round/test-data.ts";
 import { dailyExamples } from "../daily-examples.ts";
 
 test("the pool orders eligible sets and centers A–Z, once each", () => {
@@ -87,26 +87,30 @@ test("the Berlin puzzle changes at midnight on both 23- and 25-hour days", () =>
   }
 });
 
-test("the edition reproduces each daily puzzle directly, even out of order", () => {
+test("only the date and ordered pool determine the board", () => {
+  const { corpus, pool } = testData;
+  const date = "2026-03-30";
+  const update = { corpus: new Set([...corpus, "HASS"]), pool: [...pool] };
+  assert.equal(drawPuzzle({ corpus, pool }, date).center, "H");
+  assert.equal(drawPuzzle(update, date).center, "H");
+  assert.equal(drawPuzzle({ corpus, pool: pool.slice(1) }, date).center, "S");
+});
+
+test("the draw selects the expected daily puzzle, even out of order", () => {
   for (const { instant, ...expected } of dailyExamples.toReversed()) {
-    const { corpus, ...puzzle } = drawPuzzle(testEdition, expected.date);
-    assert.deepEqual(puzzle, { edition: 1, ...expected });
+    const { corpus, ...puzzle } = drawPuzzle(testData, expected.date);
+    assert.deepEqual(puzzle, expected);
   }
 });
 
-test("the reader cannot substitute its own draw rule or fill in an empty pool", () => {
-  const date = "2026-03-29";
+test("the draw requires a nonempty pool", () => {
   assert.throws(
-    () => drawPuzzle({ ...testEdition, draw: "future" }, date),
-    /unsupported draw/i,
-  );
-  assert.throws(
-    () => drawPuzzle({ ...testEdition, pool: [] }, date),
+    () => drawPuzzle({ ...testData, pool: [] }, "2026-03-29"),
     /no eligible puzzle/i,
   );
 });
 
-test("the draw requires a real ISO puzzle date and a valid edition number", () => {
+test("the draw requires a real ISO puzzle date", () => {
   for (const date of [
     "2026-02-29",
     "2026-13-01",
@@ -115,41 +119,34 @@ test("the draw requires a real ISO puzzle date and a valid edition number", () =
     "+012345-05",
     "-000001-01",
   ])
-    assert.throws(() => drawPuzzle(testEdition, date), /date/i);
-  for (const edition of [-1, 0.1, 65025])
-    assert.throws(
-      () => drawPuzzle({ ...testEdition, edition }, "2026-03-29"),
-      /edition/i,
-    );
+    assert.throws(() => drawPuzzle(testData, date), /date/i);
 });
 
 test("a rejected draw retries on the same date without taking tomorrow's sample", () => {
-  // Mark the two independently calculated indices in a 5,000-entry pool.
-  const pool = Array.from({ length: 5_000 }, () => testEdition.pool[0]);
-  pool[2_690] = testEdition.pool[1];
-  pool[4_990] = testEdition.pool[2];
-  const edition = { ...testEdition, edition: 4, pool };
+  // Mark the two independently calculated indices in a 100,000-entry pool.
+  const pool = Array.from({ length: 100_000 }, () => testData.pool[0]);
+  pool[33_846] = testData.pool[1];
+  pool[5_718] = testData.pool[2];
+  const data = { ...testData, pool };
 
-  assert.equal(drawPuzzle(edition, "2018-07-21").center, "E");
-  assert.equal(drawPuzzle(edition, "2018-07-22").center, "S");
+  assert.equal(drawPuzzle(data, "2483-10-18").center, "E");
+  assert.equal(drawPuzzle(data, "2483-10-19").center, "S");
 });
 
-test("consecutive draws may repeat, independent of later dates and other editions", () => {
-  const update = { ...testEdition, edition: 42 };
-  for (const [edition, date, center] of [
-    [testEdition, "2026-10-25", "E"],
-    [testEdition, "2064-02-29", "H"],
-    [update, "2026-10-25", "H"],
-    [testEdition, "2026-10-24", "E"],
-    [testEdition, "2026-10-25", "E"],
-  ] as const) {
-    assert.equal(drawPuzzle(edition, date).center, center);
+test("consecutive draws may repeat, independent of later dates", () => {
+  for (const [date, center] of [
+    ["2026-04-10", "S"],
+    ["2064-02-29", "H"],
+    ["2026-04-09", "S"],
+    ["2026-04-10", "S"],
+  ]) {
+    assert.equal(drawPuzzle(testData, date).center, center);
   }
 });
 
 test("pool eligibility agrees with scoring every solution on overlapping boards", () => {
   const corpus = new Set([
-    ...testEdition.corpus,
+    ...testData.corpus,
     "AEHMRST",
     "AENRSTZ",
     "AENRSTZZ",

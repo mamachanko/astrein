@@ -1,15 +1,20 @@
-import { formatFingerprint } from "../../rules/fingerprint.ts";
-import { type Answer, countIsograms, isIsogram } from "../../rules/round.ts";
+import { countIsograms, isIsogram } from "../../rules/round.ts";
 import { offerToday } from "./daily-game.ts";
 import { type DraftSource, setupDraft } from "./draft.ts";
 import { playFinish } from "./finish.ts";
 import { glyphs, showFeedback } from "./lettering.ts";
 import { prepareOffline } from "./offline.ts";
 import { enablePaging } from "./paging.ts";
-import { type Result, savedResults } from "./results.ts";
+import { savedResults } from "./results.ts";
 import { setupRoswitha } from "./roswitha.ts";
 import { setupShuffle } from "./shuffle.ts";
-import { element, germanDate } from "./view.ts";
+import {
+  element,
+  findRow,
+  germanDate,
+  isogramLabel,
+  wordCount,
+} from "./view.ts";
 
 const message = element('#entry [role="status"]');
 const { game, round, share } =
@@ -17,14 +22,6 @@ const { game, round, share } =
     ? (await import("./rehearsal.ts")).preview()
     : await (await import("../main.ts")).dailyGame(message);
 const daily = game?.result ?? game?.puzzle;
-
-function puzzleFor({ date, edition }: Pick<Result, "date" | "edition">) {
-  return game?.puzzle.date === date && game.puzzle.edition === edition
-    ? game.puzzle
-    : undefined;
-}
-
-const playedPuzzle = daily && puzzleFor(daily);
 
 const board = element<HTMLFieldSetElement>("#board");
 const tile = element<HTMLTemplateElement>("#tile");
@@ -49,8 +46,8 @@ function showSaveStatus(notice = "") {
 
 if (daily) showSaveStatus();
 
-function save(order?: number[]) {
-  const notice = game?.save(word, order) ?? "";
+function save(action?: "input" | number[]) {
+  const notice = game?.save(word, action) ?? "";
   if (warning.textContent !== notice) showSaveStatus(notice);
 }
 
@@ -63,7 +60,7 @@ function edit(value: string, source: DraftSource = "input") {
   window.clearTimeout(dismissal);
   message.className = "spoken";
   word = value;
-  save();
+  save(source === "input" ? "input" : undefined);
   message.textContent = word ? `Dein Wort, ${word.split("").join(" ")}` : "";
   setDraftLength(word);
   drawDraft(word, source);
@@ -170,30 +167,6 @@ element(".back", results).onclick = () => {
 };
 alongside.onchange = () => review(false);
 
-function findRow(answer: Answer, center: string | undefined) {
-  const row = document.createElement("li");
-  const points = document.createElement("span");
-  points.textContent = `+${answer.points}`;
-  const spelling = document.createElement("div");
-  const parts = center
-    ? answer.word.split(new RegExp(`(${center}+)`))
-    : [answer.word];
-  for (const part of parts) {
-    if (center && part.startsWith(center)) {
-      const accent = document.createElement("span");
-      accent.className = "accent";
-      accent.textContent = part;
-      spelling.append(accent);
-    } else spelling.append(part);
-  }
-  row.append(spelling, points);
-  return row;
-}
-
-function wordCount(words: number) {
-  return `${words} ${words === 1 ? "Wort" : "Wörter"}`;
-}
-
 function showScore() {
   const words = round.answers.length;
   count.textContent = wordCount(words);
@@ -217,7 +190,7 @@ function showScore() {
 if (game) {
   const today = element<HTMLButtonElement>("#today");
   const prompt = element<HTMLDialogElement>("#today-dialog");
-  offerToday(game.puzzle.date, today);
+  offerToday(game.date, today);
   today.onclick = () => {
     if (round.finished || (!word && !round.answers.length))
       return location.reload();
@@ -228,7 +201,7 @@ if (game) {
   element("#switch").onclick = () => location.reload();
   if (!game.result) edit(game.draft, "restore");
   finds.append(
-    ...round.answers.map((answer) => findRow(answer, playedPuzzle?.center)),
+    ...round.answers.map((answer) => findRow(answer, round.puzzle.center)),
   );
   showScore();
 }
@@ -241,7 +214,7 @@ function clearSubmission(event: MouseEvent) {
 
 check.onclick = (event) => {
   if (round.finished) return;
-  const result = round.submit(word);
+  const result = game ? game.submit(word) : round.submit(word);
   roswitha.react(result, round.puzzle.center);
   if (typeof result === "string") {
     if (result === "finished") return;
@@ -285,7 +258,7 @@ check.onclick = (event) => {
     });
     finish.focus({ preventScroll: true });
   } else {
-    dismissal = window.setTimeout(() => edit(""), 1200);
+    dismissal = window.setTimeout(() => edit("", "restore"), 1200);
   }
 };
 
@@ -314,13 +287,11 @@ function offerHistory() {
       button.hidden = false;
       button.onclick = () => share(result);
     }
-    const { answers, score, edition, fingerprint } = result;
+    const { answers, score } = result;
     const isograms = countIsograms(answers);
-    element("#edition").textContent = `Ausgabe ${edition}`;
     element("#totals").textContent =
-      `${score} Punkte · ${wordCount(answers.length)} · ${isograms} ${isograms === 1 ? "Isogramm" : "Isogramme"}`;
-    element("#fingerprint").textContent = formatFingerprint(fingerprint);
-    const center = puzzleFor(result)?.center;
+      `${score} Punkte · ${wordCount(answers.length)} · ${isograms} ${isogramLabel(isograms)}`;
+    const center = result.record.center;
     history.list.replaceChildren(
       ...answers.map((answer) => findRow(answer, center)),
     );
@@ -337,17 +308,22 @@ function offerHistory() {
 }
 if (daily) void prepareOffline(element("#offline"));
 element("#required-letter").textContent =
-  daily && !playedPuzzle
-    ? "Der rote Buchstabe muss dabei sein."
-    : `Das rote ${round.puzzle.center} muss dabei sein.`;
+  `Das rote ${round.puzzle.center} muss dabei sein.`;
 help.onclick = () => {
   if (daily) {
     const summary = element("#daily");
     offerHistory();
     const date = germanDate(daily.date);
     summary.hidden = false;
-    summary.textContent = `Tagesrätsel vom ${date} (Berliner Zeit), Ausgabe ${daily.edition}.`;
-    if (round.finished && playedPuzzle)
+    summary.textContent = `Tagesrätsel vom ${date} (Berliner Zeit).`;
+    const playedPuzzle = game?.puzzle;
+    if (
+      round.finished &&
+      playedPuzzle &&
+      playedPuzzle.date === daily.date &&
+      playedPuzzle.letters === round.puzzle.letters &&
+      playedPuzzle.center === round.puzzle.center
+    )
       summary.textContent += ` Insgesamt waren ${playedPuzzle.points} Punkte möglich. Die Lösungen sind ${playedPuzzle.solutions.join(", ")}.`;
   }
   dialog.showModal();

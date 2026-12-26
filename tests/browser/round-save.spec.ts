@@ -1,12 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { dailyExamples } from "../daily-examples.ts";
-import { expected, share } from "../share-example.ts";
+import { sampleSpielzettel } from "../spielzettel.ts";
 import {
   button,
   enter,
   helpButton,
   openHistory,
   submit,
+  switchApp,
   tile,
 } from "./play-round.ts";
 
@@ -90,15 +91,16 @@ test("help tracks save status changes while it stays open", async ({
   );
 });
 
-test("copy a finish missing from history and recover it from the saved round on reload", async ({
+test("share a finish missing from history and recover it from the saved round on reload", async ({
   page,
 }) => {
   await page.clock.setFixedTime(new Date(dailyExamples[1].instant));
   const blocked = await page.addInitScript(denyWrites, "astrein.result.");
   await page.goto("/?daily");
-  for (const { word } of expected.answers) await submit(page, word);
+  for (const word of sampleSpielzettel.answers) await submit(page, word);
   const warning = page.getByRole("alert");
   await expect(warning).toContainText("Ergebnis fehlt");
+  await expect(warning).toContainText("Teile");
   await expect(warning).toBeInViewport({ ratio: 1 });
   await helpButton(page).tap();
   await expect(button(page, "Deine Ergebnisse")).toBeHidden();
@@ -108,16 +110,9 @@ test("copy a finish missing from history and recover it from the saved round on 
   await page.reload();
   await expect(warning).toContainText("Ergebnis fehlt");
   await button(page, "Ergebnis teilen").tap();
-  const copied = await page.evaluateHandle(() => {
-    const texts: string[] = [];
-    Object.defineProperty(navigator, "clipboard", {
-      value: { writeText: async (text: string) => texts.push(text) },
-    });
-    return texts;
-  });
-  await button(page, "Kopieren").tap();
-  expect(await copied.jsonValue()).toEqual([share]);
-
+  const download = page.waitForEvent("download");
+  await button(page, "Teilen").tap();
+  expect((await download).suggestedFilename()).toBe("Astrein-2026-04-10.png");
   await blocked.dispose();
   await page.reload();
   await expect(page.getByText("80 / 80")).toBeVisible();
@@ -150,9 +145,9 @@ test("losing storage access mid-round keeps play and sharing available until rel
     if (word !== "WASSER" && word !== "STERNE") await submit(page, word);
   await expect(page.getByRole("alert")).toContainText("Ergebnis fehlt");
   await button(page, "Ergebnis teilen").tap();
-  await expect(page.getByRole("region", { name: "Nachricht" })).toContainText(
-    "80P · 12W · 1I",
-  );
+  await expect(
+    page.getByRole("img", { name: /80 Punkte, 12 Wörter, 1 Isogramm/ }),
+  ).toBeVisible();
   await page.reload();
   await expect(page.getByText("6 / 80")).toBeVisible();
 });
@@ -173,10 +168,109 @@ test("keep tiles separate and the final answer readable above a save warning", a
     expect(top.y + top.height).toBeLessThanOrEqual(center.y);
   }
 
-  for (const { word } of expected.answers) await submit(page, word);
+  for (const word of sampleSpielzettel.answers) await submit(page, word);
   await expect(page.getByRole("alert")).toContainText("Ergebnis fehlt");
   await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
   const last = page.getByRole("listitem").last();
   await expect(last).toHaveText("WARTENS+10");
   await expect(last).toBeInViewport({ ratio: 1 });
+});
+
+test("save the board, answers and qualifying events in play order", async ({
+  page,
+}) => {
+  const { instant, date, letters, center, solutions } = dailyExamples[1];
+  await page.clock.setFixedTime(new Date(instant));
+  await page.goto("/?daily");
+  await button(page, "Buchstaben mischen").tap();
+  await submit(page, "WA");
+  await submit(page, "RE");
+  await submit(page, "SS");
+  await submit(page, "WASSER");
+  await page.reload();
+  await submit(page, "WASSER");
+  await button(page, "Buchstaben mischen").tap();
+  for (const word of solutions) if (word !== "WASSER") await submit(page, word);
+  const history = await page.evaluate(() => ({ ...localStorage }));
+  expect(JSON.stringify(history)).not.toContain("WARESS");
+  expect(JSON.parse(history[`astrein.result.${date}`])).toEqual({
+    v: 1,
+    date,
+    letters,
+    center,
+    answers: ["WASSER", ...solutions.filter((word) => word !== "WASSER")],
+    details: { minutes: 1, events: "MRADMAAAAAAAAAAA" },
+  });
+});
+
+test("round visible playing time once across an app switch and reload", async ({
+  page,
+}) => {
+  const { instant, date, solutions } = dailyExamples[1];
+  const start = new Date(instant);
+  await page.clock.install({ time: new Date(start.getTime() - 60000) });
+  await page.clock.pauseAt(start);
+  await page.goto("/?daily");
+  await page.clock.fastForward(240000);
+  await button(page, "Buchstaben mischen").tap();
+  await page.clock.fastForward(75000);
+  await switchApp(page, "hidden");
+  await page.clock.fastForward(300000);
+  await switchApp(page, "visible");
+  await page.clock.fastForward(180000);
+  await enter(page, "ER");
+  await page.clock.fastForward(80000);
+  await page.reload();
+  await page.clock.fastForward(120000);
+  await submit(page, "NST");
+  for (const word of solutions.slice(1)) await submit(page, word);
+  await page.clock.fastForward(600000);
+  await page.reload();
+  await expect(page.getByText("80 / 80")).toBeVisible();
+  const saved = await page.evaluate(
+    (date) => JSON.parse(localStorage[`astrein.result.${date}`]),
+    date,
+  );
+  expect(saved.details.minutes).toBe(3);
+});
+
+test("ignore incompatible saves without deleting other storage", async ({
+  page,
+}) => {
+  const { instant, ...puzzle } = dailyExamples[1];
+  await page.clock.setFixedTime(new Date(instant));
+  await page.goto("/");
+  await page.evaluate(
+    ({ puzzle, answers }) => {
+      localStorage.setItem("other", "untouched");
+      localStorage.setItem(
+        "astrein.daily",
+        JSON.stringify({
+          puzzle,
+          answers: ["ERNST"],
+          draft: "ST",
+        }),
+      );
+      localStorage.setItem(
+        `astrein.result.${puzzle.date}`,
+        JSON.stringify({
+          date: puzzle.date,
+          answers,
+          score: 80,
+        }),
+      );
+    },
+    { puzzle, answers: sampleSpielzettel.answers },
+  );
+  await page.goto("/?daily");
+  await expect(page.getByText("0 / 80", { exact: true })).toBeVisible();
+  await expect(button(page, "Wort prüfen")).toBeDisabled();
+  await helpButton(page).tap();
+  await expect(button(page, "Deine Ergebnisse")).toBeHidden();
+  await button(page, "Schließen").tap();
+  await submit(page, "WASSER");
+  await expect(page.getByText("6 / 80")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("other"))).toBe(
+    "untouched",
+  );
 });

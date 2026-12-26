@@ -5,16 +5,13 @@ Everyone playing the same **daily puzzle** can compare results, even if they pla
 ## Language
 
 **Daily puzzle**  
-The seven distinct letters from A–Z, **center letter**, rules and **solution words** shared by everyone playing a given **edition** on a **puzzle date**. Each letter can be used as often as needed.
+The board drawn for a **puzzle date** from the eligible puzzles in a device’s last complete download. Devices with different pools can draw different boards. Each of its seven distinct letters from A–Z can be used as often as needed.
 
 **Puzzle date**\
 The Berlin calendar date of a **daily puzzle**. The next puzzle becomes available worldwide at midnight in Berlin. Players who keep playing past midnight can finish their **round** with its original **puzzle date**.
 
-**Edition**\
-Each edition has a unique number and fixes the **corpus** and the ordered pool of **eligible puzzles**. It also fixes the rules for choosing a puzzle, spelling words, scoring **answers**, ordering **solution words** and decoding **fingerprints**. The edition number and **puzzle date** identify the **daily puzzle**.
-
 **Eligible puzzle**\
-A set of seven distinct **letters** paired with a **center letter** that qualifies for an **edition**’s daily draw. The same seven letters can qualify with one center and fail with another.
+A set of seven distinct **letters** paired with a **center letter** that qualifies for the [daily draw](docs/daily-draw.md). The same seven letters can qualify with one center and fail with another.
 
 **Center letter**\
 The one letter of a **daily puzzle** that every **solution word** must contain at least once.
@@ -53,15 +50,19 @@ A **solution word** that uses each of the seven letters of a **daily puzzle** ex
 The sum of the points earned in a **round**, including any points above 80. Each four-letter **answer** earns 1 point, each **isogram** earns 10 points in total, and every other **answer** earns 1 point per letter.
 
 **Result**  
-The full **score** and complete **answer list** from a finished **round**. A result keeps its **puzzle date** and **edition** even if the player finishes or shares it later.
+The full **score** and complete **answer list** from a finished **round**. A result keeps its **puzzle date**, letters, **center letter** and any recorded round details even if the player shares it later.
 
-**Fingerprint**  
-The part of a shared **result** that identifies the **edition** and lets a reader recover the player’s **answer list** without displaying the words in plain sight.
+**Round details**\
+The visible playing time in whole minutes and the order of accepted **answers**, shuffles, **duplicates** and rejected words. A [Spielzettel](docs/spielzettel.md#recorded-round-details) may carry totals when the sequence is too long. Missing details stay unknown.
 
-**Decoder**  
-A tool that uses the **puzzle date**, **fingerprint** and matching puzzle data to recover the **answer list** and calculate the **score**, word count and **isogram** count offline.
+**Spielzettel**\
+A PNG showing the **puzzle date**, **score**, word count and **isogram** count. Its QR links to a read-only **result**. The [link itself](docs/spielzettel.md) carries the board, ordered **answers** and recorded details, so the reader can recover the round offline.
 
 ## Family standings
+
+Compare results for the same Berlin **puzzle date**, seven letters sorted A–Z and **center letter**. Shuffling or changing the **corpus** leaves the comparison unchanged. A different center means a different puzzle, even with the same seven letters.
+
+Count the same player's ordered **answer list** for that puzzle once. A later share can supply more details without adding a win. Identical answers from different players count separately.
 
 **Roswitha**\
 Astrein’s mascot. She cheers players on during a **round** and uses shared **results** to keep track of the family standings.
