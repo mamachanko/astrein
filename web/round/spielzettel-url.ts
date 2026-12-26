@@ -15,7 +15,7 @@ async function encode(record: Spielzettel, page: string) {
     .replaceAll("+", "-")
     .replaceAll("/", "_")
     .replace(/=+$/, "");
-  return new URL(`?runde=1#z=${data}`, page).href;
+  return new URL(`?runde=${record.v}#z=${data}`, page).href;
 }
 
 // Version 40 at high error correction holds 1273 bytes in QR byte mode.

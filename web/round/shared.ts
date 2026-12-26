@@ -4,6 +4,7 @@ import {
   roundEvent,
   type Spielzettel,
 } from "../../rules/spielzettel.ts";
+import { finishColumn, wordDisclosure } from "./comparison.ts";
 import { readSpielzettel } from "./spielzettel-url.ts";
 import {
   element,
@@ -30,30 +31,47 @@ async function render(route: string) {
   document.title = "Spielzettel – Astrein";
 
   const hash = location.hash;
-  const result = route === "1" && (await readSpielzettel(hash));
+  const result =
+    (route === "1" || route === "2") && (await readSpielzettel(hash));
   if (hash !== location.hash) return;
   main.replaceChildren(
     element("#title"),
     element<HTMLTemplateElement>("#shared-round").content.cloneNode(true),
   );
-  if (!result) {
-    element("header").remove();
-    const warning = element("section", main);
-    warning.setAttribute("role", "alert");
-    warning.textContent =
+  const details = element("#shared-details");
+  if (!result || String(result.record.v) !== route) {
+    details.setAttribute("role", "alert");
+    details.textContent =
       "Dieser Spielzettel ist beschädigt oder wird nicht unterstützt. Bitte frag nach dem Originalbild.";
     return;
   }
-  const { record, answers, score } = result;
+  const { record, answers, score, optimal } = result;
+  const template = element<HTMLTemplateElement>(
+    optimal ? "#shared-comparison" : "#shared-legacy",
+  );
+  details.before(template.content.cloneNode(true));
   const date = element<HTMLTimeElement>("time");
   date.dateTime = record.date;
   date.textContent = germanDate(record.date);
+  showDetails(record.details);
+  if (optimal) {
+    const panel = element(".comparison");
+    const cover = element("section", panel);
+    const revealed = finishColumn("Optimum", optimal);
+    panel.prepend(finishColumn("Gespielt", answers));
+    panel.after(
+      wordDisclosure("Gespielte Wörter", answers, record.center),
+      wordDisclosure("Optimale Lösung", optimal, record.center, (expanded) => {
+        if (expanded) cover.replaceWith(revealed);
+        else revealed.replaceWith(cover);
+      }),
+    );
+    return;
+  }
   element("#score").textContent = `${score} Punkte`;
   element("#shared-count").textContent = wordCount(answers.length);
   const isograms = countIsograms(answers);
   element("#isograms").textContent = `${isograms} ${isogramLabel(isograms)}`;
-
-  showDetails(record.details);
 
   const reveal = element("#reveal");
   const words = element("#words");
