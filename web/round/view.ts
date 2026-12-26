@@ -18,7 +18,7 @@ export function germanDate(date: string) {
   return date.split("-").reverse().join(".");
 }
 
-export function findRow(answer: Answer, center: string) {
+export function findRow(answer: Answer, center: string, markIsogram = false) {
   const row = document.createElement("li");
   const points = document.createElement("span");
   points.textContent = `+${answer.points}`;
@@ -31,6 +31,12 @@ export function findRow(answer: Answer, center: string) {
       accent.textContent = part;
       spelling.append(accent);
     } else spelling.append(part);
+  }
+  if (markIsogram) {
+    const star = document.createElement("sup");
+    star.setAttribute("role", "img");
+    star.setAttribute("aria-label", "Isogramm");
+    spelling.append(star);
   }
   row.append(spelling, points);
   return row;

@@ -11,6 +11,7 @@ import {
   denyWrites,
   enter,
   openHistory,
+  optimalRows,
   submit,
 } from "./play-round.ts";
 import { scanSpielzettel } from "./scan-spielzettel.ts";
@@ -88,15 +89,7 @@ async function revealExample(page: Page) {
   const optimum = page.getByRole("region", { name: "Optimum" });
   await expect(optimum).toContainText(/7\s*Wörter\s*81 Punkte\s*2 Isogramme/);
   const example = page.getByRole("list", { name: "Optimale Lösung" });
-  await expect(example.getByRole("listitem")).toHaveText([
-    "STRASSENRENNEN+14",
-    "WASSERSTRASSE+13",
-    "RASTSTAETTEN+12",
-    "WESTERNSTARS+12",
-    "WARNEST+10",
-    "WARTENS+10",
-    "ENTERTASTE+10",
-  ]);
+  await expect(example.getByRole("listitem")).toHaveText(optimalRows);
 }
 
 const puzzle = {

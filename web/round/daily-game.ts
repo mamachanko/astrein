@@ -74,13 +74,17 @@ function validGame({ puzzle, answers, draft, order, elapsed }: SavedGame) {
   );
 }
 
+function roundFor(puzzle: SavedGame["puzzle"]) {
+  // Both play and the optimum use the original solutions, even after an update.
+  return new Round({ ...puzzle, corpus: new Set(puzzle.solutions) });
+}
+
 function resume(stored: string | null, date: string) {
   try {
     const game: SavedGame | null = JSON.parse(stored ?? "null");
     if (!game || !validGame(game)) return;
     const { puzzle, answers, events, draft } = game;
-    // Only the original solutions are needed to judge words after an update.
-    const round = new Round({ ...puzzle, corpus: new Set(puzzle.solutions) });
+    const round = roundFor(puzzle);
     for (const word of answers)
       if (typeof round.submit(word) === "string") return;
     if (!validEvents(events, answers.length, round.finished)) return;
@@ -104,10 +108,7 @@ function startRound(data: PuzzleData, date: string) {
     events: "",
     elapsed: null,
   };
-  return {
-    game,
-    round: new Round({ ...puzzle, corpus: new Set(puzzle.solutions) }),
-  };
+  return { game, round: roundFor(puzzle) };
 }
 
 export function openDaily(data: PuzzleData, nativePromptOpen: () => boolean) {

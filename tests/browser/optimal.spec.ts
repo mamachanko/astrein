@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { dailyExamples, exampleGame } from "../daily-examples.ts";
-import { button, submit } from "./play-round.ts";
+import { button, optimalRows, submit } from "./play-round.ts";
 
 test.skip(
   process.env.ASTREIN_LIVE === "1",
@@ -49,6 +49,9 @@ test("finish against the original dictionary after a download and Berlin midnigh
     await expect(column).toContainText(/7\s*Wörter\s*81 Punkte\s*2 Isogramme/);
   }
   await expect(button(page, "Ergebnis teilen")).toBeVisible();
+  await button(page, "Optimale Lösung anzeigen").tap();
+  const solution = page.getByRole("list", { name: "Optimale Lösung" });
+  await expect(solution.getByRole("listitem")).toHaveText(optimalRows);
 });
 
 test("inspect either word list independently after missing the optimum by one point", async ({
@@ -77,16 +80,11 @@ test("inspect either word list independently after missing the optimum by one po
   await expect(best).toHaveAccessibleName("Optimale Lösung ausblenden");
   await expect(best).toHaveAttribute("aria-expanded", "true");
   const solution = page.getByRole("list", { name: "Optimale Lösung" });
-  await expect(solution.getByRole("listitem")).toHaveText([
-    "STRASSENRENNEN+14",
-    "WASSERSTRASSE+13",
-    "RASTSTAETTEN+12",
-    "WESTERNSTARS+12",
-    "WARNEST+10",
-    "WARTENS+10",
-    "ENTERTASTE+10",
-  ]);
-  await expect(solution.getByLabel("Isogramm", { exact: true })).toHaveCount(2);
+  await expect(solution.getByRole("listitem")).toHaveText(optimalRows);
+  const marker = page.getByRole("img", { name: "Isogramm", exact: true });
+  await expect(
+    solution.getByRole("listitem").filter({ has: marker }),
+  ).toHaveText(["WARNEST+10", "WARTENS+10"]);
   await own.tap();
   await expect(own).toHaveAccessibleName("Deine Wörter ausblenden");
   const played = page.getByRole("list", { name: "Deine Wörter" });

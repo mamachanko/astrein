@@ -24,25 +24,28 @@ test("a Spielzettel carries the board, answers and exact events on the static re
 });
 
 test("the largest answer list keeps exact events at QR-H capacity and switches to totals one byte later", async () => {
-  const answers = Array.from(
-    { length: 80 },
+  // All words score one point, so the first 80 alphabetically form the example.
+  const words = Array.from(
+    { length: 160 },
     (_, i) =>
       `S${i
         .toString(7)
         .padStart(3, "0")
         .replace(/\d/g, (digit) => "AENRSTW"[Number(digit)])}`,
   );
+  const optimal = words.slice(0, 80);
+  const answers = words.slice(80).reverse();
   const events = `A${answers
     .slice(1)
     .map((_, i) => `${"M".repeat(i)}DRRA`)
     .join("")}`;
   for (const ticket of [
     sampleSpielzettel,
-    { ...comparisonSpielzettel, optimal: answers },
+    { ...comparisonSpielzettel, optimal },
   ]) {
     const record = {
       ...ticket,
-      answers: answers.toReversed(),
+      answers,
       details: { minutes: 45, events },
     };
     const saved = structuredClone(record);

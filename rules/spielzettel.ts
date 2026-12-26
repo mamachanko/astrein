@@ -1,5 +1,5 @@
 import { type Board, isBoard, isPuzzleDate } from "./daily.ts";
-import { compareFinishes, resultAnswers, Round, targetScore } from "./round.ts";
+import { optimalSolution, resultAnswers, Round, targetScore } from "./round.ts";
 
 export type Spielzettel = Board &
   (
@@ -130,7 +130,14 @@ export function validateSpielzettel(value: unknown) {
       optimal: undefined,
     };
   const example = replay(board, value.optimal);
-  if (!example || compareFinishes(answers, example.answers) < 0) return;
+  if (!example) return;
+  const corpus = new Set([...played.words, ...example.words]);
+  const best = optimalSolution({ ...board, corpus });
+  if (
+    best.length !== example.words.length ||
+    best.some(({ word }, i) => word !== example.words[i])
+  )
+    return;
   const record: Spielzettel = { ...base, v, optimal: example.words };
   return { record, score, answers, optimal: example.answers };
 }

@@ -123,10 +123,14 @@ points, then sorts ties A–Z. Preserve that order. In this example the first
 six words earn 14 + 13 + 12 + 12 + 10 + 10 = 71 points. ENTERTASTE brings
 the total to 81 with seven words and two isograms, WARNEST and WARTENS.
 
-Reject the example if the player beats it by fewer words, then higher full
-score, then more isograms. Equal totals are valid even with different words.
-Without the original dictionary the reader cannot prove membership or
-global optimality. Never solve the board against a new dictionary.
+To check version 2, take the distinct words from both lists on this ticket
+alone. Apply the writer’s ordering and stop as soon as the total reaches 80.
+Reject the ticket unless that sequence matches `optimal` word for word. Even
+two tied lists can contain enough different high-scoring words to make a
+stronger finish. The player’s answers stay in discovery order and can earn
+a perfect round with different words. Without the original dictionary the
+reader cannot prove membership or global optimality. Never use another
+ticket or a new dictionary for this check.
 
 The required `details` field describes the player alone and has three forms.
 

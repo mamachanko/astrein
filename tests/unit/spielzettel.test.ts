@@ -199,3 +199,23 @@ test("the player may tie the example but cannot outrank it on any deciding measu
       undefined,
     );
 });
+
+test("two tied finishes cannot claim perfection when their words earn 85 together", () => {
+  const { optimal } = comparisonSpielzettel;
+  const answers = ["WASSERSTRASSEN", ...optimal.slice(1)];
+  assert.equal(
+    validateSpielzettel({ ...comparisonSpielzettel, answers, details: null }),
+    undefined,
+  );
+});
+
+test("the example must follow the writer's deterministic order", () => {
+  const { optimal } = comparisonSpielzettel;
+  assert.equal(
+    validateSpielzettel({
+      ...comparisonSpielzettel,
+      optimal: optimal.toReversed(),
+    }),
+    undefined,
+  );
+});

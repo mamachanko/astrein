@@ -34,7 +34,7 @@
 }
 
 .comparison strong {
-  font-size: clamp(3.2rem, 14vw, 5rem);
+  font-size: min(clamp(3.2rem, 14vw, 5rem), 37.5cqw);
   line-height: 1.1;
   letter-spacing: -0.055em;
 }

@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { dailyExamples } from "../daily-examples.ts";
-import { sampleSpielzettel } from "../spielzettel.ts";
+import { comparisonSpielzettel, sampleSpielzettel } from "../spielzettel.ts";
 import {
   button,
   cobalt,
@@ -140,6 +140,37 @@ test("review the complete result offline without disturbing today's draft", asyn
   await history.getByRole("button", { name: "Deine Wörter anzeigen" }).tap();
   const water = await rowInk(history.getByRole("listitem").first());
   expect(water.accentedLetters).toBe("SS");
+});
+
+test("history aligns 12 and 7 on one line at 320px with 200% text", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.clock.setFixedTime(new Date(dailyExamples[1].instant));
+  await page.addInitScript((record) => {
+    localStorage.setItem(
+      `astrein.result.${record.date}`,
+      JSON.stringify(record),
+    );
+  }, comparisonSpielzettel);
+  await page.goto("/?daily");
+  await page.addStyleTag({ content: ":root {font-size: 200%}" });
+  const history = await openHistory(page);
+  await page.evaluate(() => document.fonts.ready);
+
+  async function countLines(name: string, count: string) {
+    const column = history.getByRole("region", { name, exact: true });
+    return column.getByText(count, { exact: true }).evaluate((node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return [...range.getClientRects()].map((rect) => Math.round(rect.y));
+    });
+  }
+
+  const played = await countLines("Du", "12");
+  const optimal = await countLines("Optimum", "7");
+  expect(played).toHaveLength(1);
+  expect(played).toEqual(optimal);
 });
 
 test("a saved finish takes precedence over a stale draft when storage fills up", async ({

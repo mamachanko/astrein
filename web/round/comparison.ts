@@ -47,16 +47,8 @@ export function wordDisclosure(
   list.hidden = true;
   toggle.onclick = () => {
     if (!list.childElementCount) {
-      for (const answer of answers) {
-        const row = findRow(answer, center);
-        if (answer.isogram) {
-          const star = document.createElement("sup");
-          star.setAttribute("role", "img");
-          star.setAttribute("aria-label", "Isogramm");
-          row.firstElementChild?.append(star);
-        }
-        list.append(row);
-      }
+      for (const answer of answers)
+        list.append(findRow(answer, center, answer.isogram));
     }
     list.hidden = !list.hidden;
     toggle.ariaExpanded = String(!list.hidden);

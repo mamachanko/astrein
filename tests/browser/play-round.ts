@@ -54,6 +54,16 @@ export const firstTwelve = [
   "ERNST",
 ];
 
+export const optimalRows = [
+  "STRASSENRENNEN+14",
+  "WASSERSTRASSE+13",
+  "RASTSTAETTEN+12",
+  "WESTERNSTARS+12",
+  "WARNEST+10",
+  "WARTENS+10",
+  "ENTERTASTE+10",
+];
+
 export const cobalt = "rgb(25, 56, 152)";
 export const coral = "rgb(250, 94, 64)";
 
