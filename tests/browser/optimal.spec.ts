@@ -99,3 +99,31 @@ test("inspect either word list independently after missing the optimum by one po
   await expect(played).toBeHidden();
   await expect(button(page, "Ergebnis teilen")).toBeVisible();
 });
+
+test("one fewer isogram breaks a tie at 81 points and stays aligned at 200% text", async ({
+  page,
+}) => {
+  await page.route("**/game.json", (route) =>
+    route.fulfill({
+      json: { ...exampleGame(dailyExamples[1]), corpus: original },
+    }),
+  );
+  await page.goto("/");
+  for (const word of [...high, "WARTENS", "STERNWARTE", "ENTERTASTE"])
+    await submit(page, word);
+  await expect(page.getByRole("heading", { name: "Astrein!" })).toBeFocused();
+  await page.addStyleTag({ content: ":root {font-size: 200%}" });
+  const own = page.getByRole("region", { name: "Du" });
+  const best = page.getByRole("region", { name: "Optimum" });
+  await expect(own).toContainText(/7\s*Wörter\s*81 Punkte\s*1 Isogramm$/);
+  await expect(best).toContainText(/7\s*Wörter\s*81 Punkte\s*2 Isogramme$/);
+  for (const column of [own, best]) {
+    const lines = await column.getByText(/Isogramm/).evaluate((stats) => {
+      const range = document.createRange();
+      range.selectNodeContents(stats);
+      const ink = [...range.getClientRects()].filter((rect) => rect.width);
+      return new Set(ink.map((rect) => Math.round(rect.y))).size;
+    });
+    expect(lines).toBe(2);
+  }
+});

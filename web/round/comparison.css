@@ -43,7 +43,7 @@
   border-top: 1px dashed;
   margin: 16px 8% 0;
   padding-top: 12px;
-  font-size: min(clamp(0.84rem, 3.8vw, 0.95rem), 7.25cqw);
+  font-size: min(clamp(0.84rem, 3.8vw, 0.95rem), 6.35cqw);
   line-height: 1.55;
 }
 
