@@ -1,5 +1,5 @@
 {
-  "sha256": {"additions.txt":"3a623ba08b4e34ff6f8e0abda4360695195ac067342af7242b6a7059f36f1951","enz":"20095928ca70974fb5d86e44f10181cee16e2831b0d4b1a4ddd12c261aebc5e9","letterpress":"652d2868dc8bf7d6d585e7cb5d36b6c95c4453f62e6d4839ea2f07b800fc4ccb","openthesaurus":"583725b95dd11f1c349fd734d58ab6f4b28c9057448dd0b695930efa508ae4cf"},
+  "sha256": {"additions.txt":"8adb633fd72de50f3e79249a5c80ff963e98a1bf3219d54570171796b65c5e2d","enz":"20095928ca70974fb5d86e44f10181cee16e2831b0d4b1a4ddd12c261aebc5e9","letterpress":"652d2868dc8bf7d6d585e7cb5d36b6c95c4453f62e6d4839ea2f07b800fc4ccb","openthesaurus":"583725b95dd11f1c349fd734d58ab6f4b28c9057448dd0b695930efa508ae4cf"},
   "words": {
     "AACHEN": ["letterpress","openthesaurus"],
     "AACHENER": ["enz","letterpress","openthesaurus"],
@@ -13006,6 +13006,7 @@
     "ANBACKTE": ["enz"],
     "ANBACKTEN": ["enz"],
     "ANBACKTET": ["enz"],
+    "ANBADEN": ["additions.txt"],
     "ANBAECKT": ["enz"],
     "ANBAEND": ["enz"],
     "ANBAENDE": ["enz"],
@@ -231798,6 +231799,7 @@
     "RENTNERINNEN": ["enz","letterpress"],
     "RENTNERN": ["enz","letterpress"],
     "RENTNERS": ["enz","letterpress"],
+    "RENTNERTREFFEN": ["additions.txt"],
     "RENUMMERIERE": ["letterpress"],
     "RENUMMERIEREN": ["letterpress"],
     "RENUMMERIERENS": ["letterpress"],
