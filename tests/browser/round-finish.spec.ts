@@ -3,7 +3,6 @@ import {
   button,
   enter,
   firstTwelve,
-  pager,
   paintedWord,
   seekDraft,
   tile,
@@ -36,12 +35,12 @@ async function finishAt(page: Page, draw: number, time: number) {
 async function expectResult(page: Page) {
   await expect(tile(page, "S")).toBeHidden();
   await expect(page.getByRole("heading", { name: "ASTREIN!" })).toBeFocused();
-  await expect(page.getByText("85 / 80")).toBeVisible();
-  await expect(button(page, "13 Wörter")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Du" })).toContainText(
+    /13\s*Wörter\s*85 Punkte/,
+  );
+  await expect(page.getByRole("list")).toHaveCount(0);
+  await button(page, "Deine Wörter anzeigen").tap();
   await expect(page.getByRole("listitem").last()).toHaveText("WARTENS+10");
-  const { previous, next } = pager(page);
-  await previous.tap();
-  await expect(next).toBeEnabled();
 }
 
 async function finishAnimations(page: Page) {
@@ -149,29 +148,24 @@ test("reduced motion goes straight to the result", async ({ page }) => {
   await expectResult(page);
 });
 
-test("hidden arrows ignore keyboard and touch until the finish is cancelled", async ({
+test("hidden lists ignore keyboard and touch until the finish is cancelled", async ({
   page,
 }) => {
-  const { previous, next, announcement } = pager(page);
   await finishAt(page, 0.25, 260);
-  await previous.press("Enter");
-  await expect(page.getByRole("heading", { name: "ASTREIN!" })).toBeFocused();
+  const own = button(page, "Deine Wörter anzeigen");
+  await own.press("Enter");
+  await expect(page.getByRole("heading", { name: "Astrein!" })).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(previous).not.toBeFocused();
-  await expect(next).not.toBeFocused();
-  await previous.tap({ force: true });
-
+  await expect(own).not.toBeFocused();
+  await own.tap({ force: true });
+  await expect(own).toHaveAttribute("aria-expanded", "false");
   await page.evaluate(() => {
     for (const animation of document.getAnimations()) animation.cancel();
   });
   await expect(tile(page, "S")).toBeHidden();
-  await expect(announcement).toHaveText("Seite 2 von 2");
-  await previous.press("Enter");
-  await expect(announcement).toHaveText("Seite 1 von 2");
-  await expect(next).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(announcement).toHaveText("Seite 2 von 2");
-  await expect(previous).toBeFocused();
+  await own.press("Enter");
+  await expect(button(page, "Deine Wörter ausblenden")).toBeFocused();
+  await expect(page.getByRole("listitem")).toHaveCount(13);
 });
 
 test("turning on reduced motion interrupts a finish without losing the result", async ({
@@ -203,26 +197,14 @@ test("browsers without Web Animations still show the result", async ({
 
 test.describe("landscape with the list beside play", () => {
   test.use({ viewport: { width: 844, height: 510 } });
-  test("keep the pager usable throughout the finish without stealing focus", async ({
+  test("replace the side list with two closed disclosures without stealing focus", async ({
     page,
   }) => {
-    const { previous, next, announcement } = pager(page);
-    await expect(previous).toBeEnabled();
+    await expect(button(page, "Vorige Seite")).toBeEnabled();
     await finishAt(page, 0.25, 260);
     await expect(tile(page, "S")).toBeVisible();
-    // Activate without focusing, as on browsers that don't focus tapped buttons.
-    await previous.dispatchEvent("click");
-    await expect(announcement).toHaveText("Seite 1 von 2");
-    await expect(page.getByRole("heading", { name: "ASTREIN!" })).toBeFocused();
-    await next.tap();
-    await expect(announcement).toHaveText("Seite 2 von 2");
-    await previous.press("Enter");
-    await expect(next).toBeFocused();
-    await finishAnimations(page);
-    await expect(tile(page, "S")).toBeHidden();
-    await expect(next).toBeFocused();
-    await page.keyboard.press("Enter");
-    await expect(announcement).toHaveText("Seite 2 von 2");
+    await expect(page.getByRole("heading", { name: "Astrein!" })).toBeFocused();
+    await completeFinish(page);
   });
 });
 

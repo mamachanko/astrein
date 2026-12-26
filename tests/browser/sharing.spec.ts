@@ -1,8 +1,19 @@
 import { gunzipSync } from "node:zlib";
 import { expect, type Page, test } from "@playwright/test";
+import type { Spielzettel } from "../../rules/spielzettel.ts";
 import { dailyExamples, exampleGame } from "../daily-examples.ts";
-import { sampleSpielzettel as sample } from "../spielzettel.ts";
-import { button, enter, openHistory, submit } from "./play-round.ts";
+import {
+  comparisonSpielzettel as sample,
+  sampleSpielzettel as legacy,
+} from "../spielzettel.ts";
+import {
+  button,
+  denyWrites,
+  enter,
+  openHistory,
+  optimalRows,
+  submit,
+} from "./play-round.ts";
 import { scanSpielzettel } from "./scan-spielzettel.ts";
 
 test.skip(
@@ -11,7 +22,9 @@ test.skip(
 );
 test.use({ hasTouch: true, reducedMotion: "reduce", serviceWorkers: "block" });
 
-async function sendPicture(page: Page) {
+const hiddenOptimum = /7\s*Wörter|81 Punkte|2 Isogramme|STRASSENRENNEN/;
+
+async function sendPicture(page: Page, expected: Spielzettel = sample) {
   const calls = await page.evaluateHandle(() => {
     const calls: ShareData[] = [];
     Object.defineProperties(navigator, {
@@ -26,9 +39,12 @@ async function sendPicture(page: Page) {
   });
   const preview = page.getByRole("dialog", { name: "Dein Ergebnis" });
   const picture = preview.getByRole("img", {
+    exact: true,
     name: "Astrein, 30.03.2026, 80 Punkte, 12 Wörter, 1 Isogramm",
   });
   await expect(picture).toBeVisible();
+  expect(await preview.ariaSnapshot()).not.toMatch(hiddenOptimum);
+  await expect(preview).not.toContainText(/WASSER|STRASSENRENNEN/);
   await button(page, "Teilen").tap();
   const file = await calls.evaluate(([data, ...rest]) => {
     const file = data.files?.[0];
@@ -57,22 +73,31 @@ async function sendPicture(page: Page) {
     }, file.src),
   ).toBe(true);
   const link = await scanSpielzettel(page, file.src);
-  expect(link.split("#")[0]).toBe(new URL("/?runde=1", page.url()).href);
+  expect(link.split("#")[0]).toBe(
+    new URL(`/?runde=${expected.v}`, page.url()).href,
+  );
   const bytes = Buffer.from(new URL(link).hash.slice(3), "base64url");
-  expect(JSON.parse(gunzipSync(bytes).toString())).toEqual(sample);
+  expect(JSON.parse(gunzipSync(bytes).toString())).toEqual(expected);
   for (const width of [390, 320]) {
     expect(await scanSpielzettel(page, file.src, width)).toEqual(link);
   }
   return link;
 }
 
-test("a family member scans the shared PNG and an offline reshare preserves the round after a corpus change", async ({
-  browser,
-  context,
-  page,
-}) => {
-  test.slow();
-  let puzzle = exampleGame(dailyExamples[1]);
+async function revealExample(page: Page) {
+  await button(page, "Optimale Lösung anzeigen").tap();
+  const optimum = page.getByRole("region", { name: "Optimum" });
+  await expect(optimum).toContainText(/7\s*Wörter\s*81 Punkte\s*2 Isogramme/);
+  const example = page.getByRole("list", { name: "Optimale Lösung" });
+  await expect(example.getByRole("listitem")).toHaveText(optimalRows);
+}
+
+const puzzle = {
+  ...exampleGame(dailyExamples[1]),
+  corpus: [...new Set([...sample.answers, ...sample.optimal])].sort(),
+};
+
+async function playExample(page: Page) {
   await page.route("**/game.json", (route) => route.fulfill({ json: puzzle }));
   await page.clock.install({ time: new Date("2026-03-30T11:59:00Z") });
   await page.clock.pauseAt(new Date("2026-03-30T12:00:00Z"));
@@ -90,12 +115,24 @@ test("a family member scans the shared PNG and an offline reshare preserves the 
       await submit(page, sample.answers[next++]);
     }
   }
-  await expect(page.getByText("80 / 80")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Du" })).toContainText(
+    "80 Punkte",
+  );
+}
+
+test("a family member scans the shared PNG and an offline reshare preserves the round after a corpus change", async ({
+  browser,
+  context,
+  page,
+}) => {
+  test.slow();
+  await playExample(page);
   await button(page, "Ergebnis teilen").tap();
   const link = await sendPicture(page);
 
   const recipient = await browser.newPage({
     hasTouch: true,
+    viewport: { width: 320, height: 568 },
     serviceWorkers: "block",
   });
   await recipient.route("**/game.json", (route) =>
@@ -106,6 +143,18 @@ test("a family member scans the shared PNG and an offline reshare preserves the 
   await recipient.goto(new URL("/", link).href);
   await submit(recipient, "ERNST");
   await enter(recipient, "ST");
+  await recipient.evaluate(
+    (record) =>
+      localStorage.setItem(
+        `astrein.result.${record.date}`,
+        JSON.stringify(record),
+      ),
+    { ...legacy, date: "2026-03-29" },
+  );
+  const gameRequests: string[] = [];
+  recipient.on("request", (request) => {
+    if (request.resourceType() === "fetch") gameRequests.push(request.url());
+  });
   const saved = () => recipient.evaluate(() => ({ ...localStorage }));
   const before = await saved();
   await recipient.goto(link);
@@ -117,11 +166,17 @@ test("a family member scans the shared PNG and an offline reshare preserves the 
     "1 Isogramm",
     "7 Minuten · 6× gemischt · 3× doppelt · 3× abgelehnt",
   ])
-    await expect(main).toContainText(total);
+    await expect(main).toContainText(total, { useInnerText: true });
+  const optimum = main.getByRole("region", { name: "Optimum" });
+  const played = main.getByRole("list", { name: "Gespielte Wörter" });
+  await expect(optimum).toContainText("Erst nach dem Aufdecken");
+  await expect(main).not.toContainText(hiddenOptimum);
+  expect(await main.ariaSnapshot()).not.toMatch(hiddenOptimum);
   await expect(main).not.toContainText("WASSER");
   await expect(main.getByRole("list")).toHaveCount(0);
-  await button(recipient, "Wörter zeigen").press("Enter");
-  await expect(main.getByRole("listitem")).toHaveText([
+  await button(recipient, "Gespielte Wörter anzeigen").press("Enter");
+  expect(await main.ariaSnapshot()).not.toMatch(hiddenOptimum);
+  await expect(played.getByRole("listitem")).toHaveText([
     "WASSER+6",
     "STERNWARTE+10",
     "STRASSEN+8",
@@ -135,21 +190,26 @@ test("a family member scans the shared PNG and an offline reshare preserves the 
     "ERNST+5",
     "WARTENS+10",
   ]);
+  await revealExample(recipient);
+  await expect(played).toBeVisible();
+  await button(recipient, "Optimale Lösung ausblenden").tap();
+  await expect(optimum).toContainText("?");
+  expect(await main.ariaSnapshot()).not.toMatch(hiddenOptimum);
+  await expect(played).toBeVisible();
   expect(await saved()).toEqual(before);
-  await recipient.getByRole("link", { name: "Zum eigenen Spiel" }).tap();
-  await expect(recipient.getByText("5 / 80")).toBeVisible();
-  await expect(recipient.getByText("ST", { exact: true })).toBeVisible();
-  await recipient.close();
 
-  // The new corpus replaces one of yesterday's answers.
-  puzzle = {
+  // The new corpus removes both a played word and the strongest example word.
+  const updated = {
     ...puzzle,
     corpus: [
       "AAAS",
       "SSSSSS",
-      ...puzzle.corpus.filter((word) => word !== "WASSER"),
+      ...puzzle.corpus.filter(
+        (word) => word !== "WASSER" && word !== "STRASSENRENNEN",
+      ),
     ],
   };
+  await page.route("**/game.json", (route) => route.fulfill({ json: updated }));
   await page.clock.fastForward(86400000);
   await page.reload();
   await submit(page, "AAAS");
@@ -162,8 +222,92 @@ test("a family member scans the shared PNG and an offline reshare preserves the 
   });
   expect(await page.evaluate(() => navigator.onLine)).toBe(false);
   const history = await openHistory(page);
-  await expect(history).toContainText("80 Punkte · 12 Wörter · 1 Isogramm");
+  await expect(history.getByRole("region", { name: "Du" })).toContainText(
+    /12\s*Wörter\s*80 Punkte\s*1 Isogramm$/,
+  );
   await history.getByRole("button", { name: "Ergebnis teilen" }).tap();
-  await sendPicture(page);
+  const reshare = await sendPicture(page);
   expect(requests).toEqual([]);
+
+  // Leave the document first. Navigating to its current fragment keeps the open lists.
+  await recipient.goto("about:blank");
+  await recipient.goto(reshare);
+  await expect(optimum).toContainText("?");
+  await expect(main.getByRole("list")).toHaveCount(0);
+  await revealExample(recipient);
+  await expect(played).toHaveCount(0);
+  expect(gameRequests).toEqual([]);
+  expect(await saved()).toEqual(before);
+  await recipient.getByRole("link", { name: "Zum eigenen Spiel" }).tap();
+  await expect(recipient.getByText("5 / 80")).toBeVisible();
+  await expect(recipient.getByText("ST", { exact: true })).toBeVisible();
+  expect(await saved()).toEqual(before);
+  await recipient.close();
+});
+
+test("the unsaved finish can send both lists immediately from memory", async ({
+  page,
+}) => {
+  await page.addInitScript(denyWrites, "astrein.result.");
+  await playExample(page);
+  await expect(page.getByRole("alert")).toContainText("Ergebnis fehlt");
+  await button(page, "Ergebnis teilen").tap();
+  await sendPicture(page);
+});
+
+async function shareHistory(page: Page, record: Spielzettel) {
+  await page.clock.setFixedTime(new Date("2026-03-31T12:00:00Z"));
+  await page.goto("/");
+  await page.evaluate(
+    (record) =>
+      localStorage.setItem(
+        `astrein.result.${record.date}`,
+        JSON.stringify(record),
+      ),
+    record,
+  );
+  const history = await openHistory(page);
+  await history.getByRole("button", { name: "Ergebnis teilen" }).tap();
+}
+
+test("an older result still shares a readable version one picture without a benchmark", async ({
+  page,
+}) => {
+  await shareHistory(page, legacy);
+  const link = await sendPicture(page, legacy);
+  await page.goto(link);
+  await button(page, "Wörter zeigen").tap();
+  await expect(page.getByRole("listitem").last()).toHaveText("WARTENS+10");
+  await expect(page.getByRole("main")).not.toContainText(
+    /Optimum|Perfekt gespielt/,
+  );
+});
+
+test("only the shared copy replaces an oversized event sequence with counts", async ({
+  page,
+}) => {
+  // All six-event combinations put 1,458 of each event into a long, varied sequence.
+  const activity = Array.from({ length: 3 ** 6 }, (_, index) =>
+    index
+      .toString(3)
+      .padStart(6, "0")
+      .replace(/\d/g, (digit) => "MDR"[Number(digit)]),
+  ).join("");
+  const record = {
+    ...sample,
+    details: { minutes: 45, events: `A${activity}${"A".repeat(11)}` },
+  };
+  await shareHistory(page, record);
+  await sendPicture(page, {
+    ...sample,
+    details: {
+      minutes: 45,
+      counts: { shuffles: 1458, duplicates: 1458, rejected: 1458 },
+    },
+  });
+  const saved = await page.evaluate(
+    (date) => localStorage.getItem(`astrein.result.${date}`),
+    record.date,
+  );
+  expect(saved).toBe(JSON.stringify(record));
 });

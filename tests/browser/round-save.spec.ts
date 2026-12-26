@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { dailyExamples } from "../daily-examples.ts";
+import { dailyExamples, wartensOptimal } from "../daily-examples.ts";
 import { sampleSpielzettel } from "../spielzettel.ts";
 import {
   button,
+  denyWrites,
   enter,
   helpButton,
   openHistory,
@@ -12,18 +13,6 @@ import {
 } from "./play-round.ts";
 
 test.use({ reducedMotion: "reduce" });
-
-function denyWrites(prefix: string) {
-  const write = Storage.prototype.setItem;
-  Storage.prototype.setItem = function (key, value) {
-    if (key.startsWith(prefix))
-      throw new DOMException("Storage full", "QuotaExceededError");
-    write.call(this, key, value);
-  };
-  return () => {
-    Storage.prototype.setItem = write;
-  };
-}
 
 test("warn about unsaved progress until the next successful save", async ({
   page,
@@ -99,6 +88,8 @@ test("share a finish missing from history and recover it from the saved round on
   const warning = page.getByRole("alert");
   await expect(warning).toContainText("Ergebnis fehlt");
   await expect(warning).toContainText("Teile");
+  await button(page, "Optimale Lösung anzeigen").tap();
+  await expect(page.getByRole("listitem").first()).toHaveText("WARTENS+10");
   await expect(warning).toBeInViewport({ ratio: 1 });
   await helpButton(page).tap();
   await expect(button(page, "Deine Ergebnisse")).toBeHidden();
@@ -113,10 +104,15 @@ test("share a finish missing from history and recover it from the saved round on
   expect((await download).suggestedFilename()).toBe("Astrein-2026-04-10.png");
   await blocked.dispose();
   await page.reload();
-  await expect(page.getByText("80 / 80")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Du" })).toContainText(
+    "80 Punkte",
+  );
   await expect(warning).toBeHidden();
   const history = await openHistory(page);
-  await expect(history).toContainText("80 Punkte · 12 Wörter · 1 Isogramm");
+  for (const name of ["Du", "Optimum"])
+    await expect(history.getByRole("region", { name })).toContainText(
+      /12\s*Wörter\s*80 Punkte\s*1 Isogramm$/,
+    );
 });
 
 test("losing storage access mid-round keeps play and sharing available until reload", async ({
@@ -169,8 +165,13 @@ test("keep tiles separate and the final answer readable above a save warning", a
   for (const word of sampleSpielzettel.answers) await submit(page, word);
   await expect(page.getByRole("alert")).toContainText("Ergebnis fehlt");
   await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("region", { name: "Optimum" })).toContainText(
+    "80 Punkte",
+  );
+  await button(page, "Deine Wörter anzeigen").tap();
   const last = page.getByRole("listitem").last();
   await expect(last).toHaveText("WARTENS+10");
+  await last.scrollIntoViewIfNeeded();
   await expect(last).toBeInViewport({ ratio: 1 });
 });
 
@@ -193,14 +194,22 @@ test("save the board, answers and qualifying events in play order", async ({
   await submit(page, "WASSER");
   await button(page, "Buchstaben mischen").tap();
   for (const word of solutions) if (word !== "WASSER") await submit(page, word);
+  await page.getByText("Spielverlauf · 1 Min.").tap();
+  await expect(
+    page.getByText("2× gemischt · 1× doppelt · 1× abgelehnt"),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/^Gemischt → Abgelehnt → 1. Wort → Doppelt → Gemischt/),
+  ).toBeVisible();
   const history = await page.evaluate(() => ({ ...localStorage }));
   expect(JSON.stringify(history)).not.toContain("WARESS");
   expect(JSON.parse(history[`astrein.result.${date}`])).toEqual({
-    v: 1,
+    v: 2,
     date,
     letters,
     center,
     answers: ["WASSER", ...solutions.filter((word) => word !== "WASSER")],
+    optimal: wartensOptimal,
     details: { minutes: 1, events: "MRADMAAAAAAAAAAA" },
   });
 });
@@ -228,7 +237,9 @@ test("round visible playing time once across an app switch and reload", async ({
   for (const word of solutions.slice(1)) await submit(page, word);
   await page.clock.fastForward(600000);
   await page.reload();
-  await expect(page.getByText("80 / 80")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Du" })).toContainText(
+    "80 Punkte",
+  );
   const saved = await page.evaluate(
     (date) => JSON.parse(localStorage[`astrein.result.${date}`]),
     date,

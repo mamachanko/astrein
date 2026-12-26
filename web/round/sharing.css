@@ -4,11 +4,29 @@
   padding: 5px;
 }
 
-#share-finish {
-  font-size: min(1.05rem, 6vw);
+#share-finish:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 17px auto;
+  padding: 10px 22px;
+  min-height: 46px;
+  max-width: 100%;
+  border-radius: 32px;
+  background: var(--ink);
+  color: var(--paper);
   font-weight: 650;
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
+  overflow-wrap: anywhere;
+}
+
+#share-finish svg {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
 }
 
 .finishing #share-finish {

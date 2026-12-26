@@ -34,6 +34,21 @@ const wartens = [
   "WESTEN",
 ];
 
+export const wartensOptimal = [
+  "WARTENS",
+  "STERNWARTE",
+  "STRASSEN",
+  "NESTER",
+  "STERNE",
+  "TASSEN",
+  "TASTEN",
+  "TESTEN",
+  "WASSER",
+  "WESTEN",
+  "ERNST",
+  "WESEN",
+];
+
 export const dailyExamples = [
   {
     instant: "2026-03-28T23:00:00Z",

@@ -70,15 +70,28 @@ test("reopen a completed daily puzzle at its result without replay", async ({
   await switchApp(earlierTab, "hidden");
   await page.goto("/?daily");
   for (const word of solutions) await submit(page, word);
-  await expect(page.getByText("80 / 80")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Du" })).toContainText(
+    "80 Punkte",
+  );
   await page.reload();
-  await expect(page.getByRole("heading", { name: "ASTREIN!" })).toBeVisible();
-  await expect(page.getByText("80 / 80")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Perfekt gespielt!" }),
+  ).toBeVisible();
+  await expect(page.getByRole("region", { name: "Optimum" })).toContainText(
+    /12\s*Wörter\s*80 Punkte\s*1 Isogramm$/,
+  );
+  await expect(page.getByRole("list")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Du" })).toContainText(
+    "80 Punkte",
+  );
+  await button(page, "Deine Wörter anzeigen").tap();
   await expect(page.getByRole("listitem").last()).toHaveText("WESTEN+6");
   await expect(button(page, "Wort prüfen")).toBeHidden();
   await expect(tile(page, "S")).toBeHidden();
   await switchApp(earlierTab, "visible");
-  await expect(earlierTab.getByText("80 / 80")).toBeVisible();
+  await expect(earlierTab.getByRole("region", { name: "Du" })).toContainText(
+    "80 Punkte",
+  );
   await expect(tile(earlierTab, "S")).toBeHidden();
 });
 
@@ -161,7 +174,7 @@ for (const state of ["empty", "completed"]) {
     if (state === "completed") {
       for (const word of dailyExamples[1].solutions) await submit(page, word);
       await expect(
-        page.getByRole("heading", { name: "ASTREIN!" }),
+        page.getByRole("heading", { name: "Perfekt gespielt!" }),
       ).toBeVisible();
     }
     await page.clock.fastForward(1000);
@@ -299,7 +312,9 @@ test("finish after midnight on the original date, then refresh into today", asyn
   await enter(page, "WEST");
   await page.clock.fastForward(1000);
   await submit(page, "EN");
-  await expect(page.getByRole("heading", { name: "ASTREIN!" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Perfekt gespielt!" }),
+  ).toBeVisible();
   await helpButton(page).tap();
   const help = page.getByRole("dialog");
   await expect(help).toContainText("10.04.2026");

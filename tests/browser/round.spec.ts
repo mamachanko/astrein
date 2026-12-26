@@ -312,7 +312,7 @@ for (const [last, points, total, reducedMotion] of [
   ["WARTENS", 10, 85, "reduce"],
 ] as const) {
   const motion = reducedMotion === "reduce" ? "reduced" : "normal";
-  test(`finish at ${total} on the final answer's page with ${motion} motion`, async ({
+  test(`finish at ${total} and reveal the final answer with ${motion} motion`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 568 });
@@ -332,29 +332,15 @@ for (const [last, points, total, reducedMotion] of [
     const check = button(page, "Wort prüfen");
     if (reducedMotion === "reduce") await check.press("Enter");
     else await check.tap();
-    if (reducedMotion === "reduce") {
-      // Check the first view without waiting for a transparent list to fade in.
-      const visible = await finds.evaluateAll((rows) =>
-        rows
-          .filter((row) => row.checkVisibility({ opacityProperty: true }))
-          .map((row) => row.textContent),
-      );
-      expect(visible).toContain(`${last}+${points}`);
-    }
-    await expect(page.getByRole("heading", { name: "ASTREIN!" })).toBeFocused();
-    await expect(
-      page.getByText(`${total} / 80`, { exact: true }),
-    ).toBeVisible();
-    await expect(page.getByText("13 Wörter", { exact: true })).toBeVisible();
-    await expect(announcement).toHaveText("Seite 2 von 2");
-    await expect(finds.last()).toHaveText(`${last}+${points}`);
-    await expect(finds.last()).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("heading", { name: "Astrein!" })).toBeFocused();
     await expect(tile(page, "S")).toBeHidden();
     await expect(button(page, "Wort prüfen")).toBeHidden();
-    const second = await finds.allTextContents();
-    await button(page, "Vorige Seite").tap();
-    await expect(announcement).toHaveText("Seite 1 von 2");
-    expect([...(await finds.allTextContents()), ...second]).toEqual([
+    const played = page.getByRole("region", { name: "Du" });
+    await expect(played).toContainText(`${total} Punkte`);
+    await expect(played).toContainText(/13\s*Wörter/);
+    await expect(finds).toHaveCount(0);
+    await button(page, "Deine Wörter anzeigen").tap();
+    await expect(finds).toHaveText([
       "WASSER+6",
       "STERNWARTE+10",
       "STRASSEN+8",
@@ -369,8 +355,8 @@ for (const [last, points, total, reducedMotion] of [
       "ERNST+5",
       `${last}+${points}`,
     ]);
-    await button(page, "Nächste Seite").tap();
-    await expect(finds).toHaveText(second);
+    await finds.last().scrollIntoViewIfNeeded();
+    await expect(finds.last()).toBeInViewport({ ratio: 1 });
   });
 }
 

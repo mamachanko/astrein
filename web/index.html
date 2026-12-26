@@ -90,8 +90,16 @@
         </button>
       </div>
       <div id="finish">
-        <h2 tabindex="-1">ASTREIN!</h2>
-        <button id="share-finish" type="button" aria-haspopup="dialog" hidden>Ergebnis teilen</button>
+        <div id="finish-heading">
+          <p class="result-date"></p>
+          <h2 tabindex="-1">Astrein!</h2>
+        </div>
+        <div id="comparison-body">
+          <button id="share-finish" type="button" aria-haspopup="dialog" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M6 10H3v11h18V10h-3"/></svg>
+            Ergebnis teilen
+          </button>
+        </div>
       </div>
       <div id="finds" class="answers"></div>
     </main>
@@ -138,11 +146,12 @@
         </button>
         <button type="submit" aria-label="Schließen">×</button>
       </form>
-      <div id="result-summary">
-        <select aria-label="Rätseltag"></select>
-        <p id="totals" aria-live="polite"></p>
-      </div>
-      <div class="answers"></div>
+      <select aria-label="Rätseltag"></select>
+      <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users can scroll the result while the date and sharing controls stay fixed. -->
+      <section id="saved-finish" tabindex="0" aria-label="Gespeichertes Ergebnis">
+        <h2 aria-live="polite">Astrein!</h2>
+        <div></div>
+      </section>
     </dialog>
     <dialog id="sharing" aria-label="Dein Ergebnis">
       <div id="share-content" role="status" aria-atomic="true">
@@ -164,6 +173,30 @@
       </form>
     </dialog>
     <template id="shared-round">
+      <section id="shared-details">
+        <p id="details"></p>
+        <details id="sequence" hidden>
+          <summary>Spielverlauf</summary>
+          <p></p>
+        </details>
+      </section>
+      <a href="./">Zum eigenen Spiel</a>
+    </template>
+    <template id="shared-comparison">
+      <div id="shared-result">
+        <p class="result-date">Spielzettel · <time></time></p>
+        <h2>Die Runde im Vergleich</h2>
+        <div class="comparison">
+          <section aria-label="Optimum">
+            <h3>Optimum</h3>
+            <strong>?</strong>
+            <span>Wörter</span>
+            <div>Erst nach dem Aufdecken</div>
+          </section>
+        </div>
+      </div>
+    </template>
+    <template id="shared-legacy">
       <header>
         <span id="score"></span>
         <span id="shared-count"></span>
@@ -172,15 +205,9 @@
       <section>
         <h2>Spielzettel vom <time></time></h2>
         <p id="isograms"></p>
-        <p id="details"></p>
-        <details id="sequence" hidden>
-          <summary>Spielverlauf</summary>
-          <p></p>
-        </details>
         <button id="reveal" type="button" aria-controls="words" aria-expanded="false">Wörter zeigen</button>
         <ol id="words" aria-label="Gefundene Wörter" hidden></ol>
       </section>
-      <a href="./">Zum eigenen Spiel</a>
     </template>
     <template id="found-words">
       <ol aria-label="Gefundene Wörter"></ol>

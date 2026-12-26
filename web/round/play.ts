@@ -1,8 +1,14 @@
-import { countIsograms, isIsogram } from "../../rules/round.ts";
+import {
+  isIsogram,
+  optimalSolution,
+  Round,
+  resultAnswers,
+} from "../../rules/round.ts";
 import { setupCheck } from "./check.ts";
 import { offerToday } from "./daily-game.ts";
 import { type DraftSource, setupDraft } from "./draft.ts";
 import { playFinish } from "./finish.ts";
+import { showFinish, showSavedFinish } from "./finish-result.ts";
 import { glyphs, showFeedback } from "./lettering.ts";
 import { prepareOffline } from "./offline.ts";
 import { enablePaging } from "./paging.ts";
@@ -10,13 +16,7 @@ import { showReaction } from "./paw.ts";
 import { savedResults } from "./results.ts";
 import { setupRoswitha } from "./roswitha.ts";
 import { setupShuffle } from "./shuffle.ts";
-import {
-  element,
-  findRow,
-  germanDate,
-  isogramLabel,
-  wordCount,
-} from "./view.ts";
+import { element, findRow, germanDate, wordCount } from "./view.ts";
 
 const message = element('#entry [role="status"]');
 const { game, round, share } =
@@ -182,6 +182,13 @@ function showScore() {
     board.disabled = shuffle.disabled = true;
     main.classList.add("finished");
     const result = game?.result;
+    if (result) showFinish(result);
+    else if (round instanceof Round)
+      showFinish({
+        answers: resultAnswers(round),
+        optimal: optimalSolution(round.puzzle),
+        record: { center: round.puzzle.center, details: null },
+      });
     if (result && share) {
       const button = element("#share-finish");
       button.hidden = false;
@@ -269,9 +276,8 @@ check.onclick = (event) => {
       progress,
       draft,
       actions: element("#actions"),
-      heading: finish,
-      results,
-      alongside: alongside.matches,
+      heading: element("#finish-heading"),
+      results: element("#comparison-body"),
     });
     finish.focus({ preventScroll: true });
   }
@@ -290,7 +296,6 @@ const dialog = element<HTMLDialogElement>("#help-dialog");
 const historyButton = element<HTMLButtonElement>("#history");
 const resultDialog = element<HTMLDialogElement>("#result");
 const dates = element<HTMLSelectElement>("select", resultDialog);
-const history = setupFinds(element(".answers", resultDialog));
 
 function offerHistory() {
   const results = savedResults();
@@ -302,15 +307,7 @@ function offerHistory() {
       button.hidden = false;
       button.onclick = () => share(result);
     }
-    const { answers, score } = result;
-    const isograms = countIsograms(answers);
-    element("#totals").textContent =
-      `${score} Punkte · ${wordCount(answers.length)} · ${isograms} ${isogramLabel(isograms)}`;
-    const center = result.record.center;
-    history.list.replaceChildren(
-      ...answers.map((answer) => findRow(answer, center)),
-    );
-    history.paginate(0);
+    showSavedFinish(result);
   }
   historyButton.onclick = () => {
     dates.replaceChildren(

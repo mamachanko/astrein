@@ -49,8 +49,17 @@ A **solution word** that uses each of the seven letters of a **daily puzzle** ex
 **Score**\
 The sum of the points earned in a **round**, including any points above 80. Each four-letter **answer** earns 1 point, each **isogram** earns 10 points in total, and every other **answer** earns 1 point per letter.
 
+**Minimum word count**\
+The fewest distinct **solution words** that can reach at least 80 points on the **round**’s original board. Every word available to that round counts, including uncommon words. A later **corpus** update can change what another player can achieve.
+
+**Optimal solution**\
+One example that reaches the **minimum word count** with the highest full **score**, then the most **isograms**. Take words in descending order of points, preferring isograms at equal points, then spelling from A–Z. Stop at the first total of 80 or more. The example stays separate from the player’s **answer list** and earns no place in the family standings.
+
+**Perfect round**\
+A **round** that matches its **optimal solution** in word count, full **score** and number of **isograms**. The player can find different words in any order.
+
 **Result**  
-The full **score** and complete **answer list** from a finished **round**. A result keeps its **puzzle date**, letters, **center letter** and any recorded round details even if the player shares it later.
+The full **score** and complete **answer list** from a finished **round**. A result keeps its **puzzle date**, letters, **center letter** and any recorded **round details**. New results also keep one **optimal solution** from that round, separate from the player’s answers. Older results leave it unknown.
 
 **Round details**\
 The visible playing time in whole minutes and the order of accepted **answers**, shuffles, **duplicates** and rejected words. A [Spielzettel](docs/spielzettel.md#recorded-round-details) may carry totals when the sequence is too long. Missing details stay unknown.

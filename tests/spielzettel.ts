@@ -21,3 +21,36 @@ export const sampleSpielzettel = {
   ],
   details: { minutes: 7, events: "MAMARADAMARAMAMADARADAMA" },
 } as const satisfies Spielzettel;
+
+export const comparisonSpielzettel = {
+  ...sampleSpielzettel,
+  v: 2,
+  optimal: [
+    "STRASSENRENNEN",
+    "WASSERSTRASSE",
+    "RASTSTAETTEN",
+    "WESTERNSTARS",
+    "WARNEST",
+    "WARTENS",
+    "ENTERTASTE",
+  ],
+} as const satisfies Spielzettel;
+
+const olderOptimal = [
+  "WASSERSTRASSE",
+  "RASTSTAETTEN",
+  "WESTERNSTARS",
+  "WARNEST",
+  "WARTENS",
+  "ENTERTASTE",
+  "STERNWARTE",
+  "STRESSTEST",
+];
+
+export const olderDictionarySpielzettel = {
+  ...sampleSpielzettel,
+  v: 2,
+  answers: olderOptimal.toReversed(),
+  optimal: olderOptimal,
+  details: null,
+} as const satisfies Spielzettel;

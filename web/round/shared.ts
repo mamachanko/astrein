@@ -1,12 +1,11 @@
 import { countIsograms } from "../../rules/round.ts";
-import {
-  countEvents,
-  roundEvent,
-  type Spielzettel,
-} from "../../rules/spielzettel.ts";
+import type { Spielzettel } from "../../rules/spielzettel.ts";
+import { finishColumn, wordDisclosure } from "./comparison.ts";
 import { readSpielzettel } from "./spielzettel-url.ts";
 import {
   element,
+  eventSequence,
+  eventSummary,
   findRow,
   germanDate,
   isogramLabel,
@@ -30,30 +29,47 @@ async function render(route: string) {
   document.title = "Spielzettel – Astrein";
 
   const hash = location.hash;
-  const result = route === "1" && (await readSpielzettel(hash));
+  const result =
+    (route === "1" || route === "2") && (await readSpielzettel(hash));
   if (hash !== location.hash) return;
   main.replaceChildren(
     element("#title"),
     element<HTMLTemplateElement>("#shared-round").content.cloneNode(true),
   );
-  if (!result) {
-    element("header").remove();
-    const warning = element("section", main);
-    warning.setAttribute("role", "alert");
-    warning.textContent =
+  const details = element("#shared-details");
+  if (!result || String(result.record.v) !== route) {
+    details.setAttribute("role", "alert");
+    details.textContent =
       "Dieser Spielzettel ist beschädigt oder wird nicht unterstützt. Bitte frag nach dem Originalbild.";
     return;
   }
-  const { record, answers, score } = result;
+  const { record, answers, score, optimal } = result;
+  const template = element<HTMLTemplateElement>(
+    optimal ? "#shared-comparison" : "#shared-legacy",
+  );
+  details.before(template.content.cloneNode(true));
   const date = element<HTMLTimeElement>("time");
   date.dateTime = record.date;
   date.textContent = germanDate(record.date);
+  showDetails(record.details);
+  if (optimal) {
+    const panel = element(".comparison");
+    const cover = element("section", panel);
+    const revealed = finishColumn("Optimum", optimal);
+    panel.prepend(finishColumn("Gespielt", answers));
+    panel.after(
+      wordDisclosure("Gespielte Wörter", answers, record.center),
+      wordDisclosure("Optimale Lösung", optimal, record.center, (expanded) => {
+        if (expanded) cover.replaceWith(revealed);
+        else revealed.replaceWith(cover);
+      }),
+    );
+    return;
+  }
   element("#score").textContent = `${score} Punkte`;
   element("#shared-count").textContent = wordCount(answers.length);
   const isograms = countIsograms(answers);
   element("#isograms").textContent = `${isograms} ${isogramLabel(isograms)}`;
-
-  showDetails(record.details);
 
   const reveal = element("#reveal");
   const words = element("#words");
@@ -73,9 +89,7 @@ function showDetails(details: Spielzettel["details"]) {
     return;
   }
   const { minutes } = details;
-  const { shuffles, duplicates, rejected } =
-    "counts" in details ? details.counts : countEvents(details.events);
-  summary.textContent = `${minutes} ${minutes === 1 ? "Minute" : "Minuten"} · ${shuffles}× gemischt · ${duplicates}× doppelt · ${rejected}× abgelehnt`;
+  summary.textContent = `${minutes} ${minutes === 1 ? "Minute" : "Minuten"} · ${eventSummary(details)}`;
   if ("counts" in details) {
     summary.append(
       document.createElement("br"),
@@ -89,12 +103,6 @@ function showDetails(details: Spielzettel["details"]) {
   sequence.ontoggle = () => {
     const text = element("p", sequence);
     if (!sequence.hasAttribute("open") || text.textContent) return;
-    let accepted = 0;
-    text.textContent = Array.from(details.events, (event) => {
-      if (event === roundEvent.answer) return `${++accepted}. Wort`;
-      if (event === roundEvent.shuffle) return "Gemischt";
-      if (event === roundEvent.duplicate) return "Doppelt";
-      return "Abgelehnt";
-    }).join(" → ");
+    text.textContent = eventSequence(details.events);
   };
 }

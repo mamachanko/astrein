@@ -1,7 +1,45 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {
+  compareFinishes,
+  countIsograms,
+  totalScore,
+} from "../../rules/round.ts";
 import { validateSpielzettel } from "../../rules/spielzettel.ts";
-import { sampleSpielzettel as sample } from "../spielzettel.ts";
+import {
+  comparisonSpielzettel,
+  olderDictionarySpielzettel,
+  sampleSpielzettel as sample,
+} from "../spielzettel.ts";
+
+test("the family recap has two tied leaders and a stronger example from another player", () => {
+  const ada = validateSpielzettel(comparisonSpielzettel);
+  const ben = validateSpielzettel(olderDictionarySpielzettel);
+  const cleo = validateSpielzettel({
+    ...sample,
+    answers: olderDictionarySpielzettel.answers,
+    details: null,
+  });
+  assert.ok(ada?.optimal && ben?.optimal && cleo);
+
+  assert.deepEqual(
+    [ben.answers.length, ben.score, countIsograms(ben.answers)],
+    [8, 87, 2],
+  );
+  assert.equal(compareFinishes(ben.answers, ben.optimal), 0);
+  assert.equal(cleo.optimal, undefined);
+  assert.equal(compareFinishes(ben.answers, cleo.answers), 0);
+  assert.ok(compareFinishes(ben.answers, ada.answers) < 0);
+
+  assert.ok(compareFinishes(ada.optimal, ben.optimal) < 0);
+  assert.deepEqual(
+    [ada.optimal.length, totalScore(ada.optimal), countIsograms(ada.optimal)],
+    [7, 81, 2],
+  );
+  assert.deepEqual([ada.score, ben.score, cleo.score], [80, 87, 87]);
+  for (const player of [ada, ben, cleo])
+    assert.ok(!player.record.answers.includes("STRASSENRENNEN"));
+});
 
 test("the March 30 Spielzettel scores exactly 80 with one isogram", () => {
   const result = validateSpielzettel(sample);
@@ -93,4 +131,91 @@ test("details are unavailable, ordered through the winning answer or totals alon
     ].map((events) => ({ minutes: 1, events })),
   ])
     assert.equal(validateSpielzettel({ ...sample, details }), undefined);
+});
+
+test("the comparison keeps both finishes in order, even when they share WARTENS", () => {
+  const result = validateSpielzettel(comparisonSpielzettel);
+  assert.equal(result?.score, 80);
+  assert.deepEqual(result.record, comparisonSpielzettel);
+  assert.deepEqual(
+    result.answers.map(({ word }) => word),
+    sample.answers,
+  );
+  assert.deepEqual(
+    result.optimal?.map(({ word, points, isogram }) => [word, points, isogram]),
+    [
+      ["STRASSENRENNEN", 14, false],
+      ["WASSERSTRASSE", 13, false],
+      ["RASTSTAETTEN", 12, false],
+      ["WESTERNSTARS", 12, false],
+      ["WARNEST", 10, true],
+      ["WARTENS", 10, true],
+      ["ENTERTASTE", 10, false],
+    ],
+  );
+});
+
+test("only legacy records omit the example and both lists must finish independently", () => {
+  assert.equal(validateSpielzettel(sample)?.optimal, undefined);
+  const { optimal, ...base } = comparisonSpielzettel;
+  for (const record of [
+    { ...comparisonSpielzettel, v: 1 },
+    { ...comparisonSpielzettel, v: 3 },
+    base,
+    { ...comparisonSpielzettel, details: undefined },
+    ...[
+      null,
+      "WARTENS",
+      [],
+      [1],
+      Array(1),
+      optimal.slice(1),
+      [...optimal, "WASSER"],
+      [optimal[0], ...optimal.slice(0, 6)],
+      ["WARTEN", ...optimal],
+      ["WASSERX", ...optimal],
+      ["SSS", ...optimal],
+    ].map((optimal) => ({ ...base, optimal })),
+  ])
+    assert.equal(
+      validateSpielzettel(record),
+      undefined,
+      JSON.stringify(record),
+    );
+});
+
+test("the player may tie the example but cannot outrank it on any deciding measure", () => {
+  const { optimal } = comparisonSpielzettel;
+  const answers = ["STERNWARTE", ...optimal.slice(0, 6)];
+  const record = { ...comparisonSpielzettel, answers, details: null };
+  assert.equal(validateSpielzettel(record)?.score, 81);
+  for (const weaker of [
+    [...optimal.slice(0, 6), "WASSER", "ERNST"],
+    [...optimal.slice(0, 6), "TESTSTART"],
+    [...optimal.slice(0, 5), "ENTERTASTE", "STERNWARTE"],
+  ])
+    assert.equal(
+      validateSpielzettel({ ...record, optimal: weaker }),
+      undefined,
+    );
+});
+
+test("two tied finishes cannot claim perfection when their words earn 85 together", () => {
+  const { optimal } = comparisonSpielzettel;
+  const answers = ["WASSERSTRASSEN", ...optimal.slice(1)];
+  assert.equal(
+    validateSpielzettel({ ...comparisonSpielzettel, answers, details: null }),
+    undefined,
+  );
+});
+
+test("the example must follow the writer's deterministic order", () => {
+  const { optimal } = comparisonSpielzettel;
+  assert.equal(
+    validateSpielzettel({
+      ...comparisonSpielzettel,
+      optimal: optimal.toReversed(),
+    }),
+    undefined,
+  );
 });
