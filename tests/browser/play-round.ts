@@ -28,6 +28,31 @@ export async function openHistory(page: Page) {
   return page.getByRole("dialog", { name: "Deine Ergebnisse" });
 }
 
+export async function comparisonLines(column: Locator, count: string) {
+  function lines(text: Locator) {
+    return text.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const centers: number[] = [];
+      for (const rect of range.getClientRects()) {
+        if (!rect.width) continue;
+        if (rect.left < box.left || rect.right > box.right)
+          throw new Error(`Text overflows: ${node.textContent}`);
+        // Bold numbers and their labels can have different tops on one line.
+        if (!centers.some((y) => rect.top <= y && y <= rect.bottom))
+          centers.push(rect.top + rect.height / 2);
+      }
+      return centers;
+    });
+  }
+
+  return {
+    count: await lines(column.getByText(count, { exact: true })),
+    stats: await lines(column.getByText(/Isogramm/)),
+  };
+}
+
 // Headless tabs stay visible. Supply the browser's app-switch events explicitly.
 export async function switchApp(page: Page, state: "hidden" | "visible") {
   await page.evaluate((value) => {

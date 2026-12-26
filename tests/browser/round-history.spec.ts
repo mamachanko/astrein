@@ -4,6 +4,7 @@ import { comparisonSpielzettel, sampleSpielzettel } from "../spielzettel.ts";
 import {
   button,
   cobalt,
+  comparisonLines,
   coral,
   draftInk,
   enter,
@@ -158,19 +159,12 @@ test("history aligns 12 and 7 on one line at 320px with 200% text", async ({
   const history = await openHistory(page);
   await page.evaluate(() => document.fonts.ready);
 
-  async function countLines(name: string, count: string) {
-    const column = history.getByRole("region", { name, exact: true });
-    return column.getByText(count, { exact: true }).evaluate((node) => {
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      return [...range.getClientRects()].map((rect) => Math.round(rect.y));
-    });
-  }
-
-  const played = await countLines("Du", "12");
-  const optimal = await countLines("Optimum", "7");
-  expect(played).toHaveLength(1);
-  expect(played).toEqual(optimal);
+  const own = history.getByRole("region", { name: "Du", exact: true });
+  const best = history.getByRole("region", { name: "Optimum" });
+  const played = await comparisonLines(own, "12");
+  expect(played.count).toHaveLength(1);
+  expect(played.stats).toHaveLength(2);
+  expect(await comparisonLines(best, "7")).toEqual(played);
 });
 
 test("a saved finish takes precedence over a stale draft when storage fills up", async ({

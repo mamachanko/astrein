@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { dailyExamples, exampleGame } from "../daily-examples.ts";
-import { button, optimalRows, submit } from "./play-round.ts";
+import { button, comparisonLines, optimalRows, submit } from "./play-round.ts";
 
 test.skip(
   process.env.ASTREIN_LIVE === "1",
@@ -115,13 +115,9 @@ test("one fewer isogram breaks a tie at 81 points and stays aligned at 200% text
   const best = page.getByRole("region", { name: "Optimum" });
   await expect(own).toContainText(/7\s*Wörter\s*81 Punkte\s*1 Isogramm$/);
   await expect(best).toContainText(/7\s*Wörter\s*81 Punkte\s*2 Isogramme$/);
-  for (const column of [own, best]) {
-    const lines = await column.getByText(/Isogramm/).evaluate((stats) => {
-      const range = document.createRange();
-      range.selectNodeContents(stats);
-      const ink = [...range.getClientRects()].filter((rect) => rect.width);
-      return new Set(ink.map((rect) => Math.round(rect.y))).size;
-    });
-    expect(lines).toBe(2);
-  }
+  await page.evaluate(() => document.fonts.ready);
+  const played = await comparisonLines(own, "7");
+  expect(played.count).toHaveLength(1);
+  expect(played.stats).toHaveLength(2);
+  expect(await comparisonLines(best, "7")).toEqual(played);
 });
