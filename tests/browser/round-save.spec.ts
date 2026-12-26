@@ -3,6 +3,7 @@ import { dailyExamples, wartensOptimal } from "../daily-examples.ts";
 import { sampleSpielzettel } from "../spielzettel.ts";
 import {
   button,
+  denyWrites,
   enter,
   helpButton,
   openHistory,
@@ -12,18 +13,6 @@ import {
 } from "./play-round.ts";
 
 test.use({ reducedMotion: "reduce" });
-
-function denyWrites(prefix: string) {
-  const write = Storage.prototype.setItem;
-  Storage.prototype.setItem = function (key, value) {
-    if (key.startsWith(prefix))
-      throw new DOMException("Storage full", "QuotaExceededError");
-    write.call(this, key, value);
-  };
-  return () => {
-    Storage.prototype.setItem = write;
-  };
-}
 
 test("warn about unsaved progress until the next successful save", async ({
   page,

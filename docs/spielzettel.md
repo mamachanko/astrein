@@ -17,9 +17,14 @@ claim about who played.
 
 A messenger may drop text sent alongside a picture. The game therefore
 prepares a single PNG with readable totals and a QR carrying the round.
-The first share and every later share use the saved result, so a change
-to the dictionary or daily draw cannot change the story. The picture and
-the first view after a scan hide both lists and all optimal figures.
+The QR uses high error correction (H), a four-module quiet zone and
+Roswitha’s portrait in the center. The preview, native share sheet and
+download all use the same file, named `Astrein-YYYY-MM-DD.png`.
+
+The finish can share the result from memory even if saving fails. History
+shares the stored record without consulting the current dictionary. The
+picture, its description and the first view after a scan hide both lists
+and all optimal figures.
 **Gespielte Wörter anzeigen** reveals the player’s answers alone.
 **Optimale Lösung anzeigen** reveals the example and its figures together.
 Closing it covers the figures again.

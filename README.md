@@ -15,8 +15,14 @@ leaves the preview ready for another try. If the browser cannot share files,
 **Teilen** downloads the PNG to attach yourself. If sharing fails, press and
 hold the picture or right-click it to save it.
 
-Scanning the QR opens a read-only result. Choose **Wörter zeigen** to reveal
-the answers in order. Looking at a result leaves your own game untouched.
+If the game warns that it couldn't save your result, share it before leaving
+the finish screen. You can still save the picture.
+
+Scanning the QR opens a read-only result with the optimum covered.
+**Gespielte Wörter anzeigen** reveals the answers in order. **Optimale
+Lösung anzeigen** reveals one optimal example and its totals. Close it to
+cover the totals again. Older tickets have **Wörter zeigen** and no example.
+Looking at a result leaves your own game untouched.
 **Anyone with the picture can recover the words and recorded round details.**
 See [how Roswitha reads a Spielzettel offline](docs/spielzettel.md).
 
@@ -125,14 +131,27 @@ The HTTP to HTTPS redirect test runs only against Pages. To repeat a
 deployment check, check out the deployed commit, build it and run
 `ASTREIN_LIVE=1 npm run test:e2e`.
 
-### Supplementary iPhone check
+### Supplementary iPhone and Signal check
 
-On a trusted HTTPS preview, finish a synthetic daily round. Send its
-Spielzettel through the iPhone share sheet to a Signal test conversation.
-At conversation size check the date, points, words and isograms. Scan the
-received picture, verify that the answers start hidden, then reveal them
-and compare their order with the original. Have Roswitha read the same
-image offline without opening the link. Signal needs no integration.
+1. Use a trusted HTTPS preview reachable from both devices. Finish a
+   synthetic daily round in Safari. Note the date, both sets of totals,
+   both word lists in order and the round details. Leave a different
+   game with an accepted answer and a partial word on the receiving device.
+2. Tap **Ergebnis teilen**. Check the preview and its VoiceOver description
+   for the date and player totals only. Tap **Teilen** and use Signal’s
+   Note to Self or a private test conversation. Check that one picture
+   arrives and that its date and totals are legible at chat size.
+3. Scan the received image with the other phone. Check that the optimum
+   is covered and both lists are closed. Open the played list alone, then
+   both. Compare the words, points, totals and details with the finish.
+   Close the example and check that its totals disappear. Choose **Zum
+   eigenen Spiel** and check the draft, score and history.
+4. Open the scan afresh and reveal the example first. The played list
+   should stay closed. Try [reading the received file offline](docs/spielzettel.md#reading-a-round-offline-as-roswitha).
+   If a compressed copy fails to scan, try the original PNG as a file.
+5. After a dictionary update, go offline on the sender and save another
+   picture from **Deine Ergebnisse**. Check that it carries the original
+   lists and details. Reconnect before sending through Signal.
 
 ## Where things go
 

@@ -120,3 +120,15 @@ export async function rowInk(row: Locator) {
       .join(""),
   };
 }
+
+export function denyWrites(prefix: string) {
+  const write = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (key, value) {
+    if (key.startsWith(prefix))
+      throw new DOMException("Storage full", "QuotaExceededError");
+    write.call(this, key, value);
+  };
+  return () => {
+    Storage.prototype.setItem = write;
+  };
+}

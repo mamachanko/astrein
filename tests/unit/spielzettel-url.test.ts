@@ -36,27 +36,42 @@ test("the largest answer list keeps exact events at QR-H capacity and switches t
     .slice(1)
     .map((_, i) => `${"M".repeat(i)}DRRA`)
     .join("")}`;
-  const record = {
-    ...sampleSpielzettel,
-    answers,
-    details: { minutes: 45, events },
-  };
-  const ordinary = await spielzettelUrl(record, site);
-  // Extend the deployment path, independent of the platform's gzip output.
-  const path = `https://astrein.example/test/${"x".repeat(1273 - ordinary.length)}`;
-  const exact = await spielzettelUrl(record, path);
-  assert.equal(exact.length, 1273);
-  assert.deepEqual(unpack(exact), record);
-  const compact = await spielzettelUrl(record, `${path}x`);
-  assert.ok(compact.length <= 1273);
-  assert.deepEqual(unpack(compact), {
-    ...record,
-    details: {
-      minutes: 45,
-      counts: { shuffles: 3081, duplicates: 79, rejected: 158 },
-    },
-  });
-  assert.equal(record.details.events, events);
+  for (const ticket of [
+    sampleSpielzettel,
+    { ...comparisonSpielzettel, optimal: answers },
+  ]) {
+    const record = {
+      ...ticket,
+      answers: answers.toReversed(),
+      details: { minutes: 45, events },
+    };
+    const saved = structuredClone(record);
+    const ordinary = await spielzettelUrl(record, site);
+    // Extend the deployment path, independent of the platform's gzip output.
+    const path = `https://astrein.example/test/${"x".repeat(1273 - ordinary.length)}`;
+    const exact = await spielzettelUrl(record, path);
+    assert.equal(exact.length, 1273);
+    assert.deepEqual(unpack(exact), saved);
+    assert.deepEqual(
+      (await readSpielzettel(new URL(exact).hash))?.record,
+      saved,
+    );
+    const compact = await spielzettelUrl(record, `${path}x`);
+    assert.ok(compact.length <= 1273);
+    const expected = {
+      ...saved,
+      details: {
+        minutes: 45,
+        counts: { shuffles: 3081, duplicates: 79, rejected: 158 },
+      },
+    };
+    assert.deepEqual(unpack(compact), expected);
+    const recovered = await readSpielzettel(new URL(compact).hash);
+    assert.equal(recovered?.answers.length, 80);
+    if (ticket.v === 2) assert.equal(recovered?.optimal?.length, 80);
+    assert.deepEqual(recovered?.record, expected);
+    assert.deepEqual(record, saved);
+  }
 });
 
 test("even highly compressible events respect the recipient's unpacked size limit", async () => {
