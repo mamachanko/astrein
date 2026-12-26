@@ -103,7 +103,7 @@ test("page through finds on a landscape phone at 200% and resume typing", async 
   await expect(page.getByText("52 / 80", { exact: true })).toBeVisible();
 });
 
-test("keep finds beside tablet play and page a single-page result when text grows", async ({
+test("keep finds beside tablet play and read the inline result when text grows", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
@@ -119,19 +119,22 @@ test("keep finds beside tablet play and page a single-page result when text grow
   await expect(button(page, "12 Wörter")).toBeDisabled();
   await submit(page, "WARTENS");
 
+  await button(page, "Deine Wörter anzeigen").tap();
   const finds = page.getByRole("listitem");
   await expect(finds).toHaveCount(13);
   await expect(finds.first()).toHaveText("WASSER+6");
   await expect(finds.last()).toHaveText("WARTENS+10");
+  await finds.last().scrollIntoViewIfNeeded();
   await expect(finds.last()).toBeInViewport({ ratio: 1 });
   const { previous } = pager(page);
   await expect(previous).toBeHidden();
   await page.addStyleTag({ content: ":root {font-size: 200%}" });
-  await expect(previous).toBeEnabled();
+  await expect(previous).toBeHidden();
   await expect(finds.last()).toHaveText("WARTENS+10");
+  await finds.last().scrollIntoViewIfNeeded();
   await expect(finds.last()).toBeInViewport({ ratio: 1 });
-  await previous.tap();
-  await expect(finds.first()).toHaveText("WASSER+6");
+  await finds.first().scrollIntoViewIfNeeded();
+  await expect(finds.first()).toBeInViewport({ ratio: 1 });
 });
 
 test("the curved draft becomes a straight word with coral center letters and aligned points", async ({

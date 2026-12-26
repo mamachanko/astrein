@@ -16,7 +16,9 @@ test("share a daily result after the finish animation on a landscape iPad", asyn
   await page.goto("/?daily");
   for (const word of solutions) await submit(page, word, center);
 
-  await expect(page.getByText("81 / 80")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Du" })).toContainText(
+    "81 Punkte",
+  );
   const open = button(page, "Ergebnis teilen");
   await expect(open).toBeVisible();
   await open.tap();

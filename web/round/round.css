@@ -32,7 +32,6 @@ main {
   height: var(--available-height);
   justify-items: center;
   align-items: center;
-  /* Short phones need the 44px count and bar, then the heading and share button. */
   grid-template-areas: "title" "stats" "entry" "board" "actions" "actions" "actions";
   grid-template-rows: var(--play-rows);
   grid-template-columns: minmax(0, 1fr);
@@ -68,6 +67,10 @@ header {
   font-variant-numeric: tabular-nums;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+.finished:not(.finishing) header {
+  display: none;
 }
 
 header:has(#today:not([hidden])) {
@@ -453,6 +456,7 @@ button:focus-visible {
 }
 
 .finishing {
+  position: relative;
   overflow: clip;
 }
 
@@ -464,26 +468,13 @@ button:focus-visible {
 .finished:not(.finishing) #entry {
   position: absolute;
 }
-.finished #finish {
-  display: block;
-  grid-area: entry;
-  text-align: center;
-}
 
 .finished h2 {
-  font-size: min(2.5rem, 10vw);
   margin: 0;
-  letter-spacing: 0.06em;
-}
-
-@media (orientation: portrait) and (height < 640px) {
-  #finish:has(#share-finish:not([hidden])) {
-    margin-top: 10px;
-  }
-
-  .finished h2 {
-    font-size: min(10vw, max(32px, 5.8dvh));
-  }
+  font-size: clamp(1.7rem, 8vw, 2.2rem);
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
 }
 
 .answers {
@@ -503,11 +494,6 @@ ol {
   overflow: auto;
   font-size: 1.15rem;
   letter-spacing: 0.03em;
-}
-
-.finished #finds {
-  display: grid;
-  grid-area: board-start / board-start / actions-end / actions-end;
 }
 
 .reviewing #finds {
@@ -552,15 +538,10 @@ output {
 }
 
 @media (orientation: portrait) {
-  .finished #finds,
   .reviewing #finds {
     grid-row-end: controls-end;
     grid-template-rows: minmax(0, 1fr) var(--control-size);
     padding-block: 0;
-  }
-
-  .finished #finds {
-    padding-top: 0.5rem;
   }
 
   #finds footer {
@@ -633,15 +614,10 @@ li span {
     padding-inline: 4%;
   }
 
-  main #finds,
-  .finished #finds {
+  main #finds {
     display: grid;
     grid-area: finds;
     padding-block: 1rem 0;
-  }
-
-  .finished #finish {
-    grid-area: board;
   }
 }
 
@@ -675,13 +651,6 @@ li span {
   .finishing #board {
     clip-path: inset(-100dvh -100vw -100dvh calc(50% - 25vw));
   }
-  .finished #finish {
-    grid-area: entry;
-  }
-  .finished h2 {
-    font-size: min(2rem, 7vw);
-  }
-  .finished #finds,
   .reviewing #finds {
     display: grid;
     grid-area: board-start / board-start / actions-end / actions-end;
@@ -816,4 +785,72 @@ main:has(+ #save-warning:not(:empty)) #board {
   main:has(+ #save-warning:not(:empty)) ol {
     font-size: min(1.15rem, 10vw);
   }
+}
+
+.finished #finds {
+  display: none;
+}
+
+.finished {
+  --finish-top: clamp(16px, 4dvh, 36px);
+  --finish-logo: clamp(60px, 10dvh, 86px);
+  --finish-gap: clamp(16px, 3dvh, 30px);
+}
+
+.finished:not(.finishing) {
+  display: block;
+  box-sizing: border-box;
+  height: auto;
+  padding: var(--finish-top) 0;
+}
+
+.finished:not(.finishing):has(+ #save-warning:not(:empty)) {
+  height: 100%;
+  overflow: auto;
+}
+
+.finished #finish {
+  display: block;
+  width: min(91%, 27rem);
+  margin: auto;
+  text-align: center;
+  line-height: 1.35;
+}
+
+.finishing #finish {
+  position: absolute;
+  pointer-events: none;
+  inset-inline: 0;
+  top: calc(var(--finish-top) + var(--finish-logo) + var(--finish-gap));
+}
+
+.finished:not(.finishing) #title {
+  width: min(84%, 20rem);
+  height: var(--finish-logo);
+  margin: 0 auto var(--finish-gap);
+  --portrait: 20%;
+}
+
+.result-date {
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.085em;
+  text-transform: uppercase;
+  margin: 0 0 12px;
+}
+
+#finish details {
+  font-size: 0.88rem;
+  margin-top: 12px;
+}
+
+#finish summary {
+  padding: 14px;
+  cursor: pointer;
+}
+
+#finish details p {
+  text-align: left;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }

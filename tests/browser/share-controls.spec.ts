@@ -110,10 +110,13 @@ test("the two controls and passive preview stay usable with large text after mid
     for (const animation of document.getAnimations()) animation.pause();
   });
   await expect(open).toBeHidden();
-  await expect(page.getByRole("heading", { name: "ASTREIN!" })).toBeFocused();
+  await expect(
+    page.getByRole("heading", { name: "Perfekt gespielt!" }),
+  ).toBeFocused();
   await page.evaluate(() => {
     for (const animation of document.getAnimations()) animation.finish();
   });
+  await open.scrollIntoViewIfNeeded();
   await expect(open).toBeInViewport({ ratio: 1 });
   await open.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Dein Ergebnis" });

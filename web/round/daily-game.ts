@@ -104,7 +104,10 @@ function startRound(data: PuzzleData, date: string) {
     events: "",
     elapsed: null,
   };
-  return { game, round: new Round({ ...puzzle, corpus }) };
+  return {
+    game,
+    round: new Round({ ...puzzle, corpus: new Set(puzzle.solutions) }),
+  };
 }
 
 export function openDaily(data: PuzzleData, nativePromptOpen: () => boolean) {

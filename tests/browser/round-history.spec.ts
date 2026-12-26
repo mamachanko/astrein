@@ -45,7 +45,9 @@ test("review the complete result offline without disturbing today's draft", asyn
     await submit(page, answer.split("+")[0]);
   await page.clock.setFixedTime(new Date("2026-04-10T22:00:00Z"));
   await submit(page, "WARTENS");
-  await expect(page.getByText("80 / 80")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Du" })).toContainText(
+    "80 Punkte",
+  );
 
   await page.reload();
   await enter(page, "HAM", "H");
@@ -142,13 +144,20 @@ test("a saved finish takes precedence over a stale draft when storage fills up",
     };
   });
   await button(page, "Wort prüfen").tap();
-  await expect(page.getByText("80 / 80")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Du" })).toContainText(
+    "80 Punkte",
+  );
   await expect(page.getByRole("alert")).toBeHidden();
   await expect(button(page, "Ergebnis teilen")).toBeVisible();
   await button(stale, "Letzten Buchstaben löschen").tap();
-  await expect(stale.getByText("80 / 80")).toBeVisible();
+  await expect(stale.getByRole("region", { name: "Du" })).toContainText(
+    "80 Punkte",
+  );
   await page.reload();
-  await expect(page.getByText("80 / 80")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Du" })).toContainText(
+    "80 Punkte",
+  );
+  await button(page, "Deine Wörter anzeigen").tap();
   await expect(page.getByRole("listitem").last()).toHaveText("WESTEN+6");
   await expect(button(page, "Wort prüfen")).toBeHidden();
   const history = await openHistory(page);
@@ -201,7 +210,10 @@ test("returning to a finished date keeps the original board and the newer draft"
   await enter(page, "STER");
   await page.clock.setFixedTime(new Date(dailyExamples[0].instant));
   await page.reload();
-  await expect(page.getByText("81 / 80")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Du" })).toContainText(
+    "81 Punkte",
+  );
+  await button(page, "Deine Wörter anzeigen").tap();
   expect(
     (await rowInk(page.getByRole("listitem").last())).accentedLetters,
   ).toBe("EE");

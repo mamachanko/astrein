@@ -220,7 +220,9 @@ test("after a late deployment and interrupted retry an offline player finishes t
   await expect(page.getByText("5 / 80")).toBeVisible();
   for (const word of dailyExamples[1].solutions.slice(1))
     await submit(page, word);
-  await expect(page.getByText("80 / 80")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Du" })).toContainText(
+    "80 Punkte",
+  );
   await expect(button(page, "Ergebnis teilen")).toBeVisible();
   const old = await openHistory(page);
   await expect(old.getByRole("listitem").first()).toHaveText("ERNST+5");
