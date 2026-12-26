@@ -88,7 +88,7 @@ test("share a finish missing from history and recover it from the saved round on
   const warning = page.getByRole("alert");
   await expect(warning).toContainText("Ergebnis fehlt");
   await expect(warning).toContainText("Teile");
-  await button(page, "Optimale Lösung anzeigen").tap();
+  await button(page, "Optimale Lösung").tap();
   await expect(page.getByRole("listitem").first()).toHaveText("WARTENS+10");
   await expect(warning).toBeInViewport({ ratio: 1 });
   await helpButton(page).tap();
@@ -98,9 +98,8 @@ test("share a finish missing from history and recover it from the saved round on
   await expect(button(page, "Ergebnis teilen")).toBeVisible();
   await page.reload();
   await expect(warning).toContainText("Ergebnis fehlt");
-  await button(page, "Ergebnis teilen").tap();
   const download = page.waitForEvent("download");
-  await button(page, "Teilen").tap();
+  await button(page, "Ergebnis teilen").tap();
   expect((await download).suggestedFilename()).toBe("Astrein-2026-04-10.png");
   await blocked.dispose();
   await page.reload();
@@ -111,7 +110,7 @@ test("share a finish missing from history and recover it from the saved round on
   const history = await openHistory(page);
   for (const name of ["Du", "Optimum"])
     await expect(history.getByRole("region", { name })).toContainText(
-      /12\s*Wörter\s*80 Punkte\s*1 Isogramm$/,
+      /12\s*Wörter\s*80 Punkte\s*✦$/,
     );
 });
 
@@ -168,7 +167,7 @@ test("keep tiles separate and the final answer readable above a save warning", a
   await expect(page.getByRole("region", { name: "Optimum" })).toContainText(
     "80 Punkte",
   );
-  await button(page, "Deine Wörter anzeigen").tap();
+  await button(page, "Deine Wörter").tap();
   const last = page.getByRole("listitem").last();
   await expect(last).toHaveText("WARTENS+10");
   await last.scrollIntoViewIfNeeded();

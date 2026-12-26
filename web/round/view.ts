@@ -14,6 +14,12 @@ export function element<T extends Element = HTMLElement>(
   return match;
 }
 
+// WebKit rings a dialog's first control even when a tap opened it.
+export function openDialog(dialog: HTMLDialogElement, { detail }: MouseEvent) {
+  dialog.showModal();
+  if (detail) dialog.focus();
+}
+
 export function germanDate(date: string) {
   return date.split("-").reverse().join(".");
 }

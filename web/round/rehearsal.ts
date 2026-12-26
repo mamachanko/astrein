@@ -1,6 +1,6 @@
 import { Round } from "../../rules/round.ts";
 import { openDaily } from "./daily-game.ts";
-import { nativePromptOpen, showShare } from "./sharing.ts";
+import { nativePromptOpen } from "./sharing.ts";
 import { testData } from "./test-data.ts";
 import { element } from "./view.ts";
 
@@ -39,9 +39,5 @@ export function preview() {
     ? openDaily(testData, nativePromptOpen)
     : undefined;
   const round = game?.round ?? new Round(fixedPuzzle);
-  return {
-    game,
-    round,
-    share: showShare,
-  };
+  return { game, round };
 }

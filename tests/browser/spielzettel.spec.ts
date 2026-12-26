@@ -129,24 +129,20 @@ test("a scan shows the played totals without disclosing either list or the optim
   ).toBeVisible();
   await expect(main).toContainText("Spielzettel · 30.03.2026");
   const played = page.getByRole("region", { name: "Gespielt", exact: true });
-  for (const text of ["12 Wörter", "80 Punkte", "1 Isogramm"])
+  for (const text of ["12 Wörter", "80 Punkte ✦"])
     await expect(played).toContainText(text, { useInnerText: true });
-  await expect(main).toContainText(
-    "7 Minuten · 6× gemischt · 3× doppelt · 3× abgelehnt",
-  );
+  await button(page, "Spielverlauf · 7 Min.").click();
+  await expect(main).toContainText("6× gemischt · 3× doppelt · 3× abgelehnt");
   const optimum = page.getByRole("region", { name: "Optimum" });
   await expect(optimum).toContainText("?");
   await expect(optimum).toContainText("Erst nach dem Aufdecken");
   const spoilers =
-    /Perfekt gespielt|7\s*Wörter|81 Punkte|2 Isogramme|WASSER|STRASSENRENNEN/;
+    /Perfekt gespielt|7\s*Wörter|81 Punkte|2 Isogramme|✦✦|WASSER|STRASSENRENNEN/;
   await expect(main).not.toContainText(spoilers);
   expect(await main.ariaSnapshot()).not.toMatch(spoilers);
   await expect(page.getByRole("list")).toHaveCount(0);
   for (const label of ["Gespielte Wörter", "Optimale Lösung"])
-    await expect(button(page, `${label} anzeigen`)).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
+    await expect(button(page, label)).toHaveAttribute("aria-expanded", "false");
   await expect(
     page.getByRole("link", { name: "Zum eigenen Spiel" }),
   ).toBeVisible();
@@ -161,15 +157,15 @@ test("keyboard users can read played words first and cover the example without c
   const main = page.getByRole("main");
   const played = page.getByRole("list", { name: "Gespielte Wörter" });
   const optimal = page.getByRole("list", { name: "Optimale Lösung" });
-  await button(page, "Gespielte Wörter anzeigen").press("Enter");
-  await expect(button(page, "Gespielte Wörter ausblenden")).toHaveAttribute(
+  await button(page, "Gespielte Wörter").press("Enter");
+  await expect(button(page, "Gespielte Wörter")).toHaveAttribute(
     "aria-expanded",
     "true",
   );
   await expect(played.getByRole("listitem")).toHaveCount(12);
   await expect(played.getByRole("listitem").first()).toContainText("WASSER+6");
   await expect(played.getByRole("listitem").last()).toContainText("WARTENS");
-  const spoilers = /STRASSENRENNEN|7\s*Wörter|81 Punkte|2 Isogramme/;
+  const spoilers = /STRASSENRENNEN|7\s*Wörter|81 Punkte|2 Isogramme|✦✦/;
   expect(await main.ariaSnapshot()).not.toMatch(spoilers);
   await expect(optimal).toHaveCount(0);
   // On macOS, Option-Tab includes buttons in WebKit’s keyboard navigation.
@@ -178,14 +174,14 @@ test("keyboard users can read played words first and cover the example without c
       ? "Alt+Tab"
       : "Tab",
   );
-  await expect(button(page, "Optimale Lösung anzeigen")).toBeFocused();
+  await expect(button(page, "Optimale Lösung")).toBeFocused();
   await page.keyboard.press("Space");
-  await expect(button(page, "Optimale Lösung ausblenden")).toHaveAttribute(
+  await expect(button(page, "Optimale Lösung")).toHaveAttribute(
     "aria-expanded",
     "true",
   );
   const column = page.getByRole("region", { name: "Optimum" });
-  for (const text of ["7 Wörter", "81 Punkte", "2 Isogramme"])
+  for (const text of ["7 Wörter", "81 Punkte ✦✦"])
     await expect(column).toContainText(text, { useInnerText: true });
   await expect(column).not.toContainText("?");
   await expect(played).toBeVisible();
@@ -220,24 +216,24 @@ test("touch can reveal the optimum first on a narrow phone with enlarged text an
     });
     expect(lines, column).toBe(1);
   }
-  await button(page, "Optimale Lösung anzeigen").tap();
+  await button(page, "Optimale Lösung").tap();
   await expect(played).toHaveCount(0);
   await expect(example).toBeVisible();
   await expect(page.getByRole("main")).not.toContainText("STERNWARTE");
-  await button(page, "Gespielte Wörter anzeigen").tap();
+  await button(page, "Gespielte Wörter").tap();
   await expect(played).toBeVisible();
   await expect(example).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );
-  await button(page, "Gespielte Wörter ausblenden").tap();
+  await button(page, "Gespielte Wörter").tap();
   await expect(played).toHaveCount(0);
   await expect(example).toBeVisible();
   await expect(page.getByRole("region", { name: "Optimum" })).toContainText(
     "81 Punkte",
   );
   await page.reload();
-  await expect(button(page, "Optimale Lösung anzeigen")).toHaveAttribute(
+  await expect(button(page, "Optimale Lösung")).toHaveAttribute(
     "aria-expanded",
     "false",
   );
@@ -278,7 +274,7 @@ test("even a perfect scan and malformed comparisons leave the recipient's game a
     "?",
   );
   await expect(page.getByRole("main")).not.toContainText("Perfekt gespielt");
-  await button(page, "Optimale Lösung anzeigen").tap();
+  await button(page, "Optimale Lösung").tap();
   expect(await saved()).toEqual(before);
   for (const bad of [
     link({ ...comparison, optimal: [] }, 2),

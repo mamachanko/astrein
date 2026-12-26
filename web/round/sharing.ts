@@ -2,70 +2,87 @@ import { printSpielzettel } from "./print.ts";
 import type { Result } from "./results.ts";
 import { element } from "./view.ts";
 
-const dialog = element<HTMLDialogElement>("#sharing");
-const picture = element<HTMLImageElement>("#spielzettel");
-const share = element<HTMLButtonElement>("#share");
-const status = element("#share-status");
-
-let latest = { pending: false };
+let openPrompts = 0;
 
 export function nativePromptOpen() {
-  return dialog.open && latest.pending;
+  return openPrompts > 0;
 }
 
-function clearPreview() {
-  if (picture.src) URL.revokeObjectURL(picture.src);
-  picture.removeAttribute("src");
-  picture.hidden = true;
-  share.disabled = true;
-  share.onclick = null;
-  status.textContent = "";
-}
-
-dialog.onclose = () => {
-  if (!dialog.open) clearPreview();
-};
-
-export async function showShare({ record }: Result) {
-  clearPreview();
-  const preview = { pending: false };
-  latest = preview;
-  status.textContent = "Bild wird erstellt …";
-  dialog.showModal();
+async function openShareSheet(data: ShareData) {
+  if (!navigator.share || !navigator.canShare?.(data)) return "unavailable";
+  openPrompts++;
   try {
-    const { file, alt } = await printSpielzettel(record);
-    if (!dialog.open || latest !== preview) return;
-    status.textContent = "";
-    picture.alt = alt;
-    picture.src = URL.createObjectURL(file);
-    picture.hidden = false;
-    share.disabled = false;
-    share.onclick = async () => {
-      if (preview.pending) return;
-      const data = { files: [file] };
-      status.textContent = "";
-      try {
-        if (navigator.share && navigator.canShare?.(data)) {
-          preview.pending = true;
-          await navigator.share(data);
-          return;
-        }
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError")
-          return;
-      } finally {
-        preview.pending = false;
-      }
-      if (!dialog.open || latest !== preview) return;
-      const download = document.createElement("a");
-      download.download = file.name;
-      download.href = picture.src;
-      download.click();
-      status.textContent = "Bild speichern und als Anhang teilen.";
-    };
-  } catch {
-    if (dialog.open && latest === preview)
-      status.textContent =
-        "Bild konnte nicht erstellt werden. Bitte versuche es erneut.";
+    await navigator.share(data);
+    return "sent";
+  } catch (error) {
+    // A second tap while the sheet opens is an InvalidStateError.
+    return error instanceof DOMException &&
+      ["AbortError", "InvalidStateError"].includes(error.name)
+      ? "cancelled"
+      : "unavailable";
+  } finally {
+    openPrompts--;
   }
+}
+
+export function setupSharing(button: HTMLButtonElement, help: HTMLElement) {
+  const icon = element<SVGUseElement>("use", button);
+  let current: Result;
+  let confirmation: number | undefined;
+
+  function clear() {
+    window.clearTimeout(confirmation);
+    icon.setAttribute("href", "#share-icon");
+    const picture = help.querySelector("img");
+    if (picture) URL.revokeObjectURL(picture.src);
+    help.replaceChildren();
+    help.className = "";
+  }
+
+  function confirm() {
+    icon.setAttribute("href", "#sent-icon");
+    help.className = "spoken";
+    help.textContent = "Geteilt";
+    confirmation = window.setTimeout(clear, 1800);
+  }
+
+  function offerPicture(file: File, alt: string) {
+    const picture = new Image();
+    picture.src = URL.createObjectURL(file);
+    picture.alt = alt;
+    help.replaceChildren("Bild speichern und als Anhang teilen.", picture);
+    help.scrollIntoView({ block: "nearest" });
+    const download = document.createElement("a");
+    download.download = file.name;
+    download.href = picture.src;
+    download.click();
+  }
+
+  return function offer(result: Result) {
+    current = result;
+    clear();
+    const draw = () => printSpielzettel(result.record).catch(() => undefined);
+    // Draw before the tap. Browsers only open the share sheet right after one.
+    let drawing = draw();
+    let waiting = false;
+    button.hidden = false;
+    button.onclick = async () => {
+      if (waiting) return;
+      clear();
+      waiting = true;
+      const ticket = await drawing;
+      waiting = false;
+      if (current !== result) return;
+      if (!ticket) {
+        help.textContent =
+          "Bild konnte nicht erstellt werden. Bitte versuche es erneut.";
+        drawing = draw();
+        return;
+      }
+      const outcome = await openShareSheet({ files: [ticket.file] });
+      if (current !== result) return;
+      if (outcome === "sent") confirm();
+      if (outcome === "unavailable") offerPicture(ticket.file, ticket.alt);
+    };
+  };
 }
