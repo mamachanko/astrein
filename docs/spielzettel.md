@@ -46,19 +46,45 @@ without adding a win. See the [family standings](../GLOSSARY.md#family-standings
 ## Reading a round offline as Roswitha
 
 Read the QR from the PNG locally and keep the link as data. There is no
-need to visit it or download a word list. Check the route version and
-decode the fragment as described above. Apply the limits and scoring
-rules below. If the picture is unreadable, ask for the original PNG.
+need to visit it or download a word list. In this checkout, parse the URL
+with `new URL(text)` and call
+[`await readSpielzettel(url.hash)`](../web/round/spielzettel-url.ts).
+Check that `?runde=` matches the returned `record.v`. Ask for the original PNG if
+the scan fails or the record is invalid. Ask who played if that is unclear.
 
-Use the original Berlin day, sorted letters and center to group results.
-Count a repeat from the same player with the same ordered answers once.
-Another player with identical answers counts separately. Ask when the
-player is unclear. Keep older games and their standings separate.
-Stay spoiler-free until the family is ready to see the words.
+Keep three things separate in the [worked example](#worked-example).
 
-Tell the story using only recorded details. With totals alone, describe
-how often something happened and leave its timing unknown. Missing details
-do not establish a zero. Playing time never affects standings.
+- `answers` are the player’s discoveries in order. Only these earn points,
+  wins and word trophies.
+- `optimal` is one example from that round’s dictionary. A perfect round
+  matches its word count, points and isogram count, even with other words.
+  Leave a version 1 benchmark unknown, even if another player sent an example.
+- `record.details` describes play. With counts alone, leave the order
+  unknown. Missing details never establish a zero. Time has no effect on rank.
+
+### When to reveal the solution
+
+Group results by the original Berlin date, seven letters sorted A–Z and
+center letter. Keep a separate list of expected players for each puzzle.
+Count the same player’s ordered answers once, even after a reshare. Two
+players with identical answers each count.
+
+**Zwischenstand** — While anyone is missing, give only provisional
+standings from played totals. Withhold words, clues, illustrations, the
+minimum, perfect-round verdicts and the family solution. Silence, Berlin
+midnight and someone privately uncovering a solution change nothing.
+
+**Endstand** — Once every expected player has submitted or explicitly
+opted out for that puzzle, make two separate comparisons. In each, prefer
+fewer words, then more points including overshoot, then more isograms.
+
+1. Rank the players by their actual finishes. Each tied leader earns one
+   full win. Award trophies only for recorded play.
+2. Choose the strongest complete submitted example and show it in its
+   original order. If tied, either example works. Never pool words across
+   dictionaries. If none was supplied, leave the family solution unknown.
+   Explain differences that affect the recap and preserve each player’s
+   verdict against their own benchmark.
 
 ## Worked example
 
@@ -116,3 +142,34 @@ complete lists. If that still cannot fit, report a sharing failure.
 
 See [the record and reader](../rules/spielzettel.ts) and
 [the worked example](../tests/spielzettel.ts).
+
+## Rehearse a fictional family recap
+
+Expect Ada, Ben, Cleo and Dana for 30 March 2026, AENRSTW, center S.
+Use the [synthetic records](../tests/spielzettel.ts) offline. From the
+checkout, check the records and both comparisons with Node.js 24.
+
+```sh
+node --test --test-name-pattern 'family recap' tests/unit/spielzettel.test.ts
+```
+
+Walk through the messages in order. Check what the group can hear after
+each step.
+
+1. Ada submits the worked example (`comparisonSpielzettel`). Ben submits
+   `olderDictionarySpielzettel` twice. Cleo submits Ben’s same sequence
+   of answers on a version 1 ticket with `details: null` and no `optimal`.
+   Count three players. Dana has yet to reply.
+2. Ada uncovers the example privately. Midnight passes. The group still
+   hears only **Zwischenstand** — “Ben und Cleo führen mit je 8 Wörtern,
+   87 Punkten und 2 Isogrammen. Ada hat 12 Wörter, 80 Punkte und 1 Isogramm.
+   Dana fehlt noch.”
+3. Dana explicitly sits out this puzzle. At the **Endstand**, Ben and Cleo
+   each earn one win. Ada alone earns the exact-80 trophy. Nobody played
+   STRASSENRENNEN, so nobody gets credit for finding it.
+4. Read out Ada’s complete `optimal` list above. Its seven words, 81 points
+   and two isograms beat Ben’s eight-word example despite his higher score.
+   In this scenario Ben’s older dictionary lacked STRASSENRENNEN. His
+   eight words matched all three figures on his ticket, so he played perfectly.
+   Cleo’s benchmark stays unknown. Check that the reveal changes no wins,
+   trophies or answer lists.

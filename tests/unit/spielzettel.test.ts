@@ -1,10 +1,45 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {
+  compareFinishes,
+  countIsograms,
+  totalScore,
+} from "../../rules/round.ts";
 import { validateSpielzettel } from "../../rules/spielzettel.ts";
 import {
   comparisonSpielzettel,
+  olderDictionarySpielzettel,
   sampleSpielzettel as sample,
 } from "../spielzettel.ts";
+
+test("the family recap has two tied leaders and a stronger example from another player", () => {
+  const ada = validateSpielzettel(comparisonSpielzettel);
+  const ben = validateSpielzettel(olderDictionarySpielzettel);
+  const cleo = validateSpielzettel({
+    ...sample,
+    answers: olderDictionarySpielzettel.answers,
+    details: null,
+  });
+  assert.ok(ada?.optimal && ben?.optimal && cleo);
+
+  assert.deepEqual(
+    [ben.answers.length, ben.score, countIsograms(ben.answers)],
+    [8, 87, 2],
+  );
+  assert.equal(compareFinishes(ben.answers, ben.optimal), 0);
+  assert.equal(cleo.optimal, undefined);
+  assert.equal(compareFinishes(ben.answers, cleo.answers), 0);
+  assert.ok(compareFinishes(ben.answers, ada.answers) < 0);
+
+  assert.ok(compareFinishes(ada.optimal, ben.optimal) < 0);
+  assert.deepEqual(
+    [ada.optimal.length, totalScore(ada.optimal), countIsograms(ada.optimal)],
+    [7, 81, 2],
+  );
+  assert.deepEqual([ada.score, ben.score, cleo.score], [80, 87, 87]);
+  for (const player of [ada, ben, cleo])
+    assert.ok(!player.record.answers.includes("STRASSENRENNEN"));
+});
 
 test("the March 30 Spielzettel scores exactly 80 with one isogram", () => {
   const result = validateSpielzettel(sample);

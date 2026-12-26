@@ -35,3 +35,22 @@ export const comparisonSpielzettel = {
     "ENTERTASTE",
   ],
 } as const satisfies Spielzettel;
+
+const olderOptimal = [
+  "WASSERSTRASSE",
+  "RASTSTAETTEN",
+  "WESTERNSTARS",
+  "WARNEST",
+  "WARTENS",
+  "ENTERTASTE",
+  "STERNWARTE",
+  "STRESSTEST",
+];
+
+export const olderDictionarySpielzettel = {
+  ...sampleSpielzettel,
+  v: 2,
+  answers: olderOptimal.toReversed(),
+  optimal: olderOptimal,
+  details: null,
+} as const satisfies Spielzettel;
