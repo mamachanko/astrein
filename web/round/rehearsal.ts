@@ -1,7 +1,7 @@
 import { Round } from "../../rules/round.ts";
 import { openDaily } from "./daily-game.ts";
 import { nativePromptOpen, showShare } from "./sharing.ts";
-import { testEdition } from "./test-edition.ts";
+import { testData } from "./test-data.ts";
 import { element } from "./view.ts";
 
 const fixedPuzzle = {
@@ -36,11 +36,12 @@ export function preview() {
   document.title = "Astrein – Proberunde";
   element("#resume").before("Diese Proberunde hat eine kleine Wortliste. ");
   const game = new URLSearchParams(location.search).has("daily")
-    ? openDaily(testEdition, nativePromptOpen)
+    ? openDaily(testData, nativePromptOpen)
     : undefined;
+  const round = game?.round ?? new Round(fixedPuzzle);
   return {
     game,
-    round: game?.round ?? new Round(fixedPuzzle),
+    round,
     share: showShare,
   };
 }

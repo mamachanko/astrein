@@ -28,123 +28,48 @@
     env(safe-area-inset-bottom) env(safe-area-inset-left);
   border: none;
   border-radius: 0;
+  grid-template-rows: var(--play-rows);
+  grid-template-columns: minmax(0, 1fr);
 }
 
 #share-content {
   display: grid;
   grid-area: 1 / 1 / controls-start;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   justify-items: center;
   align-items: center;
   align-self: stretch;
-  width: min(88vw, 100%, 550px);
-  padding-top: min(5dvh, 60px);
-  gap: min(4dvh, 32px);
+  width: min(90%, 600px);
+  padding-block: 2dvh;
 }
 
-@media (orientation: portrait) {
-  #sharing[open] {
-    grid-template-rows: var(--play-rows);
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  #share-actions {
-    grid-row: controls-start / controls-end;
-  }
+#spielzettel[hidden] {
+  display: none;
 }
 
-#sharing .intro {
-  text-align: center;
-}
-
-#sharing img {
-  width: min(68vw, 360px, 40dvh);
-  margin: 0 auto min(3dvh, 30px);
-}
-
-#sharing h2 {
-  margin: 0;
-  font-size: min(1.7rem, 9vw);
-  letter-spacing: -0.04em;
-  line-height: 1.14;
-}
-
-#manual,
-#share-message,
-#share-more {
-  grid-area: 2 / 1;
-}
-
-#share-more {
-  align-self: end;
-  width: 8px;
-  height: 8px;
-  border: solid currentColor;
-  border-width: 0 3px 3px 0;
-  rotate: 45deg;
-  translate: 0 100%;
-}
-
-#manual,
-#share-message {
-  box-sizing: border-box;
-  width: 100%;
+#spielzettel {
+  width: auto;
+  max-width: 100%;
   max-height: 100%;
-  padding: clamp(14px, 5vw, 30px);
-  background: var(--paper);
-  color: var(--night);
-  border-radius: 24px 24px 6px 24px;
-  overflow: auto;
-  scrollbar-width: thin;
-  white-space: pre-wrap;
-  font-family: inherit;
-  font-size: 1.0625rem;
-  font-weight: 400;
-  line-height: 1.4;
-}
-
-#manual {
-  border: none;
-  resize: none;
-}
-
-#sharing a {
-  color: var(--ink);
-  text-underline-offset: 0.14em;
-}
-
-#dots {
-  white-space: pre;
-  line-height: 1.26;
-  letter-spacing: 0.025em;
-}
-
-#share-actions {
-  position: static;
-  padding: 0;
-  background: transparent;
+  pointer-events: auto;
+  border-radius: 12px;
 }
 
 #share-status {
-  grid-row: 3;
-  max-width: 100%;
+  grid-row: 2;
   text-align: center;
   text-wrap: balance;
-  font-size: min(0.92rem, 7vw);
-  font-weight: 650;
-  line-height: 1.2;
+  font-size: min(1rem, 6vw);
 }
 
-#copy.copied {
-  color: var(--success);
-  background: var(--success-background);
+#share-actions {
+  grid-row: controls-start / controls-end;
+  position: static;
+  background: transparent;
+  padding: 0;
 }
 
-#sharing:has(#copy.copied) #share-status {
-  color: var(--success);
-}
-
-#share-actions :where([type="submit"], #copy) svg {
+#share-actions [type="submit"] svg {
   stroke: currentColor;
   fill: none;
   stroke-width: 2.6;
@@ -152,52 +77,17 @@
   stroke-linejoin: round;
 }
 
-#copy:not(.copied) .tick,
-#copy.copied svg:first-child {
-  display: none;
-}
-
 @media (orientation: landscape) {
   #sharing[open] {
-    grid-template-rows: minmax(0, 1fr) auto var(--actions-height);
+    grid-template-rows: minmax(0, 1fr);
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   #share-content {
-    display: contents;
-  }
-
-  #sharing img {
-    width: min(32vw, 282px);
-    margin-bottom: 5dvh;
-  }
-
-  #sharing h2 {
-    font-size: min(1.7rem, 5vw);
-  }
-
-  #manual,
-  #share-message,
-  #share-more {
-    grid-area: 1 / 2 / -1;
-    margin-bottom: 6dvh;
-  }
-
-  #manual,
-  #share-message {
-    margin-top: 6dvh;
-    width: min(92%, 550px);
-    max-height: 88%;
-    padding: clamp(14px, 2.4vw, 30px);
+    grid-area: 1 / 1;
   }
 
   #share-actions {
-    grid-area: 3 / 1;
-  }
-
-  #share-status {
-    grid-area: 2 / 1;
-    max-width: 90%;
-    font-size: min(0.92rem, 4vw);
+    grid-area: 1 / 2;
   }
 }

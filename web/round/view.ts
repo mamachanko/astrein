@@ -1,3 +1,5 @@
+import type { Answer } from "../../rules/round.ts";
+
 export function element<T extends Element = HTMLElement>(
   selector: string,
   root: ParentNode = document,
@@ -9,4 +11,34 @@ export function element<T extends Element = HTMLElement>(
 
 export function germanDate(date: string) {
   return date.split("-").reverse().join(".");
+}
+
+export function findRow(answer: Answer, center: string) {
+  const row = document.createElement("li");
+  const points = document.createElement("span");
+  points.textContent = `+${answer.points}`;
+  const spelling = document.createElement("div");
+  const parts = answer.word.split(new RegExp(`(${center}+)`));
+  for (const part of parts) {
+    if (part.startsWith(center)) {
+      const accent = document.createElement("span");
+      accent.className = "accent";
+      accent.textContent = part;
+      spelling.append(accent);
+    } else spelling.append(part);
+  }
+  row.append(spelling, points);
+  return row;
+}
+
+export function wordLabel(words: number) {
+  return words === 1 ? "Wort" : "Wörter";
+}
+
+export function wordCount(words: number) {
+  return `${words} ${wordLabel(words)}`;
+}
+
+export function isogramLabel(isograms: number) {
+  return isograms === 1 ? "Isogramm" : "Isogramme";
 }

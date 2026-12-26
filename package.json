@@ -9,8 +9,6 @@
   "packageManager": "npm@11.21.3",
   "scripts": {
     "corpus:refresh": "node tools/corpus/refresh.ts",
-    "pack:decoder": "node tools/decoder/pack.ts",
-    "verify:decoder": "node tools/decoder/verify.ts",
     "dev": "vite",
     "lint": "biome lint .",
     "typecheck": "tsc --noEmit",
@@ -26,9 +24,13 @@
     "@biomejs/biome": "2.6.12",
     "@playwright/test": "1.66.1",
     "@types/node": "24.19.5",
+    "jsqr": "1.4.0",
     "parse5": "8.1.1",
     "robots-parser": "3.1.2",
     "typescript": "7.1.2",
     "vite": "8.4.5"
+  },
+  "dependencies": {
+    "qrcode-generator": "2.0.4"
   }
 }

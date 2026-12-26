@@ -1,17 +1,37 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { hash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { publishedDecoder } from "../../tools/decoder/release.ts";
-import { releaseFile } from "../../tools/github.ts";
-import { deployedBuild, verifiedBuild } from "../../tools/restore.ts";
+import {
+  deployedBuild,
+  stageRecovery,
+  verifiedBuild,
+} from "../../tools/restore.ts";
 import { history } from "../merges.ts";
+
+function successfulDeployment() {
+  return [
+    "Lint",
+    "Type check",
+    "Unit tests",
+    "Production build",
+    "Integration tests",
+    "Playwright",
+    "Deploy to Pages",
+    "Verify public site",
+  ].map((name) => ({ name, conclusion: "success" }));
+}
 
 test("only a main build with a successful deployment and public check can be restored", async (t) => {
   const { cwd, change } = history(t);
   const revision = change("index.html", "known-good", "2026-03-26T14:00:00Z");
-  const sha = change("index.html", "later build", "2026-03-26T15:00:00Z");
+  const sha = change(
+    "corpus/sources.json",
+    "later build",
+    "2026-03-26T15:00:00Z",
+  );
   const run = { repository: "owner/game", sha, token: "test" };
   const build = {
     head_repository: { full_name: run.repository },
@@ -21,11 +41,13 @@ test("only a main build with a successful deployment and public check can be res
     event: "push",
     conclusion: "success",
   };
-  const jobs = [
-    { name: "Production build", conclusion: "success" },
-    { name: "Deploy to Pages", conclusion: "success" },
-    { name: "Verify public site", conclusion: "success" },
-  ];
+  const jobs = successfulDeployment();
+  const artifact = {
+    name: "github-pages",
+    expired: false,
+    workflow_run: { id: 21, head_sha: revision },
+  };
+  let artifacts = [artifact];
   const actions = async (url: string, init?: RequestInit) => {
     const { pathname, searchParams } = new URL(url);
     assert.equal(new Request(url, init).method, "GET");
@@ -33,6 +55,8 @@ test("only a main build with a successful deployment and public check can be res
       assert.equal(searchParams.get("head_sha"), revision);
       return Response.json({ workflow_runs: [build] });
     }
+    if (pathname === "/repos/owner/game/actions/runs/21/artifacts")
+      return Response.json({ artifacts });
     assert.equal(pathname, "/repos/owner/game/actions/runs/21/jobs");
     return Response.json({ jobs });
   };
@@ -47,6 +71,18 @@ test("only a main build with a successful deployment and public check can be res
     job.conclusion = "success";
   }
   assert.equal(await verifiedBuild(run, revision, actions, cwd), 21);
+  for (artifacts of [
+    [],
+    [{ ...artifact, name: "candidate" }],
+    [{ ...artifact, expired: true }],
+    [{ ...artifact, workflow_run: { id: 21, head_sha: sha } }],
+  ]) {
+    await assert.rejects(
+      verifiedBuild(run, revision, actions, cwd),
+      /verified build/i,
+    );
+  }
+  artifacts = [artifact];
   for (const change of [
     { event: "pull_request" },
     { head_branch: "other" },
@@ -97,12 +133,21 @@ test("recovery requires a manual dispatch from main", () => {
   }
 });
 
-for (const path of ["web/main.ts", "web/round/sharing.ts"])
-  test(`recovery preserves sharing changes in ${path}`, async (t) => {
+for (const path of [
+  "web/start.ts",
+  "web/main.ts",
+  "web/round/play.ts",
+  "web/round/sharing.ts",
+  "web/round/shared.ts",
+  "web/round/print.ts",
+  "web/round/spielzettel-url.ts",
+])
+  test(`recovery blocks even a reverted change in ${path}`, async (t) => {
     const { cwd, change } = history(t);
     mkdirSync(join(cwd, "web/round"), { recursive: true });
     const revision = change(path, "sharing off", "2026-03-26T14:00:00Z");
-    const sha = change(path, "sharing on", "2026-03-27T14:00:00Z");
+    change(path, "sharing on", "2026-03-27T14:00:00Z");
+    const sha = change(path, "sharing off", "2026-03-28T14:00:00Z");
     const run = { repository: "owner/game", token: "test", sha };
     await assert.rejects(
       verifiedBuild(run, revision, async () => Response.error(), cwd),
@@ -110,30 +155,14 @@ for (const path of ["web/main.ts", "web/round/sharing.ts"])
     );
   });
 
-test("the rehearsal uses the deployed build and decoder even after a public check failure and an unpublished merge", async (t) => {
+test("the rehearsal uses the deployed build even after a public check failure and an unpublished merge", async (t) => {
   const { cwd, change } = history(t);
-  mkdirSync(join(cwd, "cli"));
-  const deployed = change(
-    "cli/package.json",
-    '{"version":"1.0.0"}',
-    "2026-03-26T14:00:00Z",
-  );
-  const sha = change(
-    "cli/package.json",
-    '{"version":"1.0.1"}',
-    "2026-03-27T14:00:00Z",
-  );
+  const prior = change("index.html", "known-good", "2026-03-25T14:00:00Z");
+  const deployed = change("index.html", "deployed", "2026-03-26T14:00:00Z");
+  const sha = change("index.html", "unpublished", "2026-03-27T14:00:00Z");
   const run = { repository: "owner/game", token: "test", sha };
-  const jobs = [
-    { name: "Production build", conclusion: "success" },
-    {
-      name: "Verify the archived game before deployment",
-      conclusion: "success",
-    },
-    { name: "Deploy to Pages", conclusion: "success" },
-    { name: "Verify public site", conclusion: "failure" },
-  ];
-  const decoder = { tag_name: "decoder-v1.0.0", draft: false, immutable: true };
+  const jobs = successfulDeployment();
+  jobs[jobs.length - 1].conclusion = "failure";
   const actions = async (url: string, init?: RequestInit) => {
     const { pathname, searchParams, host } = new URL(url);
     const request = new Request(url, init);
@@ -158,48 +187,107 @@ test("the rehearsal uses the deployed build and decoder even after a public chec
         ],
       });
     }
-    if (pathname === "/repos/owner/game/releases/tags/decoder-v1.0.0")
-      return Response.json(decoder);
+    if (pathname === "/repos/owner/game/actions/runs/33/artifacts")
+      return Response.json({
+        artifacts: [
+          {
+            name: "github-pages",
+            expired: false,
+            workflow_run: { id: 33, head_sha: deployed },
+          },
+        ],
+      });
     assert.equal(pathname, "/repos/owner/game/actions/runs/33/jobs");
     return Response.json({ jobs });
   };
-  assert.deepEqual(await deployedBuild(run, actions, cwd), {
+  for (const target of [deployed, sha])
+    await assert.rejects(deployedBuild(run, target, actions, cwd), /older/i);
+  assert.deepEqual(await deployedBuild(run, prior, actions, cwd), {
     revision: deployed,
     id: 33,
-    decoder: "1.0.0",
   });
-  decoder.immutable = false;
-  await assert.rejects(deployedBuild(run, actions, cwd), /immutable/i);
-  decoder.immutable = true;
-  jobs[2].conclusion = "skipped";
-  await assert.rejects(deployedBuild(run, actions, cwd), /verified build/i);
+  for (const job of jobs) {
+    const saved = job.conclusion;
+    job.conclusion = "skipped";
+    await assert.rejects(
+      deployedBuild(run, prior, actions, cwd),
+      /verified build/i,
+    );
+    job.conclusion = saved;
+  }
 });
 
-test("recovery verifies the deployed decoder download independently of the checkout", async (t) => {
-  const env = process.env;
-  t.after(() => {
-    process.env = env;
+test("recovery verifies two complete games and leaves the target bytes untouched", async (t) => {
+  const { cwd } = history(t);
+  const target = "a".repeat(40);
+  const deployed = "b".repeat(40);
+  function game(path: string, revision: string, data: string) {
+    const directory = join(cwd, path);
+    mkdirSync(join(directory, "assets"), { recursive: true });
+    const files: Record<string, string> = {
+      "index.html": `<meta name="revision" content="${revision}">`,
+      "assets/game.js": "client",
+      "offline-worker.js": "worker",
+      "game.json": data,
+    };
+    const manifest: Record<string, string> = {};
+    for (const [file, contents] of Object.entries(files)) {
+      writeFileSync(join(directory, file), contents);
+      manifest[file] = `sha256-${hash("sha256", contents, "base64")}`;
+    }
+    files["offline.json"] = JSON.stringify(manifest);
+    writeFileSync(join(directory, "offline.json"), files["offline.json"]);
+    return files;
+  }
+  const original = game("dist", target, "previous corpus");
+  const current = game(".rehearsal/newer", deployed, "current corpus");
+  const live = { ...current };
+  const site = async (url: string, init?: RequestInit) => {
+    const request = new Request(url, init);
+    assert.equal(request.method, "GET");
+    assert.equal(request.headers.get("authorization"), null);
+    assert.equal(new URL(url).origin, "https://astrein.maxbrauer.com");
+    const path = new URL(url).pathname.slice(1);
+    assert.ok(path === "offline.json" || path === "index.html");
+    return new Response(live[path]);
+  };
+  const verify = () => stageRecovery(target, deployed, site, cwd);
+  assert.deepEqual(await verify(), {
+    manifest: hash("sha256", current["offline.json"]),
+    index: hash("sha256", current["index.html"]),
   });
-  process.env = {
-    ...env,
-    ASTREIN_RESTORE: "a".repeat(40),
-    ASTREIN_DEPLOYED_DECODER: "0.9.9",
-  };
-  const url =
-    "https://github.com/owner/game/releases/download/decoder-v0.9.9/astrein-0.9.9.tgz";
-  const { checksum } = releaseFile(
-    "astrein-0.9.9.tgz",
-    Buffer.from("published"),
-  );
-  const download = async (path: string) => {
-    if (path === url) return new Response("published");
-    if (path === `${url}.sha256`) return new Response(checksum);
-    return new Response(null, { status: 404 });
-  };
-  assert.equal(await publishedDecoder("owner/game", download), url);
-  delete process.env.ASTREIN_RESTORE;
-  await assert.rejects(
-    publishedDecoder("owner/game", download),
-    /cannot download/i,
-  );
+  for (const [file, contents] of Object.entries(original))
+    assert.equal(readFileSync(join(cwd, "dist", file), "utf8"), contents);
+
+  await assert.rejects(stageRecovery(deployed, target, site, cwd), /revision/i);
+  for (const [dir, files] of [
+    ["dist", original],
+    [".rehearsal/newer", current],
+  ] as const) {
+    for (const file of ["assets/game.js", "offline-worker.js", "game.json"]) {
+      const path = join(cwd, dir, file);
+      writeFileSync(path, "corrupt");
+      await assert.rejects(verify(), /integrity/i);
+      unlinkSync(path);
+      await assert.rejects(verify(), /missing/i);
+      writeFileSync(path, files[file]);
+    }
+    const manifest = JSON.parse(files["offline.json"]);
+    delete manifest["game.json"];
+    unlinkSync(join(cwd, dir, "game.json"));
+    writeFileSync(join(cwd, dir, "offline.json"), JSON.stringify(manifest));
+    await assert.rejects(verify(), /missing/i);
+    writeFileSync(join(cwd, dir, "game.json"), files["game.json"]);
+    manifest["game.json"] = JSON.parse(files["offline.json"])["game.json"];
+    delete manifest["assets/game.js"];
+    writeFileSync(join(cwd, dir, "offline.json"), JSON.stringify(manifest));
+    await assert.rejects(verify(), /integrity/i);
+    writeFileSync(join(cwd, dir, "offline.json"), files["offline.json"]);
+  }
+
+  for (const file of ["offline.json", "index.html"]) {
+    live[file] += " ";
+    await assert.rejects(verify(), /deployed/i);
+    live[file] = current[file];
+  }
 });

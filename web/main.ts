@@ -1,46 +1,36 @@
-import sources from "../corpus/sources.json" with { type: "json" };
-import { berlinDate, type DrawEdition } from "../rules/daily.ts";
+import type { Board } from "../rules/daily.ts";
+import type { Source } from "../tools/corpus/notices.ts";
 import { openDaily } from "./round/daily-game.ts";
 import { nativePromptOpen, showShare } from "./round/sharing.ts";
 import { element } from "./round/view.ts";
 
-element("#credits").hidden = false;
-const list = document.querySelector("#sources");
-for (const source of Object.values(sources)) {
-  const paragraph = document.createElement("p");
-  const link = document.createElement("a");
-  link.textContent = source.name;
-  link.href = source.url;
-  paragraph.append(link, " ", source.notice);
-  list?.append(paragraph);
-}
-
 async function download() {
-  const plan = await fetch("./activation.json", { cache: "no-cache" });
-  if (!plan.ok) throw new Error("Missing activation");
-  const { active, pending } = await plan.json();
-  const current = () =>
-    pending && pending.from <= berlinDate(new Date())
-      ? pending.edition
-      : active;
-  for (;;) {
-    const number = current();
-    const response = await fetch(`./editions/${number}.json`);
-    const data: Omit<DrawEdition, "corpus"> & {
-      corpus: string[];
-      notices: string;
-    } = await response.json();
-    if (!response.ok || data.edition !== number)
-      throw new Error("Wrong edition");
-    if (number !== current()) continue;
-    element<HTMLAnchorElement>("#notices").href = URL.createObjectURL(
-      new Blob([data.notices], { type: "text/plain;charset=utf-8" }),
-    );
-    return openDaily(
-      { ...data, corpus: new Set(data.corpus) },
-      nativePromptOpen,
-    );
+  const response = await fetch("./game.json", { cache: "no-cache" });
+  if (!response.ok) throw new Error("Missing game data");
+  const data: {
+    pool: Board[];
+    corpus: string[];
+    sources: Record<string, Source>;
+    notices: string;
+  } = await response.json();
+  const game = openDaily(
+    { pool: data.pool, corpus: new Set(data.corpus) },
+    nativePromptOpen,
+  );
+  const list = element("#sources");
+  for (const source of Object.values(data.sources)) {
+    const paragraph = document.createElement("p");
+    const link = document.createElement("a");
+    link.textContent = source.name;
+    link.href = source.url;
+    paragraph.append(link, " ", source.notice);
+    list.append(paragraph);
   }
+  element<HTMLAnchorElement>("#notices").href = URL.createObjectURL(
+    new Blob([data.notices], { type: "text/plain;charset=utf-8" }),
+  );
+  element("#credits").hidden = false;
+  return game;
 }
 
 export async function dailyGame(message: HTMLElement) {

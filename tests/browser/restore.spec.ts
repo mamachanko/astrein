@@ -1,20 +1,22 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { hash } from "node:crypto";
-import {
-  cpSync,
-  globSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { expect, test } from "@playwright/test";
-import { stageGame } from "../../tools/editions/site.ts";
-import { dailyExamples } from "../daily-examples.ts";
+import { expect, type Locator, test } from "@playwright/test";
+import { drawPuzzle } from "../../rules/daily.ts";
+import { answerPoints, isIsogram, targetScore } from "../../rules/round.ts";
+import { writeManifest } from "../../tools/site.ts";
+import { dailyExamples, exampleGame } from "../daily-examples.ts";
 import { checkNoindex } from "../indexing.ts";
 import { expectedRevision } from "../pages.ts";
-import { block, expected } from "../share-example.ts";
-import { button, enter, helpButton, openHistory, submit, tile } from "./play-round.ts";
+import {
+  button,
+  enter,
+  helpButton,
+  openHistory,
+  submit,
+  tile,
+} from "./play-round.ts";
 
 test.skip(
   process.env.ASTREIN_LIVE === "1",
@@ -22,54 +24,72 @@ test.skip(
 );
 test.use({ hasTouch: true, reducedMotion: "reduce" });
 
-test("a restored client reads a newer result offline and finishes its saved round on the original edition", async ({
+function draw(directory: string, date: string) {
+  const { pool, corpus } = JSON.parse(
+    readFileSync(join(directory, "game.json"), "utf8"),
+  );
+  return drawPuzzle({ pool, corpus: new Set<string>(corpus) }, date);
+}
+
+function winningRound(directory: string, date: string) {
+  const { letters, center, solutions } = draw(directory, date);
+  const answers: string[] = [];
+  let score = 0;
+  for (const word of solutions.toSorted(
+    (a, b) => answerPoints(b) - answerPoints(a),
+  )) {
+    answers.push(word);
+    score += answerPoints(word);
+    if (score >= targetScore) break;
+  }
+  return { letters, center, answers, score, solutions };
+}
+
+async function checkHistory(dialog: Locator, answers: string[]) {
+  const rows = dialog.getByRole("listitem");
+  const next = dialog.getByRole("button", { name: "Nächste Seite" });
+  await expect(rows.first()).toBeVisible();
+  const result = await rows.allTextContents();
+  while ((await next.isVisible()) && (await next.isEnabled())) {
+    await next.tap();
+    result.push(...(await rows.allTextContents()));
+  }
+  expect(result).toEqual(
+    answers.map((word) => `${word}+${answerPoints(word)}`),
+  );
+}
+
+test("a restored client reads a newer result offline and finishes its saved round on the original board", async ({
   context,
   page,
 }, info) => {
   test.slow();
-  const newer = info.outputPath("newer");
-  const restored = info.outputPath("restored");
-  cpSync(process.env.ASTREIN_RESTORE ? ".rehearsal/newer" : "dist", newer, {
-    recursive: true,
-  });
-  cpSync("dist", restored, { recursive: true });
-
-  const index = join(newer, "index.html");
+  const newer = process.env.ASTREIN_RESTORE
+    ? ".rehearsal/newer"
+    : info.outputPath("newer");
   if (!process.env.ASTREIN_RESTORE) {
-    // PRs rehearse the update with a distinct marker on the same client.
+    // PRs only have one artifact. Simulate a later deployment on a private copy.
+    cpSync("dist", newer, { recursive: true });
+    const index = join(newer, "index.html");
     writeFileSync(
       index,
-      readFileSync(index, "utf8")
-        .replace(expectedRevision(), "newer")
-        .replace(
-          "</head>",
-          '<style>[aria-label="Buchstaben"] { translate: 0 2px; }</style></head>',
-        ),
+      readFileSync(index, "utf8").replace(expectedRevision(), "newer"),
     );
+    writeFileSync(
+      join(newer, "game.json"),
+      JSON.stringify(exampleGame(dailyExamples[2])),
+    );
+    writeManifest(newer);
   }
-  const first = readFileSync("tests/fixtures/editions/1.json", "utf8");
-  stageGame(newer, {
-    "activation.json": JSON.stringify({ active: 1 }),
-    "editions/1.json": first,
-  });
-  const { letters, center, solutions } = dailyExamples[1];
-  stageGame(restored, {
-    "activation.json": JSON.stringify({ active: 2 }),
-    "editions/2.json": JSON.stringify({
-      edition: 2,
-      draw: "fmix32-v1",
-      corpus: solutions,
-      pool: [{ letters, center }],
-    }),
-  });
   function files(directory: string) {
+    const manifest = JSON.parse(
+      readFileSync(join(directory, "offline.json"), "utf8"),
+    );
     return new Map(
-      globSync(
-        ["index.html", "assets/*", "*.js", "*.json", "editions/*.json"],
-        {
-          cwd: directory,
-        },
-      ).map((file) => [file, join(directory, file)]),
+      ["offline.json", ...Object.keys(manifest)].map((file) => [
+        file,
+        join(directory, file),
+      ]),
     );
   }
   let live = files(newer);
@@ -80,7 +100,7 @@ test("a restored client reads a newer result offline and finishes its saved roun
     return file ? route.fulfill({ path: file }) : route.abort();
   });
 
-  await page.clock.setFixedTime(new Date("2026-03-30T12:00:00Z"));
+  await page.clock.setFixedTime(new Date("2026-04-10T12:00:00Z"));
   await page.goto("/");
   const revision = page.locator('head meta[name="revision"]');
   const current = process.env.ASTREIN_RESTORE
@@ -88,19 +108,26 @@ test("a restored client reads a newer result offline and finishes its saved roun
     : "newer";
   if (!current) throw new Error("Missing deployed revision");
   await expect(revision).toHaveAttribute("content", current);
-  for (const { word } of expected.answers) await submit(page, word);
+  const previous = winningRound(newer, "2026-04-10");
+  for (const word of previous.answers)
+    await submit(page, word, previous.center);
   const completed = await openHistory(page);
-  await expect(completed.getByLabel("Fingerabdruck")).toHaveText(block);
-  const fingerprint = await completed.getByLabel("Fingerabdruck").innerText();
+  await checkHistory(completed, previous.answers);
 
-  await page.clock.setFixedTime(new Date("2026-03-31T12:00:00Z"));
+  await page.clock.setFixedTime(new Date("2026-04-11T12:00:00Z"));
   await page.reload();
-  await submit(page, "HAERTER", "H");
-  await enter(page, "HAE", "H");
+  const { letters, center, answers, score, solutions } = winningRound(
+    newer,
+    "2026-04-11",
+  );
+  const [first, second, ...rest] = answers;
+  const draft = second.slice(0, 3);
+  await submit(page, first, center);
+  await enter(page, draft, center);
   async function letterOrder() {
     const positions = await Promise.all(
-      Array.from("AEHMRST", async (letter) => {
-        const box = await tile(page, letter, "H").boundingBox();
+      Array.from(letters, async (letter) => {
+        const box = await tile(page, letter, center).boundingBox();
         if (!box) throw new Error(`Missing tile ${letter}`);
         return { letter, x: box.x, y: box.y };
       }),
@@ -114,7 +141,7 @@ test("a restored client reads a newer result offline and finishes its saved roun
   const shuffled = await letterOrder();
   expect(shuffled).not.toEqual(original);
 
-  live = files(restored);
+  live = files("dist");
   await page.reload();
   await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText("Offline spielbar");
@@ -122,48 +149,54 @@ test("a restored client reads a newer result offline and finishes its saved roun
   await context.setOffline(true);
   await page.reload();
   await expect(revision).toHaveAttribute("content", expectedRevision());
-  await expect(page.getByText("7 / 80")).toBeVisible();
-  await expect(page.getByText("HAE", { exact: true })).toBeVisible();
+  await expect(page.getByText(`${answerPoints(first)} / 80`)).toBeVisible();
+  await expect(page.getByText(draft, { exact: true })).toBeVisible();
   expect(await letterOrder()).toEqual(shuffled);
   const history = await openHistory(page);
-  await expect(history).toContainText("Ausgabe 1");
-  const after = await history.getByLabel("Fingerabdruck").innerText();
-  expect(after).toEqual(fingerprint);
-  const decoded = execFileSync(
-    process.execPath,
-    [
-      "cli/astrein.ts",
-      "decode",
-      "--date",
-      "2026-03-30",
-      "--fingerprint",
-      after,
-    ],
-    {
-      env: { ...process.env, ASTREIN_EDITIONS: "tests/fixtures/editions" },
-      encoding: "utf8",
-    },
-  );
-  expect(JSON.parse(decoded)).toEqual(expected);
-
+  await checkHistory(history, previous.answers);
+  await history.getByRole("button", { name: "Ergebnis teilen" }).tap();
+  await expect(
+    page.getByRole("img", {
+      name: new RegExp(
+        `Astrein, 10.04.2026, ${previous.score} Punkte, ${previous.answers.length} Wörter`,
+      ),
+    }),
+  ).toBeVisible();
+  await button(page, "Zurück").tap();
   await page.keyboard.press("Escape");
   await button(page, "Schließen").tap();
-  await submit(page, "RTET", "H");
-  for (const word of dailyExamples[2].solutions.slice(2))
-    await submit(page, word, "H");
-  await expect(page.getByText("80 / 80")).toBeVisible();
-  const finished = await openHistory(page);
+  await submit(page, second.slice(draft.length), center);
+  for (const word of rest) await submit(page, word, center);
+  await expect(page.getByText(`${score} / 80`)).toBeVisible();
+  await helpButton(page).tap();
+  await expect(page.getByRole("dialog")).toContainText(
+    `Die Lösungen sind ${solutions.join(", ")}.`,
+  );
+  await button(page, "Deine Ergebnisse").tap();
+  const finished = page.getByRole("dialog", { name: "Deine Ergebnisse" });
   await expect(finished.getByRole("option")).toHaveText([
-    "31.03.2026",
-    "30.03.2026",
+    "11.04.2026",
+    "10.04.2026",
   ]);
-  await expect(finished).toContainText("Ausgabe 1");
-  await expect(finished.getByLabel("Fingerabdruck")).toHaveText(/^⠁⠂/);
+  await checkHistory(finished, answers);
+
+  const fresh = draw("dist", "2026-04-12");
+  await page.clock.setFixedTime(new Date("2026-04-12T12:00:00Z"));
+  await page.reload();
+  await expect(tile(page, fresh.center, fresh.center)).toBeVisible();
+  const word = fresh.solutions.find(isIsogram);
+  if (!word) throw new Error("Missing isogram on restored board");
+  await submit(page, word, fresh.center);
+  await expect(page.getByText("10 / 80")).toBeVisible();
 });
 
 test("a failed build leaves the served revision intact and recovery clears a public check failure", async ({
   page,
 }, info) => {
+  test.skip(
+    Boolean(process.env.ASTREIN_RESTORE),
+    "Never build during recovery",
+  );
   const cwd = info.outputPath("candidate");
   mkdirSync(join(cwd, "web/round"), { recursive: true });
   mkdirSync(join(cwd, "corpus"));

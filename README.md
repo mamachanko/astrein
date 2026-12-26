@@ -3,20 +3,22 @@
 [Astrein](https://astrein.maxbrauer.com) is a daily German word game. Use seven
 letters to reach 80 points in as few words as possible. The public link
 opens today’s puzzle without signing in. Tap the title for help, the Berlin
-date, the edition number and the word list credits. Saved results stay
-in this browser.
+date and the word list credits. Saved results stay in this browser.
 
 ## Share a result
 
 After finishing, tap **Ergebnis teilen**. For a past result, tap the
 title, open **Deine Ergebnisse**, choose the date and tap the share icon.
-You can review and copy a saved result offline.
+Both open the same **Spielzettel**, even offline. Check the date and totals,
+then tap **Teilen** to send the picture or **Zurück** to go back. Cancelling
+leaves the preview ready for another try. If the browser cannot share files,
+**Teilen** downloads the PNG to attach yourself. If sharing fails, press and
+hold the picture or right-click it to save it.
 
-**Kopieren** and **Teilen** use the same text. If system sharing is
-unavailable, use the copy button. If clipboard access fails, copy the
-selected text manually. The link opens today's puzzle. The message keeps
-the original Berlin date and score. The fingerprint hides spoilers, but
-anyone can [recover the words](#decode-a-share-without-a-checkout).
+Scanning the QR opens a read-only result. Choose **Wörter zeigen** to reveal
+the answers in order. Looking at a result leaves your own game untouched.
+**Anyone with the picture can recover the words and recorded round details.**
+See [how Roswitha reads a Spielzettel offline](docs/spielzettel.md).
 
 ## From a clean checkout
 
@@ -41,10 +43,13 @@ connected to the LAN and that the network allows devices to reach one another.
 
 ### Play the daily game
 
-The production preview uses the verified corpus in this checkout, numbered
-0 locally. Pages uses the [archived editions](docs/editions.md) and their
-assigned numbers. A new corpus first becomes eligible on the Berlin date
-after it merges. The browser keeps an open game on its original edition.
+Development and production previews use the same verified corpus in
+this checkout. Restart the dev server after changing the corpus. Devices
+with the same ordered pool draw the same board for a Berlin date. A device
+with an older download can draw a different board. Once you start playing,
+the board and solution list stay the same through updates. Compare results
+by date, sorted letters and center, as described in the
+[family standings](GLOSSARY.md#family-standings).
 
 On **localhost** or HTTPS, tap the title and wait for **Offline spielbar**.
 Close the browser, stop the server and reopen the same URL in the same profile.
@@ -62,7 +67,7 @@ For a reproducible finish, enter WASSER, STERNWARTE, STRASSEN, RASEN,
 TASSEN, WESEN, WESTEN, STERNE, TASTEN, NESTER, TESTEN and ERNST. From
 75 points, STERN finishes at 80 and WARTENS finishes at 85.
 
-For today's puzzle from the [test edition](web/round/test-edition.ts),
+For today's puzzle from the [rehearsal pool](web/round/test-data.ts),
 append `/?daily` to the same server address. The title opens help with
 the Berlin puzzle date and required letter. After finishing, open help
 again to check the available points and every solution in A–Z order.
@@ -72,9 +77,8 @@ finish the old puzzle or tap **Heute** to move on. Reloading or returning
 from another app after midnight opens today's puzzle.
 
 In `/?daily`, [share a result](#share-a-result) as on the public site.
-The link opens the public game. Use the [local decoder](#decode-a-share-locally)
-with the matching test edition to read the rehearsal message. Keep preview
-results separate from public games because local edition numbers can differ.
+The QR points back to the preview, so use a server address the receiving
+phone can reach. Keep rehearsal results separate from public games.
 
 The [draw rule](docs/daily-draw.md) and [worked examples](tests/daily-examples.ts)
 also run in Node.js. Both rehearsals use hand-written examples.
@@ -83,8 +87,8 @@ The rehearsal builds into `dist-round/`. Only the production game from
 `dist/` is uploaded to Pages. The title, control icons and
 lettering on tiles, in the draft and in feedback messages adapt the repository’s
 [MIT-licensed round reference](https://github.com/mamachanko/astrein/tree/55af11248c4a47c31abfec97048b41d1da8a8269/round)
-under the existing [copyright notice and license](LICENSE). The message
-layout and copy and share artwork adapt the
+under the existing [copyright notice and license](LICENSE). The share icon
+adapts the
 [sharing prototype](https://github.com/mamachanko/astrein/tree/d3020631472bd566f5ea314ec7700bfe5c86aaec/sharing)
 under the same license. Other text uses system fonts.
 
@@ -121,61 +125,26 @@ The HTTP to HTTPS redirect test runs only against Pages. To repeat a
 deployment check, check out the deployed commit, build it and run
 `ASTREIN_LIVE=1 npm run test:e2e`.
 
-## Decode a share without a checkout
+### Supplementary iPhone check
 
-Follow the [decoder guide](cli/README.md) to run `astrein decode` with
-npx or install it for offline use. Both use a pinned GitHub Release.
-The first result from each edition downloads its puzzle data.
-
-### Handoff for Roswitha
-
-Keep the previous game's scores and statistics separate from Astrein.
-For example, an old score of 85 points in nine words stays on record
-even when the words are unknown. Leave missing answers unknown.
-
-For Astrein, decode the complete message and use its original Berlin
-puzzle date and edition. If the same player sends the
-[invented 29 March result](cli/README.md#try-it-with-npx) again on
-30 March, count it once on 29 March in edition 0. Another player's
-identical result counts separately. Ask when the game, player or
-result is unclear.
-
-## Decode a share locally
-
-Use Node.js 24 and the [invented edition](tests/fixtures/editions/1.json) to
-recover a complete round offline. Both commands print the same JSON.
-
-```sh
-ASTREIN_EDITIONS=tests/fixtures/editions node cli/astrein.ts decode <<'SHARE'
-https://astrein.maxbrauer.com
-30.03.2026
-80P · 12W · 1I
-🐾
-
-⠁⠂⠁⠁⠁⠁⠁
-⠁⠁⠁⠁⠁⠁⠁
-⠁⠁⠁⡉⠉⣶⡿
-SHARE
-
-ASTREIN_EDITIONS=tests/fixtures/editions node cli/astrein.ts decode \
-  --date 2026-03-30 --fingerprint '⠁⠂⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⡉⠉⣶⡿'
-```
-
-See the [decoder guide](cli/README.md) for the local data format, warnings
-and errors. A successful decode checks consistency with the supplied date
-and edition. It cannot prove who played or detect every edit.
+On a trusted HTTPS preview, finish a synthetic daily round. Send its
+Spielzettel through the iPhone share sheet to a Signal test conversation.
+At conversation size check the date, points, words and isograms. Scan the
+received picture, verify that the answers start hidden, then reveal them
+and compare their order with the original. Have Roswitha read the same
+image offline without opening the link. Signal needs no integration.
 
 ## Where things go
 
 - `web/` contains the Vite entry page, vanilla TypeScript and CSS.
-  `web/round/` contains the shared game, with `rehearsal.ts` and the test
-  edition reserved for the separate local preview.
+  `web/round/` contains the shared game, with `rehearsal.ts` and
+  `test-data.ts` reserved for the separate local preview.
 - Keep shared rules in `rules/` independent of browser and Node APIs.
-  Node corpus tools live in `tools/corpus/` and the decoder lives in `cli/`.
+  Node corpus tools live in `tools/corpus/`.
   See the [glossary](GLOSSARY.md) for shared terms.
 - `tests/unit/` checks game rules and indexing behavior. `tests/integration/`
-  checks the CLIs and built HTML. `tests/browser/` exercises a fresh browser
-  and direct HTTP requests.
+  checks the corpus tools, complete static build and recovery safeguards.
+  `tests/browser/` exercises a fresh browser and direct HTTP requests.
 
 The repository and site are public. Keep local credentials, family data,
 archives, prototypes and experimental inputs outside the checkout. Review
@@ -191,7 +160,7 @@ protection, domain setup and recovery.
 Edit [the two minimums](corpus/eligibility.json) and run `npm run build`.
 The defaults require 160 points from common words and five very common
 short words for the chosen center. Leave the snapshot checksum alone.
-Run `node -p "require('./dist/editions/0.json').pool.length"` to see how
+Run `node -p "require('./dist/game.json').pool.length"` to see how
 many puzzles qualify locally. The [draw rules](docs/daily-draw.md) explain
 what counts. All solution words still count toward the 80-point goal.
 

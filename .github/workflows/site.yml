@@ -48,8 +48,9 @@ jobs:
       - run: npm run build
       - uses: actions/upload-pages-artifact@v5
         with:
-          name: candidate
+          name: github-pages
           path: dist
+          retention-days: 30
 
   test:
     name: ${{ matrix.name }}
@@ -65,86 +66,20 @@ jobs:
       - *checkout
       - *node
       - run: npm ci
-      - &download
+      - &pages
         uses: actions/download-artifact@v8
         with:
-          name: candidate
+          name: github-pages
       - &unpack
         run: mkdir dist && tar -xf artifact.tar -C dist
       - if: matrix.name == 'Playwright'
         run: npx playwright install --with-deps chromium --only-shell
       - run: npm run ${{ matrix.command }}
-      - if: matrix.name == 'Integration tests' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v7
-        with:
-          name: decoder
-          path: dist-decoder/*.tgz
-          if-no-files-found: error
-
-  archive:
-    name: Publish and verify edition
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [checks, build, test]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    outputs:
-      edition: ${{ steps.release.outputs.edition }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - *node
-      - *download
-      - *unpack
-      - &latest
-        name: Check for a newer merge before publishing
-        id: latest
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
-          echo "sha=$head" >> "$GITHUB_OUTPUT"
-          if [[ "$head" != "$GITHUB_SHA" ]]; then
-            echo "::notice::Skipping superseded build $GITHUB_SHA. main is now $head."
-          fi
-      - name: Publish the verified corpus and check both public downloads
-        id: release
-        if: steps.latest.outputs.sha == github.sha
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node tools/editions/release.ts
-      - uses: actions/upload-pages-artifact@v5
-        if: steps.release.outputs.edition != ''
-        with:
-          path: dist
-          retention-days: 30
-
-  verify:
-    name: Verify the archived game before deployment
-    needs: [archive, decoder]
-    if: needs.archive.outputs.edition != '' && needs.decoder.outputs.url != ''
-    runs-on: ubuntu-latest
-    steps:
-      - *checkout
-      - *node
-      - run: npm ci
-      - &pages
-        uses: actions/download-artifact@v8
-        with:
-          name: github-pages
-      - *unpack
-      - run: npm run test:integration
-      - run: npx playwright install --with-deps chromium --only-shell
-      - run: npm run test:e2e -- --project site
-        env:
-          ASTREIN_VERIFY_SHARING: "1"
 
   deploy:
     name: Deploy to Pages
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.archive.outputs.edition != ''
-    needs: [archive, verify]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [checks, build, test]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -156,7 +91,16 @@ jobs:
     outputs:
       published: ${{ steps.publish.outcome }}
     steps:
-      - *latest
+      - name: Check for a newer merge before publishing
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          echo "sha=$head" >> "$GITHUB_OUTPUT"
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "::notice::Skipping superseded build $GITHUB_SHA. main is now $head."
+          fi
       - uses: actions/deploy-pages@v5
         id: publish
         if: steps.latest.outputs.sha == github.sha
@@ -176,29 +120,3 @@ jobs:
       - run: npm run test:e2e
         env:
           ASTREIN_LIVE: "1"
-
-  decoder:
-    name: Publish and verify decoder
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.archive.outputs.edition != ''
-    needs: archive
-    runs-on: ubuntu-latest
-    outputs:
-      url: ${{ steps.release.outputs.url }}
-    permissions:
-      contents: write
-    steps:
-      - *checkout
-      - *node
-      - uses: actions/download-artifact@v8
-        with:
-          name: decoder
-          path: dist-decoder
-      - *latest
-      - name: Publish the tested tarball and verify the anonymous downloads
-        id: release
-        if: steps.latest.outputs.sha == github.sha
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node tools/decoder/release.ts
-      - if: steps.release.outputs.url != ''
-        run: npm run verify:decoder
