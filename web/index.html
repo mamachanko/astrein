@@ -15,6 +15,17 @@
     <script type="module" src="./start.ts"></script>
   </head>
   <body>
+    <template id="paw">
+      <svg aria-hidden="true">
+        <g fill="#090909" opacity="0">
+          <path d="M-12 9C-12 5 -9 4 -7 1C-5 -2 -3 -4 0 -4S5 -2 7 1C9 4 12 5 12 9C12 15 7 16 3 14Q0 13 -3 14C-7 16 -12 15 -12 9Z"/>
+          <ellipse cx="-14" cy="-3" rx="4.2" ry="6.1" transform="rotate(-27 -14 -3)"/>
+          <ellipse cx="-5.4" cy="-11.2" rx="4.5" ry="6.4" transform="rotate(-10 -5.4 -11.2)"/>
+          <ellipse cx="5.4" cy="-11.2" rx="4.5" ry="6.4" transform="rotate(10 5.4 -11.2)"/>
+          <ellipse cx="14" cy="-3" rx="4.2" ry="6.1" transform="rotate(27 14 -3)"/>
+        </g>
+      </svg>
+    </template>
     <main>
       <div id="title">
         <h1 aria-label="Astrein">
@@ -57,7 +68,23 @@
         </button>
         <button type="button" id="check" aria-label="Wort prüfen" disabled>
           <svg aria-hidden="true" viewBox="-40 -40 80 80">
-            <circle r="32" fill="currentColor"/>
+            <g class="rim" fill="none" stroke-width="3.8" stroke-linecap="round">
+              <g stroke="#b1bde4">
+                <path id="quarter" pathLength="1" d="M3.05 -29.945A30.1 30.1 0 0 1 29.945 -3.05"/>
+                <use href="#quarter" transform="rotate(90)"/>
+                <use href="#quarter" transform="rotate(180)"/>
+                <use href="#quarter" transform="rotate(270)"/>
+              </g>
+              <g class="charge" stroke="currentColor">
+                <use href="#quarter" opacity="0"/>
+                <use href="#quarter" transform="rotate(90)" opacity="0"/>
+                <use href="#quarter" transform="rotate(180)" opacity="0"/>
+                <use href="#quarter" transform="rotate(270)" opacity="0"/>
+              </g>
+            </g>
+            <circle class="face" r="24.8" fill="#9aa8d7"/>
+            <circle class="solid" r="32" fill="currentColor" opacity="0"/>
+            <circle class="pool" fill="none" stroke="currentColor" opacity="0"/>
             <path d="M-12 0L-4 8L13 -10" stroke="#fffef9" stroke-width="5" stroke-linecap="square" fill="none"/>
           </svg>
         </button>

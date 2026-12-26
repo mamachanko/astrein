@@ -31,3 +31,22 @@ test("share a daily result after the finish animation on a landscape iPad", asyn
   await expect(send).toBeEnabled();
   await expect(send).toBeInViewport({ ratio: 1 });
 });
+
+test("enlarged points stay above the board on a short phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 400 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.addStyleTag({ content: ":root {font-size: 200%}" });
+  await submit(page, "WASSERSTRASSEN");
+  const board = await page
+    .getByRole("group", { name: "Buchstaben" })
+    .boundingBox();
+  const points = await page
+    .getByLabel("Eingabe")
+    .getByText("+14")
+    .boundingBox();
+  if (!board || !points) throw new Error("Missing board or points");
+  expect(points.y + points.height).toBeLessThan(board.y);
+});

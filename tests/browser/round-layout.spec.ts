@@ -127,7 +127,29 @@ for (const [width, height] of [
               - status: Dein Wort, W A S S E R
           `);
         }
-      } else expect(ink).toEqual([]);
+      } else {
+        expect(ink.map((mark) => mark.color)).toEqual([
+          cobalt,
+          cobalt,
+          coral,
+          coral,
+          cobalt,
+          cobalt,
+        ]);
+        const points = page
+          .getByLabel("Eingabe")
+          .getByText("+6", { exact: true });
+        const box = await points.boundingBox();
+        if (!box) throw new Error("Missing points");
+        expect(box.y).toBeGreaterThan(
+          Math.max(...ink.map((mark) => mark.bottom)),
+        );
+        expect(box.y + box.height).toBeLessThanOrEqual(top);
+        await expect(page.getByLabel("Eingabe")).toMatchAriaSnapshot(`
+          - region "Eingabe":
+            - status: WASSER. Plus 6. 6 Punkte. 1 Wort.
+        `);
+      }
       const draft = page.locator("#draft");
       await expect(draft).toHaveText(text);
       const entry = await draft.boundingBox();

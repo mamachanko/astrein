@@ -285,22 +285,43 @@ button:focus-visible {
 
 .letter,
 .feedback svg,
-#draft svg {
+#draft > svg {
   fill: none;
   stroke-linecap: square;
   stroke-linejoin: round;
 }
 
-#draft svg {
+#draft > svg {
   height: max(50px, 1.5 * var(--draft-size));
   stroke-width: 4.7;
+}
+
+#draft:has(.reaction) {
+  --art-height: min(1.95 * var(--draft-size), 14dvh);
+  font-size: calc(0.36 * var(--art-height));
+  line-height: 1;
+  font-weight: 680;
+}
+
+#draft > .reaction {
+  height: var(--art-height);
 }
 
 #draft:has(+ .feedback) svg {
   height: calc(1.2 * var(--draft-size));
 }
 
-#draft path {
+#entry #draft .feedback {
+  font-size: min(1.25rem, 6.35cqw, 0.32 * var(--art-height));
+}
+
+@media (orientation: portrait) {
+  #draft:has(.reaction) {
+    --art-height: min(1.95 * var(--draft-size), max(56px, 10dvh));
+  }
+}
+
+#draft > svg .glyph {
   stroke: currentColor;
 }
 
@@ -334,6 +355,16 @@ button:focus-visible {
     scale: 0.96;
   }
 }
+
+#check:disabled {
+  opacity: 1;
+}
+
+#check:where(:enabled):active svg {
+  scale: 1;
+  filter: brightness(0.85);
+}
+
 #delete {
   touch-action: none;
 }
@@ -645,6 +676,10 @@ li span {
     --notice-size: min(1.0625rem, 6dvh);
     padding-inline: 0;
   }
+  #draft:has(.reaction) {
+    --art-height: calc(1.95 * var(--draft-size));
+  }
+
   main #finds {
     display: none;
   }

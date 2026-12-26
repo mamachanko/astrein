@@ -46,6 +46,7 @@ test("resume today's finds, draft and shuffled tiles on reload", async ({
   await page.reload();
   await expect(page.getByText("11 / 80")).toBeVisible();
   await expect(page.getByText("STER", { exact: true })).toBeVisible();
+  await expect(button(page, "Wort prüfen")).toBeEnabled();
   expect(await draftInk(page)).toEqual(ink);
   expect(await positions(page)).toEqual(shuffled);
   await button(page, "2 Wörter").tap();
@@ -252,7 +253,7 @@ test("returning from another app after Berlin midnight starts today's puzzle", a
   await page.clock.setFixedTime(new Date("2026-04-10T22:00:00Z"));
   await switchApp(page, "visible");
   await expect(tile(page, "H", "H")).toBeVisible();
-  await expect(button(page, "Wort prüfen")).toBeDisabled();
+  await expect(page.locator("#draft")).toBeEmpty();
   await expect(page.getByText("0 Wörter")).toBeVisible();
 });
 
@@ -266,7 +267,7 @@ test("refocusing a window that stayed visible opens today's puzzle", async ({
   await page.clock.setFixedTime(new Date("2026-04-10T22:00:00Z"));
   await page.evaluate(() => window.dispatchEvent(new FocusEvent("focus")));
   await expect(tile(page, "H", "H")).toBeVisible();
-  await expect(button(page, "Wort prüfen")).toBeDisabled();
+  await expect(page.locator("#draft")).toBeEmpty();
 });
 
 test("a first load completing after midnight keeps the active draft", async ({
@@ -297,7 +298,7 @@ test("restoring a suspended tab skips missed puzzles and opens the Berlin date",
     ),
   );
   await expect(tile(page, "H", "H")).toBeVisible();
-  await expect(button(page, "Wort prüfen")).toBeDisabled();
+  await expect(page.locator("#draft")).toBeEmpty();
   await helpButton(page).tap();
   await expect(page.getByRole("dialog")).toContainText("11.04.2026");
 });
@@ -347,7 +348,7 @@ test("invalid saved puzzles leave today's puzzle playable", async ({
         JSON.stringify({
           puzzle,
           answers: [],
-          draft: "ST",
+          draft: "STER",
           events: "",
           elapsed: 5000,
         }),

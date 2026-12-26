@@ -23,13 +23,11 @@ test("warn about unsaved progress until the next successful save", async ({
   const warning = page.getByRole("alert");
   await expect(warning).toBeHidden();
   const restore = await page.evaluateHandle(denyWrites, "astrein.");
-  await enter(page, "ST");
+  await enter(page, "WART");
   await expect(warning).toContainText("Spielstand nicht gespeichert");
   await expect(warning).toContainText("Verlassen oder Neuladen");
   await button(page, "Wort prüfen").tap();
-  await expect(page.getByRole("status")).toHaveText(
-    "Mindestens vier Buchstaben",
-  );
+  await expect(page.getByRole("status")).toHaveText("Das S fehlt");
   await expect(warning).toBeInViewport({ ratio: 1 });
   await helpButton(page).tap();
   const help = page.getByRole("dialog");
@@ -41,7 +39,7 @@ test("warn about unsaved progress until the next successful save", async ({
   await enter(page, "E");
   await expect(warning).toBeHidden();
   await page.reload();
-  await expect(page.getByText("STE", { exact: true })).toBeVisible();
+  await expect(page.getByText("WARTE", { exact: true })).toBeVisible();
   await expect(page.getByText("6 / 80")).toBeVisible();
 });
 
@@ -184,9 +182,13 @@ test("save the board, answers and qualifying events in play order", async ({
   await page.clock.setFixedTime(new Date(instant));
   await page.goto("/?daily");
   await button(page, "Buchstaben mischen").tap();
-  await submit(page, "WA");
-  await submit(page, "RE");
+  await submit(page, "WARE");
   await submit(page, "SS");
+  await expect(page.getByRole("status")).toHaveText(
+    "WARESS. Nicht in der Wortliste.",
+  );
+  await page.reload();
+  await expect(page.getByLabel("Eingabe")).toHaveText("");
   await submit(page, "WASSER");
   await page.reload();
   await submit(page, "WASSER");
@@ -259,7 +261,7 @@ test("ignore incompatible saves without deleting other storage", async ({
         JSON.stringify({
           puzzle,
           answers: ["ERNST"],
-          draft: "ST",
+          draft: "STER",
         }),
       );
       localStorage.setItem(

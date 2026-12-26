@@ -1,5 +1,13 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { button, cobalt, draftInk, enter, submit, tile } from "./play-round.ts";
+import {
+  button,
+  cobalt,
+  draftInk,
+  enter,
+  paintedWord,
+  submit,
+  tile,
+} from "./play-round.ts";
 
 const fontSize = (target: Locator) =>
   target.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
@@ -10,20 +18,18 @@ for (const [width, height] of [
   [568, 320],
   [540, 520],
 ]) {
-  test(`the complete short-word correction grows within two lines at ${width} × ${height}`, async ({
+  test(`the missing-center correction and draft grow without overlap at ${width} × ${height}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     const board = page.getByRole("group", { name: "Buchstaben" });
     const start = await board.boundingBox();
-    await submit(page, "S");
+    await submit(page, "WART");
     const message = page.getByLabel("Eingabe").getByRole("status");
-    await expect(message).toMatchAriaSnapshot(
-      "- status: Mindestens vier Buchstaben",
-    );
+    await expect(message).toMatchAriaSnapshot("- status: Das S fehlt");
     const score = page.getByText("0 / 80");
-    const word = page.getByText("S", { exact: true });
+    const word = page.getByText("WART", { exact: true });
     const normal = await fontSize(message);
     const normalScore = await fontSize(score);
     const [normalInk] = await draftInk(page);
@@ -46,15 +52,22 @@ for (const [width, height] of [
     expect(
       note.y + note.height <= start.y || note.x + note.width <= start.x,
     ).toBe(true);
-    expect(note.height).toBeGreaterThan(enlarged * 1.5);
-    expect(note.height).toBeLessThan(enlarged * 2.5);
+    await submit(page, "SS");
+    await expect(message).toHaveText("WARTSS. Nicht in der Wortliste.");
+    const rejection = page.getByLabel("Eingabe").locator(".feedback");
+    await expect(rejection).toHaveText("Nicht in der Wortliste");
+    const notice = await rejection.boundingBox();
+    if (!notice) throw new Error("Missing notice");
+    expect(notice.height).toBeLessThan(enlarged * 2.5);
+    await expect(rejection).toBeInViewport({ ratio: 1 });
     expect(await board.boundingBox()).toEqual(start);
   });
 }
 
-test("the checkmark looks pressed and submits only with a draft", async ({
+test("the checkmark looks pressed and submits only from four letters", async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const check = button(page, "Wort prüfen");
   const message = page.getByLabel("Eingabe").getByRole("status");
@@ -67,14 +80,21 @@ test("the checkmark looks pressed and submits only with a draft", async ({
     return { before, pressed };
   }
 
+  await enter(page, "WAR");
+  await expect(check).toBeDisabled();
   const disabled = await pressCheck();
   expect(disabled.pressed).toEqual(disabled.before);
-  await expect(message).toBeEmpty();
+  await expect(message).toHaveText("Dein Wort, W A R");
 
-  await enter(page, "S");
+  await enter(page, "T");
+  await expect(check).toBeEnabled();
   const enabled = await pressCheck();
   expect(enabled.pressed).not.toEqual(enabled.before);
-  await expect(message).toHaveText("Mindestens vier Buchstaben");
+  await expect(message).toHaveText("Das S fehlt");
+
+  await button(page, "Letzten Buchstaben löschen").tap();
+  await expect(check).toBeDisabled();
+  expect(await check.screenshot()).toEqual(disabled.before);
 });
 
 test("the missing-center correction keeps the cobalt arc editable", async ({
@@ -92,7 +112,7 @@ test("the missing-center correction keeps the cobalt arc editable", async ({
   expect(ink[2].y).toBeLessThan(ink[0].y);
   await submit(page, "S");
   await expect(page.getByLabel("Eingabe").getByText("+10")).toBeVisible();
-  expect(await draftInk(page)).toEqual([]);
+  expect(await draftInk(page)).toHaveLength(7);
 });
 
 async function waitForDraftToSettle(page: Page) {
@@ -160,12 +180,18 @@ test("rapid edits redirect the moving arc and reduced motion settles it immediat
   expect(await draftInk(page)).toEqual(settled);
 });
 
+async function openPausedRound(page: Page) {
+  await page.goto("/");
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1000);
+}
+
 test("the draft stays editable without Web Animations, including after a motion preference change", async ({
   page,
 }) => {
   const errors: Error[] = [];
   page.on("pageerror", (error) => errors.push(error));
-  await page.goto("/");
+  await openPausedRound(page);
   await page.evaluate(() => {
     Object.defineProperty(Element.prototype, "animate", { value: undefined });
   });
@@ -182,5 +208,115 @@ test("the draft stays editable without Web Animations, including after a motion 
   await expect(page.locator("#draft")).toHaveText("WASSE");
   await submit(page, "R");
   await expect(page.getByText("6 / 80")).toBeVisible();
+  expect(await draftInk(page)).toHaveLength(6);
+  await page.clock.fastForward(1200);
+  await expect(page.locator("#draft")).toBeEmpty();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await submit(page, "WASSE");
+  expect(await draftInk(page)).toHaveLength(5);
+  await expect(page.getByRole("status")).toHaveText(
+    "WASSE. Nicht in der Wortliste.",
+  );
+  await page.clock.fastForward(1550);
+  await expect(page.locator("#draft")).toBeEmpty();
   expect(errors).toEqual([]);
+});
+
+test("the black paw draws mint from left to right behind WASSER", async ({
+  page,
+}) => {
+  await openPausedRound(page);
+  await enter(page, "WASSER");
+  await pauseEditAt(button(page, "Wort prüfen"), 100);
+  const start = await paintedWord(page, 100);
+  if (start.paw === null) throw new Error("Missing paw at 100 ms");
+  expect(start.paw).toBeLessThan(start.middle);
+  expect(Math.abs(start.mint - start.paw)).toBeLessThan(5);
+  const end = await paintedWord(page, 245);
+  expect(end.paw).toBeGreaterThan(end.middle);
+  expect(end.mint).toBeGreaterThan(start.mint);
+  const still = await paintedWord(page, 420);
+  expect(still.paw).toBeNull();
+  expect(still.mint).toBeGreaterThan(still.ink);
+  await page.clock.fastForward(1200);
+  await expect(page.locator("#draft")).toBeEmpty();
+});
+
+test("WASSE shakes, holds, then wipes from right to left with one quiet notice", async ({
+  page,
+}) => {
+  await openPausedRound(page);
+  await enter(page, "WASSE");
+  await pauseEditAt(button(page, "Wort prüfen"), 35);
+  const entry = page.getByLabel("Eingabe");
+  await expect(entry).toMatchAriaSnapshot(`
+    - region "Eingabe":
+      - status: WASSE. Nicht in der Wortliste.
+  `);
+  await expect(button(page, "Roswitha anstupsen")).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  await expect(button(page, "Wort prüfen")).toBeDisabled();
+  await expect(button(page, "Letzten Buchstaben löschen")).toBeDisabled();
+  const notice = entry.locator(".feedback");
+  await expect(notice).toHaveText("Nicht in der Wortliste");
+  await expect(notice).toBeInViewport({ ratio: 1 });
+  const shake = await paintedWord(page, 35);
+  const held = await paintedWord(page, 360);
+  expect(shake.ink).toBeLessThan(held.ink);
+  expect(await paintedWord(page, 950)).toEqual(held);
+  const right = await paintedWord(page, 1130);
+  expect(right.paw).toBeGreaterThan(right.middle);
+  expect(right.ink).toBeLessThan(held.ink);
+  const left = await paintedWord(page, 1310);
+  expect(left.paw).toBeLessThan(left.middle);
+  expect(left.ink).toBeLessThan(right.ink);
+  expect((await paintedWord(page, 1420)).ink).toBe(-1);
+  await page.clock.fastForward(1550);
+  await expect(entry).toHaveText("");
+});
+
+test("rapid submissions and new letters take over before and during the wipe", async ({
+  page,
+}) => {
+  await openPausedRound(page);
+  const check = button(page, "Wort prüfen");
+  const status = page.getByRole("status");
+  await submit(page, "WASSE");
+  await submit(page, "WASSER");
+  await expect(status).toHaveText("WASSER. Plus 6. 6 Punkte. 1 Wort.");
+  await enter(page, "WASSE");
+  await pauseEditAt(check, 1225);
+  await page.clock.fastForward(1225);
+  await expect(status).toHaveText("WASSE. Nicht in der Wortliste.");
+  await expect(tile(page, "W")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.clock.fastForward(1600);
+  await expect(status).toHaveText("Dein Wort, W");
+  await expect(page.locator("#draft")).toHaveText("W");
+  await expect(check).toBeDisabled();
+  await submit(page, "EST");
+  await expect(page.getByText("7 / 80")).toBeVisible();
+  await button(page, "2 Wörter").tap();
+  await expect(page.getByRole("listitem")).toHaveText(["WASSER+6", "WEST+1"]);
+});
+
+test("reduced motion restores the complete spelling mid-wipe without replay", async ({
+  page,
+}) => {
+  await openPausedRound(page);
+  await enter(page, "WASSE");
+  await pauseEditAt(button(page, "Wort prüfen"), 1250);
+  const wiped = await paintedWord(page, 1250);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await waitForDraftToSettle(page);
+  const still = await paintedWord(page, 1250);
+  expect(still.paw).toBeNull();
+  expect(still.ink).toBeGreaterThan(wiped.ink);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.clock.fastForward(1549);
+  expect(await paintedWord(page, 1549)).toEqual(still);
+  await page.clock.fastForward(1);
+  await expect(page.locator("#draft")).toBeEmpty();
 });
