@@ -5,6 +5,7 @@ import {
   firstTwelve,
   pager,
   paintedWord,
+  seekDraft,
   tile,
 } from "./play-round.ts";
 
@@ -65,7 +66,7 @@ test("the last highlight completes before the word and points fade together", as
   const highlighted = await paintedWord(page, 235);
   expect(highlighted.paw).toBeNull();
   expect(highlighted.mint).toBeGreaterThan(highlighted.ink);
-  await paintedWord(page, 350);
+  await seekDraft(page, 350);
   const opacity = await draft.evaluate((el) =>
     Number(getComputedStyle(el).opacity),
   );

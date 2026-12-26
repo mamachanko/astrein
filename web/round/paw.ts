@@ -1,7 +1,21 @@
+import { canAnimateDraft } from "./draft.ts";
 import { showFeedback } from "./lettering.ts";
 import { element } from "./view.ts";
 
 const namespace = "http://www.w3.org/2000/svg";
+
+const highlight = {
+  sweep: { delay: 15, duration: 295 },
+  paw: { delay: 0, duration: 413 },
+  dismiss: 1200,
+};
+const erasure = {
+  shake: 355,
+  sweep: { delay: 1030, duration: 390 },
+  paw: { delay: 955, duration: 565 },
+  noticeFade: { delay: 1410, duration: 140 },
+};
+const pawFade = { enter: 65, exit: 95 };
 
 function highlightBand(radius: number) {
   const band = document.createElementNS(namespace, "g");
@@ -76,13 +90,11 @@ export function showReaction(
     : document.createElementNS(namespace, "g");
   if (!accepted) layer.append(...svg.children);
   svg.prepend(layer);
-  if (
-    !matchMedia("(prefers-reduced-motion: reduce)").matches &&
-    typeof svg.animate === "function" &&
-    typeof draft.getAnimations === "function"
-  )
+  if (canAnimateDraft(draft))
     animateReaction({ svg, layer, label, radius, result });
-  return accepted ? 1200 : 1550;
+  return accepted
+    ? highlight.dismiss
+    : erasure.noticeFade.delay + erasure.noticeFade.duration;
 }
 
 function animateReaction({
@@ -108,9 +120,10 @@ function animateReaction({
   svg.append(paw);
   // The finish starts fading the entry at 243 ms.
   const speed = accepted && result.finishing ? 2 : 1;
+  const timing = accepted ? highlight : erasure;
   const sweep = {
-    delay: accepted ? 15 : 1030,
-    duration: accepted ? 295 / speed : 390,
+    delay: timing.sweep.delay,
+    duration: timing.sweep.duration / speed,
     easing: "cubic-bezier(.333,0,.667,1)",
     fill: "both",
   } satisfies KeyframeAnimationOptions;
@@ -133,15 +146,19 @@ function animateReaction({
     }),
     sweep,
   );
-  const duration = accepted ? 413 : 565;
+  const { delay, duration } = timing.paw;
   paw.animate(
     [
       { opacity: 0, easing: "ease-out" },
-      { opacity: 1, offset: 65 / duration },
-      { opacity: 1, offset: 1 - 95 / duration, easing: "ease-in-out" },
+      { opacity: 1, offset: pawFade.enter / duration },
+      {
+        opacity: 1,
+        offset: 1 - pawFade.exit / duration,
+        easing: "ease-in-out",
+      },
       { opacity: 0 },
     ],
-    { delay: accepted ? 0 : 955, duration: duration / speed },
+    { delay, duration: duration / speed },
   );
 
   if (!accepted) {
@@ -152,11 +169,10 @@ function animateReaction({
         const dx = -9 * Math.sin(t * 4.8 * Math.PI) * (1 - t) ** 1.17;
         return { transform: `translateX(${dx}px)` };
       }),
-      355,
+      erasure.shake,
     );
     label.animate([{ opacity: 1 }, { opacity: 0 }], {
-      delay: 1410,
-      duration: 140,
+      ...erasure.noticeFade,
       fill: "forwards",
     });
   }

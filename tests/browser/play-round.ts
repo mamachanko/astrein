@@ -119,16 +119,19 @@ export async function rowInk(row: Locator) {
   };
 }
 
-// Sample the actual painted columns, including clipping and layer order.
-export async function paintedWord(page: Page, time: number) {
-  const word = page.locator("#draft > svg");
-  await page.locator("#draft").evaluate((draft, time) => {
+export function seekDraft(page: Page, time: number) {
+  return page.locator("#draft").evaluate((draft, time) => {
     for (const animation of draft.getAnimations({ subtree: true })) {
       animation.pause();
       animation.currentTime = time;
     }
   }, time);
-  const png = await word.screenshot();
+}
+
+// Sample the actual painted columns, including clipping and layer order.
+export async function paintedWord(page: Page, time: number) {
+  await seekDraft(page, time);
+  const png = await page.locator("#draft > svg").screenshot();
   return page.evaluate(async (data) => {
     const image = new Image();
     image.src = `data:image/png;base64,${data}`;

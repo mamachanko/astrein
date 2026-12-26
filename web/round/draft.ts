@@ -3,6 +3,15 @@ import { drawWord, spoken } from "./lettering.ts";
 export type DraftSource = "input" | "restore";
 
 const minimumRise = 0.14;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+
+export function canAnimateDraft(draft: HTMLElement) {
+  return (
+    !reduced.matches &&
+    typeof SVGElement.prototype.animate === "function" &&
+    typeof draft.getAnimations === "function"
+  );
+}
 
 function highArc(index: number, length: number) {
   const scale = Math.min(36 / 37, 316 / (length * 32 + 12));
@@ -20,7 +29,6 @@ function highArc(index: number, length: number) {
 }
 
 export function setupDraft(draft: HTMLElement, center: string) {
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   function settle() {
     for (const animation of draft.getAnimations?.({ subtree: true }) ?? [])
       animation.cancel();
@@ -35,11 +43,7 @@ export function setupDraft(draft: HTMLElement, center: string) {
       draft.replaceChildren();
       if (!word) return;
     }
-    const move =
-      source === "input" &&
-      !reduced.matches &&
-      typeof SVGElement.prototype.animate === "function" &&
-      typeof draft.getAnimations === "function";
+    const move = source === "input" && canAnimateDraft(draft);
     const previous = move
       ? Array.from(draft.querySelectorAll("path"), (path) => path.getCTM())
       : [];
