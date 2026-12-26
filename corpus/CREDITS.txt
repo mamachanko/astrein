@@ -8,7 +8,7 @@ Astrein vereinheitlicht die Schreibweise (Unicode NFC), schreibt Ä als AE, Ö a
 
 additions.txt
 Ergänzungen der Mitwirkenden von Astrein, CC BY-SA 4.0.
-SHA-256 3a623ba08b4e34ff6f8e0abda4360695195ac067342af7242b6a7059f36f1951
+SHA-256 8adb633fd72de50f3e79249a5c80ff963e98a1bf3219d54570171796b65c5e2d
 
 German Wordlist (enz)
 von Markus Enzenberger und Mitwirkenden. Eine Wortform pro Zeile. CC0 1.0.
