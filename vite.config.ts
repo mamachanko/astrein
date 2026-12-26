@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import { verifiedGame, writeManifest } from "./tools/site.ts";
@@ -37,8 +38,8 @@ export default defineConfig(({ mode, command }) => {
   const round = mode === "round";
   return {
     root: "web",
-    appType: "mpa",
     publicDir: false,
+    appType: "mpa",
     base: "./",
     preview: { port: round ? 4174 : 4173 },
     build: {
@@ -46,6 +47,23 @@ export default defineConfig(({ mode, command }) => {
       emptyOutDir: true,
     },
     plugins: [
+      {
+        name: "manifest-icons",
+        apply: "build",
+        generateBundle(_, bundle) {
+          if (!Object.keys(bundle).some((path) => path.endsWith(".webmanifest")))
+            return;
+          // Vite follows links in HTML but not the relative URLs in the manifest.
+          for (const variant of ["192", "512", "maskable"]) {
+            const name = `roswitha-${variant}.png`;
+            this.emitFile({
+              type: "asset",
+              fileName: `assets/${name}`,
+              source: readFileSync(`web/icons/${name}`),
+            });
+          }
+        },
+      },
       !round && {
         name: "game-data",
         configureServer(server) {

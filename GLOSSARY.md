@@ -64,6 +64,9 @@ Compare results for the same Berlin **puzzle date**, seven letters sorted A–Z 
 
 Count the same player's ordered **answer list** for that puzzle once. A later share can supply more details without adding a win. Identical answers from different players count separately.
 
+**Roswitha**\
+Astrein’s mascot. She cheers players on during a **round** and uses shared **results** to keep track of the family standings.
+
 **Champion**\
 A player who ranks first on a **daily puzzle** by fewest **answers**, then highest **score**, then most **isograms**. If several players share first place, each earns a full win.
 
