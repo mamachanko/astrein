@@ -1,7 +1,6 @@
+import { minimumWordLength } from "../../rules/round.ts";
 import type { DraftSource } from "./draft.ts";
 import { element } from "./view.ts";
-
-const minimum = 4;
 
 function clamp(value: number) {
   return Math.max(0, Math.min(1, value));
@@ -46,14 +45,14 @@ export function setupCheck(button: HTMLButtonElement) {
   function settle() {
     cancelAnimationFrame(frame);
     filled = target;
-    merge = target === minimum ? 1 : 0;
+    merge = target === minimumWordLength ? 1 : 0;
     paint();
   }
   reduced.addEventListener("change", settle);
 
   return function drawCheck(length: number, source: DraftSource) {
-    button.disabled = length < minimum;
-    const next = Math.min(length, minimum);
+    button.disabled = length < minimumWordLength;
+    const next = Math.min(length, minimumWordLength);
     if (next === target) return;
     target = next;
     if (source === "restore" || reduced.matches || !length) return settle();
@@ -62,7 +61,7 @@ export function setupCheck(button: HTMLButtonElement) {
     const start = performance.now();
     const from = filled;
     const fromMerge = merge;
-    const ready = target === minimum;
+    const ready = target === minimumWordLength;
     function move(now: number) {
       const t = clamp((now - start) / (ready ? 255 : 125));
       filled = from + (target - from) * easeOut(ready ? t / 0.34 : t);
