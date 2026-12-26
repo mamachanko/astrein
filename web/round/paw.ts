@@ -83,8 +83,6 @@ export function showReaction(
   else showFeedback(label, result.reason);
   draft.replaceChildren(svg, label);
   const radius = svg.getBBox().width / 2 + 11;
-  const half = radius + 24;
-  svg.setAttribute("viewBox", `${-half} -46 ${2 * half} 79`);
   const layer = accepted
     ? highlightBand(radius)
     : document.createElementNS(namespace, "g");

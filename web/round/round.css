@@ -297,27 +297,36 @@ button:focus-visible {
 }
 
 #draft:has(.reaction) {
-  --art-height: min(1.95 * var(--draft-size), 14dvh);
-  font-size: calc(0.36 * var(--art-height));
+  /* Hold the word where it was typed unless the label needs more room below. */
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: 1fr auto minmax(min-content, 1fr) / 100%;
+  --label-scale: min(1.95 * var(--draft-size), 14dvh);
+  font-size: calc(0.36 * var(--label-scale));
   line-height: 1;
   font-weight: 680;
 }
 
+/* Paint the band and paw past the word's own frame. Refitting it resizes the letters. */
 #draft > .reaction {
-  height: var(--art-height);
+  grid-row: 2;
+  overflow: visible;
 }
 
-#draft:has(+ .feedback) svg {
-  height: calc(1.2 * var(--draft-size));
+#draft > .reaction + div {
+  grid-row: 3;
+  align-self: start;
+  margin-top: -0.1em;
 }
 
 #entry #draft .feedback {
-  font-size: min(1.25rem, 6.35cqw, 0.32 * var(--art-height));
+  font-size: min(1.25rem, 6.35cqw, 0.32 * var(--label-scale));
 }
 
 @media (orientation: portrait) {
   #draft:has(.reaction) {
-    --art-height: min(1.95 * var(--draft-size), max(56px, 10dvh));
+    --label-scale: min(1.95 * var(--draft-size), max(56px, 10dvh));
   }
 }
 
@@ -431,14 +440,14 @@ button:focus-visible {
   position: relative;
 }
 
-@media (orientation: portrait) {
-  :where(main:not(.finished), .finishing) #entry {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-self: stretch;
-  }
+:where(main:not(.finished), .finishing) #entry {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-self: stretch;
+}
 
+@media (orientation: portrait) {
   @supports (top: anchor(--bar bottom)) {
     main {
       position: relative;
@@ -460,6 +469,11 @@ button:focus-visible {
       top: anchor(--bar bottom);
       --hex-inset: calc(anchor-size(--tiles width) * 6 / 324);
       bottom: calc(anchor(--tiles top) - var(--hex-inset));
+    }
+
+    /* The entry reaches down to the tiles. Keep the label above the board. */
+    #draft > .reaction + div {
+      margin-bottom: calc(var(--board) * 6 / 324 + 1px);
     }
   }
 }
@@ -677,7 +691,7 @@ li span {
     padding-inline: 0;
   }
   #draft:has(.reaction) {
-    --art-height: calc(1.95 * var(--draft-size));
+    --label-scale: calc(1.95 * var(--draft-size));
   }
 
   main #finds {
@@ -770,14 +784,14 @@ main:has(+ #save-warning:not(:empty)) #board {
   main:has(+ #save-warning:not(:empty)) {
     grid-template-rows: 56px 50px 88px minmax(0, 1fr) 0px
       [controls-start] 48px [controls-end] 0px;
+    --draft-size: min(5.8dvh + var(--enlargement), 6.5dvh);
+    --notice-size: min(3.35dvh + var(--enlargement), 3.5dvh);
   }
 
   /* A 136px board keeps the 44px letter targets separate. */
   main:not(.finished):has(+ #save-warning:not(:empty)) {
     grid-template-rows: 56px 50px minmax(62px, 88px) minmax(136px, 1fr) 0px
       [controls-start] 48px [controls-end] 0px;
-    --draft-size: min(5.8dvh + var(--enlargement), 6.5dvh);
-    --notice-size: min(3.35dvh + var(--enlargement), 3.5dvh);
   }
 
   main:has(+ #save-warning:not(:empty)) #finds {
