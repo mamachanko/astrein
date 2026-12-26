@@ -39,7 +39,7 @@ async function expectResult(page: Page) {
     /13\s*Wörter\s*85 Punkte/,
   );
   await expect(page.getByRole("list")).toHaveCount(0);
-  await button(page, "Deine Wörter anzeigen").tap();
+  await button(page, "Deine Wörter").tap();
   await expect(page.getByRole("listitem").last()).toHaveText("WARTENS+10");
 }
 
@@ -54,18 +54,19 @@ async function completeFinish(page: Page) {
   await expectResult(page);
 }
 
-test("the last highlight completes before the word and points fade together", async ({
+test("the last word and its points stand still before they fade together", async ({
   page,
 }) => {
-  await finishAt(page, 0.05, 235);
+  await finishAt(page, 0.05, 950);
   await expect(page.getByRole("heading", { name: "ASTREIN!" })).toBeFocused();
   await expect(page.getByText("85 / 80")).toBeVisible();
   const draft = page.locator("#draft");
   await expect(draft.getByText("+10")).toBeVisible();
-  const highlighted = await paintedWord(page, 235);
+  const highlighted = await paintedWord(page, 950);
   expect(highlighted.paw).toBeNull();
   expect(highlighted.mint).toBeGreaterThan(highlighted.ink);
-  await seekDraft(page, 350);
+  await expect(draft).toHaveCSS("opacity", "1");
+  await seekDraft(page, 1100);
   const opacity = await draft.evaluate((el) =>
     Number(getComputedStyle(el).opacity),
   );
@@ -81,7 +82,7 @@ test("Blende fades the seven tiles in place and locks play at 85", async ({
   const bar = await progress.boundingBox();
   const tiles = Array.from("WAESNRT", (letter) => tile(page, letter));
   const before = await Promise.all(tiles.map((button) => button.boundingBox()));
-  await finishAt(page, 0.05, 270);
+  await finishAt(page, 0.05, 1270);
   await expect(page.getByText("85 / 80")).toBeVisible();
   expect(await progress.boundingBox()).toEqual(bar);
   for (const [i, button] of tiles.entries()) {
@@ -101,7 +102,7 @@ test("Blende fades the seven tiles in place and locks play at 85", async ({
 async function tileMotion(page: Page, letter: string, draw: number) {
   const moving = tile(page, letter);
   const before = await moving.boundingBox();
-  await finishAt(page, draw, 405);
+  await finishAt(page, draw, 1405);
   await expect(moving).toBeVisible();
   const during = await moving.boundingBox();
   if (!before || !during) throw new Error("Missing tile");
@@ -142,6 +143,41 @@ test("Seite slides the tiles to the left", async ({ page }) => {
   await completeFinish(page);
 });
 
+for (const [i, effect] of [
+  "Blende",
+  "Fallen",
+  "Fächer",
+  "Welle",
+  "Stapel",
+  "Seite",
+].entries()) {
+  test(`${effect} clears the board before the result appears and never moves the logo`, async ({
+    page,
+  }) => {
+    const logo = page.getByRole("img", { name: "Astrein" });
+    const before = await logo.boundingBox();
+    await finishAt(page, (i + 0.5) / 6, effect === "Blende" ? 1560 : 1776);
+    const opacity = await page
+      .locator("#finish")
+      .evaluate((finish) => Number(getComputedStyle(finish).opacity));
+    expect(opacity).toBeLessThan(0.05);
+    const visible = await page.locator("#board button").evaluateAll(
+      (tiles) =>
+        tiles.filter((tile) => {
+          const { top } = tile.getBoundingClientRect();
+          return (
+            top < innerHeight && Number(getComputedStyle(tile).opacity) > 0.05
+          );
+        }).length,
+    );
+    expect(visible).toBe(0);
+    await finishAnimations(page);
+    await expect(tile(page, "S")).toBeHidden();
+    expect(await logo.boundingBox()).toEqual(before);
+    await expectResult(page);
+  });
+}
+
 test("reduced motion goes straight to the result", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await finishAt(page, 0.6, 0);
@@ -151,8 +187,8 @@ test("reduced motion goes straight to the result", async ({ page }) => {
 test("hidden lists ignore keyboard and touch until the finish is cancelled", async ({
   page,
 }) => {
-  await finishAt(page, 0.25, 260);
-  const own = button(page, "Deine Wörter anzeigen");
+  await finishAt(page, 0.25, 1260);
+  const own = button(page, "Deine Wörter");
   await own.press("Enter");
   await expect(page.getByRole("heading", { name: "Astrein!" })).toBeFocused();
   await page.keyboard.press("Tab");
@@ -164,14 +200,14 @@ test("hidden lists ignore keyboard and touch until the finish is cancelled", asy
   });
   await expect(tile(page, "S")).toBeHidden();
   await own.press("Enter");
-  await expect(button(page, "Deine Wörter ausblenden")).toBeFocused();
+  await expect(button(page, "Deine Wörter")).toBeFocused();
   await expect(page.getByRole("listitem")).toHaveCount(13);
 });
 
 test("turning on reduced motion interrupts a finish without losing the result", async ({
   page,
 }) => {
-  await finishAt(page, 0.25, 260);
+  await finishAt(page, 0.25, 1260);
   await expect(tile(page, "S")).toBeVisible();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expectResult(page);
@@ -180,7 +216,7 @@ test("turning on reduced motion interrupts a finish without losing the result", 
 test("turning the phone during a finish leaves the result usable in landscape", async ({
   page,
 }) => {
-  await finishAt(page, 0.75, 260);
+  await finishAt(page, 0.75, 1260);
   await page.setViewportSize({ width: 568, height: 320 });
   await expectResult(page);
 });
@@ -201,17 +237,52 @@ test.describe("landscape with the list beside play", () => {
     page,
   }) => {
     await expect(button(page, "Vorige Seite")).toBeEnabled();
-    await finishAt(page, 0.25, 260);
+    await finishAt(page, 0.25, 1260);
     await expect(tile(page, "S")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Astrein!" })).toBeFocused();
     await completeFinish(page);
   });
 });
 
+for (const [width, height] of [
+  [568, 320],
+  [1180, 820],
+]) {
+  test.describe(`landscape at ${width} × ${height}`, () => {
+    test.use({ viewport: { width, height } });
+    test("the logo and Roswitha slide to the result from where they were during play", async ({
+      page,
+    }) => {
+      await finishAt(page, 0.05, 1900);
+      const images = page.locator("#title img");
+      const [playing, sliding] = await images.evaluateAll(async (images) => {
+        const places = () =>
+          images.map((image) => {
+            const { x, y, width } = image.getBoundingClientRect();
+            return [x, y, width];
+          });
+        const playing = places();
+        for (const animation of document.getAnimations()) animation.finish();
+        await new Promise(requestAnimationFrame);
+        for (const animation of document.getAnimations()) {
+          animation.pause();
+          animation.currentTime = 0;
+        }
+        return [playing, places()];
+      });
+      expect(playing).toHaveLength(2);
+      for (const [i, place] of playing.entries())
+        for (const [j, value] of place.entries())
+          expect(sliding[i][j]).toBeCloseTo(value, 0);
+      await completeFinish(page);
+    });
+  });
+}
+
 test.describe("landscape phone", () => {
   test.use({ viewport: { width: 568, height: 320 } });
   test("Seite keeps the final score unobstructed", async ({ page }) => {
-    await finishAt(page, 0.95, 345);
+    await finishAt(page, 0.95, 1100);
     const score = page.getByText("85 / 80");
     expect(
       await score.evaluate((node) => {

@@ -17,17 +17,14 @@ body {
     env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
-main,
-#sharing {
+main {
   --available-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   --board: min(86vw, 37.5dvh, 600px);
   --control-size: max(44px, var(--board) / 4);
-  --play-rows: clamp(12%, 86px, 14.5%) clamp(9%, 68px, max(10%, 50px))
+  --title-row: clamp(var(--available-height) * 0.12, 86px, var(--available-height) * 0.145);
+  --play-rows: var(--title-row) clamp(9%, 68px, max(10%, 50px))
     max(16%, 88px) 40% minmax(0, 1fr) [controls-start] var(--control-size)
     [controls-end] minmax(0, 1fr);
-}
-
-main {
   display: grid;
   height: var(--available-height);
   justify-items: center;
@@ -342,18 +339,15 @@ button:focus-visible {
   color: var(--red);
 }
 
-:is(#actions, #share-actions) {
+#actions {
+  grid-area: actions;
+  touch-action: manipulation;
   width: var(--board);
   display: flex;
   justify-content: space-between;
 }
 
-#actions {
-  grid-area: actions;
-  touch-action: manipulation;
-}
-
-:is(#actions, #share-actions) button {
+#actions button {
   width: 25%;
   border-radius: 50%;
 }
@@ -639,8 +633,7 @@ li span {
 }
 
 @media (orientation: landscape) {
-  main,
-  #sharing {
+  main {
     --board: min(36vw, 48dvh, 600px);
     --actions-height: calc(var(--available-height) * 0.19);
   }
@@ -672,8 +665,7 @@ li span {
 }
 
 @media (orientation: landscape) and (height < 510px) {
-  main,
-  #sharing {
+  main {
     --board: min(38vw, 70dvh);
     --actions-height: calc(var(--available-height) * 0.2);
   }
@@ -846,32 +838,24 @@ main:has(+ #save-warning:not(:empty)) #board {
 }
 
 .finished:not(.finishing) #title {
-  width: min(84%, 20rem);
   height: var(--finish-logo);
   margin: 0 auto var(--finish-gap);
-  --portrait: 20%;
 }
 
-.result-date {
-  font-weight: 700;
-  font-size: 0.8rem;
-  letter-spacing: 0.085em;
-  text-transform: uppercase;
-  margin: 0 0 12px;
+@media (orientation: portrait) {
+  .finished {
+    --finish-top: 0px;
+    --finish-logo: var(--title-row);
+  }
+
+  .finished:not(.finishing) {
+    padding-bottom: 24px;
+  }
 }
 
-:is(#finish, #saved-finish) details {
-  font-size: 0.88rem;
-  margin-top: 12px;
-}
-
-:is(#finish, #saved-finish) summary {
-  padding: 14px;
-  cursor: pointer;
-}
-
-:is(#finish, #saved-finish) details p {
-  text-align: left;
-  line-height: 1.6;
-  overflow-wrap: anywhere;
+@media (orientation: landscape) {
+  .finished:not(.finishing) #title {
+    width: min(84%, 20rem);
+    --portrait: 20%;
+  }
 }

@@ -15,11 +15,12 @@ import { enablePaging } from "./paging.ts";
 import { showReaction } from "./paw.ts";
 import { savedResults } from "./results.ts";
 import { setupRoswitha } from "./roswitha.ts";
+import { setupSharing } from "./sharing.ts";
 import { setupShuffle } from "./shuffle.ts";
 import { element, findRow, germanDate, openDialog, wordCount } from "./view.ts";
 
 const message = element('#entry [role="status"]');
-const { game, round, share } =
+const { game, round } =
   import.meta.env.MODE === "round"
     ? (await import("./rehearsal.ts")).preview()
     : await (await import("../main.ts")).dailyGame(message);
@@ -152,7 +153,12 @@ function setupFinds(container: HTMLElement) {
 
 const results = element("#finds");
 const { list: finds, paginate } = setupFinds(results);
-const finish = element("main h2");
+const finish = element("#finish");
+const heading = element("h2", finish);
+const shareFinish = setupSharing(
+  element<HTMLButtonElement>("#share-finish"),
+  element("#share-help"),
+);
 const main = element("main");
 const alongside = matchMedia("(orientation: landscape) and (height >= 510px)");
 
@@ -189,11 +195,6 @@ function showScore() {
         optimal: optimalSolution(round.puzzle),
         record: { center: round.puzzle.center, details: null },
       });
-    if (result && share) {
-      const button = element("#share-finish");
-      button.hidden = false;
-      button.onclick = () => share(result);
-    }
   }
   if (words) paginate(words - 1);
 }
@@ -215,6 +216,7 @@ if (game) {
     ...round.answers.map((answer) => findRow(answer, round.puzzle.center)),
   );
   showScore();
+  if (game.result) shareFinish(game.result);
 }
 
 function clearSubmission(event: MouseEvent) {
@@ -254,7 +256,7 @@ check.onclick = (event) => {
     ink,
     result === "unknown"
       ? { kind: "unknown", reason }
-      : { kind: "answer", points: result.points, finishing: round.finished },
+      : { kind: "answer", points: result.points },
   );
   if (!round.finished)
     dismissal = window.setTimeout(() => edit("", "restore"), delay);
@@ -270,16 +272,24 @@ check.onclick = (event) => {
   message.textContent = `${result.word}. ${bonus}Plus ${result.points}. ${total}. ${count.textContent}.`;
 
   if (round.finished) {
+    // Drawing the picture blocks the page and would make the highlight stutter.
+    const highlight = draft.getAnimations?.({ subtree: true }) ?? [];
+    void Promise.allSettled(highlight.map(({ finished }) => finished)).then(
+      () => {
+        if (game?.result) shareFinish(game.result);
+      },
+    );
     playFinish({
       main,
+      title: element("#title"),
       board,
       progress,
       draft,
       actions: element("#actions"),
-      heading: element("#finish-heading"),
+      finish,
       results: element("#comparison-body"),
     });
-    finish.focus({ preventScroll: true });
+    heading.focus({ preventScroll: true });
   }
 };
 
@@ -296,17 +306,17 @@ const dialog = element<HTMLDialogElement>("#help-dialog");
 const historyButton = element<HTMLButtonElement>("#history");
 const resultDialog = element<HTMLDialogElement>("#result");
 const dates = element<HTMLSelectElement>("select", resultDialog);
+const shareSaved = setupSharing(
+  element<HTMLButtonElement>("#share-saved"),
+  element("#saved-share-help"),
+);
 
 function offerHistory() {
   const results = savedResults();
   historyButton.hidden = !results.length;
   function showDay() {
     const result = results[dates.selectedIndex];
-    if (share) {
-      const button = element("#share-saved");
-      button.hidden = false;
-      button.onclick = () => share(result);
-    }
+    shareSaved(result);
     showSavedFinish(result);
   }
   historyButton.onclick = (event) => {

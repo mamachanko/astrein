@@ -119,7 +119,7 @@ test("keep finds beside tablet play and read the inline result when text grows",
   await expect(button(page, "12 Wörter")).toBeDisabled();
   await submit(page, "WARTENS");
 
-  await button(page, "Deine Wörter anzeigen").tap();
+  await button(page, "Deine Wörter").tap();
   const finds = page.getByRole("listitem");
   await expect(finds).toHaveCount(13);
   await expect(finds.first()).toHaveText("WASSER+6");

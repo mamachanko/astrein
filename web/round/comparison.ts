@@ -3,7 +3,14 @@ import {
   type ResultAnswer,
   totalScore,
 } from "../../rules/round.ts";
-import { findRow, isogramLabel, wordLabel } from "./view.ts";
+import type { Spielzettel } from "../../rules/spielzettel.ts";
+import {
+  eventSequence,
+  eventSummary,
+  findRow,
+  isogramLabel,
+  wordLabel,
+} from "./view.ts";
 import "./comparison.css";
 
 export function finishColumn(label: string, answers: readonly ResultAnswer[]) {
@@ -14,19 +21,39 @@ export function finishColumn(label: string, answers: readonly ResultAnswer[]) {
   const count = document.createElement("strong");
   count.textContent = String(answers.length);
   const stats = document.createElement("div");
-  const points = document.createElement("b");
-  points.textContent = String(totalScore(answers));
-  const isograms = document.createElement("b");
-  const number = countIsograms(answers);
-  isograms.textContent = String(number);
-  stats.append(
-    points,
-    " Punkte",
-    document.createElement("br"),
-    isograms,
-    ` ${isogramLabel(number)}`,
-  );
+  stats.append(`${totalScore(answers)} Punkte`);
+  const isograms = countIsograms(answers);
+  if (isograms) {
+    const stars = document.createElement("span");
+    stars.role = "img";
+    stars.ariaLabel = `${isograms} ${isogramLabel(isograms)}`;
+    stars.textContent = "✦".repeat(isograms);
+    stats.append(" ", stars);
+  }
   section.append(title, count, wordLabel(answers.length), stats);
+  return section;
+}
+
+function disclosure(
+  label: string,
+  content: () => Node[],
+  onToggle?: (expanded: boolean) => void,
+) {
+  const section = document.createElement("section");
+  section.className = "disclosure";
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.textContent = label;
+  toggle.ariaExpanded = "false";
+  const panel = document.createElement("div");
+  panel.hidden = true;
+  toggle.onclick = () => {
+    if (!panel.childElementCount) panel.append(...content());
+    panel.hidden = !panel.hidden;
+    toggle.ariaExpanded = String(!panel.hidden);
+    onToggle?.(!panel.hidden);
+  };
+  section.append(toggle, panel);
   return section;
 }
 
@@ -36,25 +63,28 @@ export function wordDisclosure(
   center: string,
   onToggle?: (expanded: boolean) => void,
 ) {
-  const section = document.createElement("section");
-  section.className = "word-disclosure";
-  const toggle = document.createElement("button");
-  toggle.type = "button";
-  toggle.textContent = `${label} anzeigen`;
-  toggle.ariaExpanded = "false";
-  const list = document.createElement("ol");
-  list.setAttribute("aria-label", label);
-  list.hidden = true;
-  toggle.onclick = () => {
-    if (!list.childElementCount) {
-      for (const answer of answers)
-        list.append(findRow(answer, center, answer.isogram));
-    }
-    list.hidden = !list.hidden;
-    toggle.ariaExpanded = String(!list.hidden);
-    toggle.textContent = label + (list.hidden ? " anzeigen" : " ausblenden");
-    onToggle?.(!list.hidden);
-  };
-  section.append(toggle, list);
-  return section;
+  function list() {
+    const list = document.createElement("ol");
+    list.setAttribute("aria-label", label);
+    list.append(
+      ...answers.map((answer) => findRow(answer, center, answer.isogram)),
+    );
+    return [list];
+  }
+  return disclosure(label, list, onToggle);
+}
+
+export function roundDisclosure(details: NonNullable<Spielzettel["details"]>) {
+  return disclosure(`Spielverlauf · ${details.minutes}\u00a0Min.`, () =>
+    [
+      eventSummary(details),
+      "events" in details
+        ? eventSequence(details.events)
+        : "Nur Summen, keine Reihenfolge.",
+    ].map((line) => {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = line;
+      return paragraph;
+    }),
+  );
 }

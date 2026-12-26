@@ -67,8 +67,7 @@ function eraserDust(
 }
 
 type Reaction =
-  | { kind: "answer"; points: number; finishing: boolean }
-  | { kind: "unknown"; reason: string };
+  { kind: "answer"; points: number } | { kind: "unknown"; reason: string };
 
 export function showReaction(
   draft: HTMLElement,
@@ -116,12 +115,10 @@ function animateReaction({
     true,
   );
   svg.append(paw);
-  // The finish starts fading the entry at 243 ms.
-  const speed = accepted && result.finishing ? 2 : 1;
   const timing = accepted ? highlight : erasure;
   const sweep = {
     delay: timing.sweep.delay,
-    duration: timing.sweep.duration / speed,
+    duration: timing.sweep.duration,
     easing: "cubic-bezier(.333,0,.667,1)",
     fill: "both",
   } satisfies KeyframeAnimationOptions;
@@ -156,7 +153,7 @@ function animateReaction({
       },
       { opacity: 0 },
     ],
-    { delay, duration: duration / speed },
+    { delay, duration },
   );
 
   if (!accepted) {

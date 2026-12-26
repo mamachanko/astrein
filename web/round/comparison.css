@@ -4,18 +4,24 @@
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
   border: 2px solid var(--ink);
+  border-bottom-width: 6px;
   border-radius: 18px;
-  background: var(--paper);
-  box-shadow: 0 4px var(--ink);
+  background: var(--paper) border-box;
   overflow: hidden;
-  margin: 22px 0;
+  margin: 20px 0 0;
   text-align: center;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
+/* One background for both halves. A second one leaves a seam at the corners. */
+.comparison:has(> :nth-child(2)) {
+  background: linear-gradient(90deg, var(--paper) 50%, var(--ink) 50%)
+    border-box;
+}
+
 .comparison > section {
-  padding-block: 18px;
+  padding-block: 16px 18px;
   display: grid;
   grid-row: span 4;
   grid-template-rows: subgrid;
@@ -23,7 +29,6 @@
 
 .comparison > section:nth-child(2) {
   color: var(--paper);
-  background: var(--ink);
 }
 
 .comparison h3 {
@@ -40,33 +45,32 @@
 }
 
 .comparison section > div {
-  margin: 16px 4px 0;
+  margin: 6px 4px 0;
   font-size: min(clamp(0.84rem, 3.8vw, 0.95rem), 6.35cqw);
   line-height: 1.55;
+  opacity: 0.8;
+  text-wrap: balance;
 }
 
-.comparison section > div::before {
-  content: "";
-  display: block;
-  border-top: 1px dashed;
-  margin: 0 8% 12px;
+.comparison + .disclosure {
+  margin-top: 14px;
 }
 
-.word-disclosure button {
+.disclosure button {
   display: flex;
   justify-content: space-between;
   align-items: center;
   width: 100%;
-  min-height: 52px;
+  min-height: 48px;
   padding-block: 0.4em;
   gap: 10px;
   border-bottom: 1px solid #19389840;
-  font-weight: 650;
+  font-weight: 550;
   text-align: left;
   overflow-wrap: anywhere;
 }
 
-.word-disclosure button::after {
+.disclosure button::after {
   content: "";
   flex: none;
   width: 8px;
@@ -77,16 +81,24 @@
   rotate: 45deg;
 }
 
-.word-disclosure button[aria-expanded="true"]::after {
+.disclosure:last-of-type button[aria-expanded="false"] {
+  border-bottom: none;
+}
+
+.disclosure button[aria-expanded="true"]::after {
   rotate: 225deg;
   margin-block: 4px 0;
 }
 
-.word-disclosure ol[hidden] {
-  display: none;
+.disclosure p {
+  margin: 12px 0;
+  font-size: 0.94rem;
+  line-height: 1.6;
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 
-.word-disclosure ol {
+.disclosure ol {
   margin: 10px 0 1rem;
   font-size: clamp(0.94rem, 4.4vw, 1.08rem);
   text-align: left;
@@ -94,14 +106,14 @@
   counter-reset: word;
 }
 
-.word-disclosure li:not([hidden]) {
+.disclosure li:not([hidden]) {
   gap: 10px;
   max-height: none;
   min-height: 1.65em;
   border-bottom: 1px solid #1938981a;
 }
 
-.word-disclosure li::before {
+.disclosure li::before {
   counter-increment: word;
   content: counter(word);
   font-size: 0.74em;
@@ -109,17 +121,17 @@
   min-width: 1.4em;
 }
 
-.word-disclosure li div {
+.disclosure li div {
   flex: 1;
   font-weight: 600;
   min-width: 0;
 }
 
-.word-disclosure .accent {
+.disclosure .accent {
   color: #c63925;
 }
 
-.word-disclosure sup::before {
+.disclosure sup::before {
   content: "✦";
   margin-left: 0.25em;
 }
