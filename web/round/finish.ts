@@ -38,7 +38,6 @@ export function playFinish({
       node.animate(frames, {
         delay: start * duration,
         duration: span * duration,
-        endDelay: (1 - start - span) * duration,
         easing,
         fill: "both",
       }),

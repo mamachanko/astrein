@@ -313,6 +313,7 @@ button:focus-visible {
 
 #actions {
   grid-area: actions;
+  touch-action: manipulation;
 }
 
 :is(#actions, #share-actions) button {

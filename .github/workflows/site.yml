@@ -73,7 +73,7 @@ jobs:
       - &unpack
         run: mkdir dist && tar -xf artifact.tar -C dist
       - if: matrix.name == 'Playwright'
-        run: npx playwright install --with-deps chromium --only-shell
+        run: npx playwright install --with-deps chromium webkit --only-shell
       - run: npm run ${{ matrix.command }}
 
   deploy:
