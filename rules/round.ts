@@ -10,7 +10,9 @@ export function isIsogram(word: string) {
   return word.length === 7 && new Set(word).size === 7;
 }
 
-export function resultAnswers(round: Round) {
+export type ResultAnswer = Answer & { readonly isogram: boolean };
+
+export function resultAnswers(round: Round): ResultAnswer[] {
   return round.answers.map((answer) => ({
     ...answer,
     isogram: isIsogram(answer.word),
@@ -52,7 +54,7 @@ export class Round {
   }
 
   get score() {
-    return this.#answers.reduce((score, answer) => score + answer.points, 0);
+    return totalScore(this.#answers);
   }
 
   get answers(): readonly Answer[] {
@@ -76,4 +78,35 @@ export class Round {
     this.#answers.push(answer);
     return answer;
   }
+}
+
+export function optimalSolution(puzzle: Puzzle) {
+  // At every length the highest-scoring prefix earns the most possible
+  // points. Stable sorting keeps solutionWords' A–Z order for equal choices.
+  const ranked = solutionWords(puzzle).sort(
+    (a, b) =>
+      answerPoints(b) - answerPoints(a) ||
+      Number(isIsogram(b)) - Number(isIsogram(a)),
+  );
+  const example = new Round(puzzle);
+  for (const word of ranked) {
+    example.submit(word);
+    if (example.finished) return resultAnswers(example);
+  }
+  throw new Error("Puzzle cannot reach the target score");
+}
+
+export function totalScore(answers: readonly Answer[]) {
+  return answers.reduce((score, answer) => score + answer.points, 0);
+}
+
+type Finish = readonly ResultAnswer[];
+
+// Negative when the left finish ranks higher in the family standings.
+export function compareFinishes(left: Finish, right: Finish) {
+  return (
+    left.length - right.length ||
+    totalScore(right) - totalScore(left) ||
+    countIsograms(right) - countIsograms(left)
+  );
 }
