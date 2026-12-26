@@ -64,3 +64,12 @@ For a retry example, take a pool of 100,000 pairs on 2483-10-18. The first
 sample, 4,294,924,556, exceeds the cutoff of 4,294,900,000. Attempt 1
 gives 3,125,233,846 and selects index 33,846. The next date, 2483-10-19,
 selects index 5,718 on its first attempt.
+
+## Why the result keeps its original example
+
+A dictionary update can add a shorter way to reach 80 or remove a word
+that made a perfect round possible. At the winning answer, Astrein saves
+one [optimal solution](../GLOSSARY.md#language) from that round’s solution
+words, separate from the player’s ordered answers. Reopening or sharing
+the result uses those saved lists to calculate both sets of totals.
+Astrein leaves the optimum unknown for older results without an example.

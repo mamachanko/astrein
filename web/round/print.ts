@@ -83,7 +83,7 @@ export async function printSpielzettel(record: Spielzettel) {
   // Lay out the paper in 600 units, but paint modules on the pixel grid.
   const canvas = document.createElement("canvas");
   const side = (code.getModuleCount() + 8) * pitch;
-  const margin = Math.round(side / 29);
+  const margin = Math.round(side / 24);
   canvas.width = side + 2 * margin;
   const scale = canvas.width / 600;
   const cut = 147 + side / scale;

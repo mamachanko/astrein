@@ -469,7 +469,8 @@ button:focus-visible {
   position: absolute;
 }
 
-.finished h2 {
+.finished h2,
+#saved-finish h2 {
   margin: 0;
   font-size: clamp(1.7rem, 8vw, 2.2rem);
   line-height: 1.08;
@@ -663,12 +664,12 @@ li span {
 }
 
 #result[open] {
-  --stats: min(80vw, 26rem);
   display: grid;
   height: min(90dvh, 46rem);
   max-height: 90dvh;
   padding-inline: min(1rem, 4vw);
-  grid-template-rows: auto auto auto minmax(calc(44px + 3.3rem), 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   line-height: 1.2;
 }
 
@@ -688,45 +689,12 @@ li span {
   padding-inline: 0.4em;
 }
 
-#result-summary {
-  display: contents;
-}
-
-#result .answers {
-  display: grid;
-  grid-row: 4;
-  width: 100%;
-  padding-block: 0;
-}
-
-#totals {
-  line-height: 1.4;
-  margin: 0.4em 0;
-  text-wrap: balance;
-}
-
-@media (orientation: landscape) {
-  #result[open] {
-    --stats: min(42vw, 22rem);
-    width: min(88vw, 46rem);
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto minmax(0, 1fr);
-    column-gap: 3vw;
-    padding-bottom: 0.35rem;
-  }
-
-  #result form {
-    grid-column: 1 / -1;
-  }
-
-  #result-summary {
-    display: block;
-    overflow: auto;
-  }
-
-  #result .answers {
-    grid-row: auto;
-  }
+#saved-finish {
+  text-align: center;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px 4px;
+  line-height: 1.35;
 }
 
 body:has(#save-warning:not(:empty)) {
@@ -839,17 +807,17 @@ main:has(+ #save-warning:not(:empty)) #board {
   margin: 0 0 12px;
 }
 
-#finish details {
+:is(#finish, #saved-finish) details {
   font-size: 0.88rem;
   margin-top: 12px;
 }
 
-#finish summary {
+:is(#finish, #saved-finish) summary {
   padding: 14px;
   cursor: pointer;
 }
 
-#finish details p {
+:is(#finish, #saved-finish) details p {
   text-align: left;
   line-height: 1.6;
   overflow-wrap: anywhere;

@@ -1,5 +1,4 @@
 import {
-  countIsograms,
   isIsogram,
   optimalSolution,
   Round,
@@ -8,20 +7,14 @@ import {
 import { offerToday } from "./daily-game.ts";
 import { type DraftSource, setupDraft } from "./draft.ts";
 import { playFinish } from "./finish.ts";
-import { showFinish } from "./finish-result.ts";
+import { showFinish, showSavedFinish } from "./finish-result.ts";
 import { glyphs, showFeedback } from "./lettering.ts";
 import { prepareOffline } from "./offline.ts";
 import { enablePaging } from "./paging.ts";
 import { savedResults } from "./results.ts";
 import { setupRoswitha } from "./roswitha.ts";
 import { setupShuffle } from "./shuffle.ts";
-import {
-  element,
-  findRow,
-  germanDate,
-  isogramLabel,
-  wordCount,
-} from "./view.ts";
+import { element, findRow, germanDate, wordCount } from "./view.ts";
 
 const message = element('#entry [role="status"]');
 const { game, round, share } =
@@ -288,7 +281,6 @@ const dialog = element<HTMLDialogElement>("#help-dialog");
 const historyButton = element<HTMLButtonElement>("#history");
 const resultDialog = element<HTMLDialogElement>("#result");
 const dates = element<HTMLSelectElement>("select", resultDialog);
-const history = setupFinds(element(".answers", resultDialog));
 
 function offerHistory() {
   const results = savedResults();
@@ -300,15 +292,7 @@ function offerHistory() {
       button.hidden = false;
       button.onclick = () => share(result);
     }
-    const { answers, score } = result;
-    const isograms = countIsograms(answers);
-    element("#totals").textContent =
-      `${score} Punkte · ${wordCount(answers.length)} · ${isograms} ${isogramLabel(isograms)}`;
-    const center = result.record.center;
-    history.list.replaceChildren(
-      ...answers.map((answer) => findRow(answer, center)),
-    );
-    history.paginate(0);
+    showSavedFinish(result);
   }
   historyButton.onclick = () => {
     dates.replaceChildren(

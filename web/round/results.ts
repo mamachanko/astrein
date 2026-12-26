@@ -37,8 +37,8 @@ export function saveResult(
   const saved = readResult(date);
   if (saved) return { result: saved, saved: true };
   const answers = resultAnswers(round);
+  const optimal = optimalSolution(round.puzzle);
   const record: Spielzettel = {
-    v: 1,
     date,
     letters: [...round.puzzle.letters].sort().join(""),
     center: round.puzzle.center,
@@ -47,13 +47,15 @@ export function saveResult(
       elapsed === null
         ? null
         : { minutes: Math.max(1, Math.round(elapsed / 60000)), events },
+    v: 2,
+    optimal: optimal.map(({ word }) => word),
   };
   const result: Result = {
     record,
     date,
     score: round.score,
     answers,
-    optimal: optimalSolution(round.puzzle),
+    optimal,
   };
   try {
     localStorage.setItem(prefix + date, JSON.stringify(record));

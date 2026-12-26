@@ -73,7 +73,13 @@ test("reopen a completed daily puzzle at its result without replay", async ({
     "80 Punkte",
   );
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Astrein!" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Perfekt gespielt!" }),
+  ).toBeVisible();
+  await expect(page.getByRole("region", { name: "Optimum" })).toContainText(
+    /12\s*Wörter\s*80 Punkte\s*1 Isogramm$/,
+  );
+  await expect(page.getByRole("list")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Du" })).toContainText(
     "80 Punkte",
   );

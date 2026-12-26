@@ -23,21 +23,45 @@ function roundDetails(details: NonNullable<Spielzettel["details"]>) {
   return history;
 }
 
-export function showFinish({
-  answers,
-  optimal,
-  record,
-}: {
+type PlayerResult = {
   answers: readonly ResultAnswer[];
   optimal?: readonly ResultAnswer[];
   record: Pick<Spielzettel, "center" | "details"> & { date?: string };
-}) {
-  const { date, center, details } = record;
+};
+
+export function showFinish(result: PlayerResult) {
+  const { date } = result.record;
   const finish = element("#finish");
   element(".result-date", finish).textContent = date
     ? `Dein Ergebnis · ${germanDate(date)}`
     : "Dein Ergebnis";
-  element("h2", finish).textContent =
+  const body = element("#comparison-body");
+  showPlayerResult(result, {
+    heading: element("h2", finish),
+    body,
+    share: element("#share-finish"),
+  });
+  body.append(element("#today"));
+}
+
+export function showSavedFinish(result: PlayerResult) {
+  const finish = element("#saved-finish");
+  showPlayerResult(result, {
+    heading: element("h2", finish),
+    body: element("div", finish),
+  });
+  finish.scrollTop = 0;
+}
+
+function showPlayerResult(
+  { answers, optimal, record: { center, details } }: PlayerResult,
+  {
+    heading,
+    body,
+    share,
+  }: { heading: HTMLElement; body: HTMLElement; share?: HTMLElement },
+) {
+  heading.textContent =
     optimal && compareFinishes(answers, optimal) === 0
       ? "Perfekt gespielt!"
       : "Astrein!";
@@ -45,10 +69,8 @@ export function showFinish({
   panel.className = "comparison";
   panel.append(finishColumn("Du", answers));
   if (optimal) panel.append(finishColumn("Optimum", optimal));
-  const body = element("#comparison-body");
-  body.append(panel, wordDisclosure("Deine Wörter", answers, center));
+  body.replaceChildren(panel, wordDisclosure("Deine Wörter", answers, center));
   if (optimal) body.append(wordDisclosure("Optimale Lösung", optimal, center));
-  body.append(element("#share-finish"));
+  if (share) body.append(share);
   if (details) body.append(roundDetails(details));
-  body.append(element("#today"));
 }

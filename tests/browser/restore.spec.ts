@@ -46,6 +46,9 @@ function winningRound(directory: string, date: string) {
 }
 
 async function checkHistory(dialog: Locator, answers: string[]) {
+  // A deployed client from before comparisons shows a paginated list.
+  const reveal = dialog.getByRole("button", { name: "Deine Wörter anzeigen" });
+  if (await reveal.isVisible()) await reveal.tap();
   const rows = dialog.getByRole("listitem");
   const next = dialog.getByRole("button", { name: "Nächste Seite" });
   await expect(rows.first()).toBeVisible();

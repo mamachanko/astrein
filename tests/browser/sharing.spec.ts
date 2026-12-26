@@ -1,6 +1,10 @@
 import { gunzipSync } from "node:zlib";
 import { expect, type Page, test } from "@playwright/test";
-import { dailyExamples, exampleGame } from "../daily-examples.ts";
+import {
+  dailyExamples,
+  exampleGame,
+  wartensOptimal,
+} from "../daily-examples.ts";
 import { sampleSpielzettel as sample } from "../spielzettel.ts";
 import { button, enter, openHistory, submit } from "./play-round.ts";
 import { scanSpielzettel } from "./scan-spielzettel.ts";
@@ -57,9 +61,13 @@ async function sendPicture(page: Page) {
     }, file.src),
   ).toBe(true);
   const link = await scanSpielzettel(page, file.src);
-  expect(link.split("#")[0]).toBe(new URL("/?runde=1", page.url()).href);
+  expect(link.split("#")[0]).toBe(new URL("/?runde=2", page.url()).href);
   const bytes = Buffer.from(new URL(link).hash.slice(3), "base64url");
-  expect(JSON.parse(gunzipSync(bytes).toString())).toEqual(sample);
+  expect(JSON.parse(gunzipSync(bytes).toString())).toEqual({
+    ...sample,
+    v: 2,
+    optimal: wartensOptimal,
+  });
   for (const width of [390, 320]) {
     expect(await scanSpielzettel(page, file.src, width)).toEqual(link);
   }
@@ -119,10 +127,10 @@ test("a family member scans the shared PNG and an offline reshare preserves the 
     "1 Isogramm",
     "7 Minuten · 6× gemischt · 3× doppelt · 3× abgelehnt",
   ])
-    await expect(main).toContainText(total);
+    await expect(main).toContainText(total, { useInnerText: true });
   await expect(main).not.toContainText("WASSER");
   await expect(main.getByRole("list")).toHaveCount(0);
-  await button(recipient, "Wörter zeigen").press("Enter");
+  await button(recipient, "Gespielte Wörter anzeigen").press("Enter");
   await expect(main.getByRole("listitem")).toHaveText([
     "WASSER+6",
     "STERNWARTE+10",
@@ -164,7 +172,9 @@ test("a family member scans the shared PNG and an offline reshare preserves the 
   });
   expect(await page.evaluate(() => navigator.onLine)).toBe(false);
   const history = await openHistory(page);
-  await expect(history).toContainText("80 Punkte · 12 Wörter · 1 Isogramm");
+  await expect(history.getByRole("region", { name: "Du" })).toContainText(
+    /12\s*Wörter\s*80 Punkte\s*1 Isogramm$/,
+  );
   await history.getByRole("button", { name: "Ergebnis teilen" }).tap();
   await sendPicture(page);
   expect(requests).toEqual([]);

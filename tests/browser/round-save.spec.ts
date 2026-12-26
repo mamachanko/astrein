@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { dailyExamples } from "../daily-examples.ts";
+import { dailyExamples, wartensOptimal } from "../daily-examples.ts";
 import { sampleSpielzettel } from "../spielzettel.ts";
 import {
   button,
@@ -101,6 +101,8 @@ test("share a finish missing from history and recover it from the saved round on
   const warning = page.getByRole("alert");
   await expect(warning).toContainText("Ergebnis fehlt");
   await expect(warning).toContainText("Teile");
+  await button(page, "Optimale Lösung anzeigen").tap();
+  await expect(page.getByRole("listitem").first()).toHaveText("WARTENS+10");
   await expect(warning).toBeInViewport({ ratio: 1 });
   await helpButton(page).tap();
   await expect(button(page, "Deine Ergebnisse")).toBeHidden();
@@ -120,7 +122,10 @@ test("share a finish missing from history and recover it from the saved round on
   );
   await expect(warning).toBeHidden();
   const history = await openHistory(page);
-  await expect(history).toContainText("80 Punkte · 12 Wörter · 1 Isogramm");
+  for (const name of ["Du", "Optimum"])
+    await expect(history.getByRole("region", { name })).toContainText(
+      /12\s*Wörter\s*80 Punkte\s*1 Isogramm$/,
+    );
 });
 
 test("losing storage access mid-round keeps play and sharing available until reload", async ({
@@ -208,11 +213,12 @@ test("save the board, answers and qualifying events in play order", async ({
   const history = await page.evaluate(() => ({ ...localStorage }));
   expect(JSON.stringify(history)).not.toContain("WARESS");
   expect(JSON.parse(history[`astrein.result.${date}`])).toEqual({
-    v: 1,
+    v: 2,
     date,
     letters,
     center,
     answers: ["WASSER", ...solutions.filter((word) => word !== "WASSER")],
+    optimal: wartensOptimal,
     details: { minutes: 1, events: "MRADMAAAAAAAAAAA" },
   });
 });

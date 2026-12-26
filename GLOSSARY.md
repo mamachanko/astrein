@@ -59,7 +59,7 @@ One example that reaches the **minimum word count** with the highest full **scor
 A **round** that matches its **optimal solution** in word count, full **score** and number of **isograms**. The player can find different words in any order.
 
 **Result**  
-The full **score** and complete **answer list** from a finished **round**. A result keeps its **puzzle date**, letters, **center letter** and any recorded round details even if the player shares it later.
+The full **score** and complete **answer list** from a finished **round**. A result keeps its **puzzle date**, letters, **center letter** and any recorded **round details**. New results also keep one **optimal solution** from that round, separate from the player’s answers. Older results leave it unknown.
 
 **Round details**\
 The visible playing time in whole minutes and the order of accepted **answers**, shuffles, **duplicates** and rejected words. A [Spielzettel](docs/spielzettel.md#recorded-round-details) may carry totals when the sequence is too long. Missing details stay unknown.
