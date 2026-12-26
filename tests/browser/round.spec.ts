@@ -53,6 +53,35 @@ test("correct a draft, cancel by sliding off and hold for half a second to clear
   await expect(button(page, "Wort prüfen")).toBeDisabled();
 });
 
+test("rapid backspace taps stop at empty and the gap disallows double-tap zoom", async ({
+  page,
+}) => {
+  const remove = button(page, "Letzten Buchstaben löschen");
+  const draft = page.locator("#draft");
+  await enter(page, "ST");
+  await expect(remove).toBeEnabled();
+  const box = await remove.boundingBox();
+  const shuffle = await button(page, "Buchstaben mischen").boundingBox();
+  if (!box || !shuffle) throw new Error("Missing action buttons");
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.touchscreen.tap(x, y);
+  await expect(page.getByText("S", { exact: true })).toBeVisible();
+  for (let tap = 0; tap < 2; tap++) {
+    await page.touchscreen.tap(x, y);
+    await expect(draft).toBeEmpty();
+    await expect(remove).toBeDisabled();
+  }
+
+  const gap = { x: (box.x + box.width + shuffle.x) / 2, y };
+  const policy = await page.evaluate(({ x, y }) => {
+    const target = document.elementFromPoint(x, y);
+    if (!target || target.closest("button")) throw new Error("Missing gap");
+    return getComputedStyle(target).touchAction;
+  }, gap);
+  expect(policy).toBe("manipulation");
+});
+
 const outerPositions = (page: Page) =>
   Promise.all(
     Array.from("WAENRT", (letter) => tile(page, letter).boundingBox()),
