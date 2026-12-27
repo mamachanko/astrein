@@ -1,14 +1,7 @@
 import { minimumWordLength } from "../../rules/round.ts";
 import type { DraftSource } from "./draft.ts";
+import { clamp, easeOut } from "./easing.ts";
 import { element } from "./view.ts";
-
-function clamp(value: number) {
-  return Math.max(0, Math.min(1, value));
-}
-
-function easeOut(value: number) {
-  return 1 - (1 - clamp(value)) ** 3;
-}
 
 export function setupCheck(button: HTMLButtonElement) {
   const rim = element<SVGGElement>(".rim", button);
