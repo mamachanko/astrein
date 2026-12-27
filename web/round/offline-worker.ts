@@ -2,8 +2,7 @@
 
 declare const self: ServiceWorkerGlobalScope;
 
-const cacheName =
-  import.meta.env.MODE === "round" ? "astrein-rehearsal-v1" : "astrein-game-v2";
+const cacheName = import.meta.env.CACHE;
 const manifest = "offline.json";
 const game = "game.json";
 type Files = Record<string, string>;

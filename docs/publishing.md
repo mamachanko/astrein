@@ -40,13 +40,16 @@ previous game available offline.
 
 If the update is ready within three seconds of opening the game, the page
 refreshes once before it shows the board. A slower download continues for
-up to 30 seconds while the player starts. Once a new version is ready in
-an open game, Roswitha says **Neue Version da!** beside a reload icon and the
-player decides when to tap it. The offer goes away with the next letter or after
-ten seconds and comes back when the player returns. It stays away if the
-round is not saved or belongs to an earlier Berlin date, because a reload
-would lose it. A shared result shows the same offer above the page to
-someone who already plays.
+up to 30 seconds while the player starts. Opening the game again or
+reconnecting replaces a download that may have stalled. Once a new version is
+ready in an open game, Roswitha says **Neue Version da!** beside a reload icon
+and the player decides when to tap it. The offer goes away with the next letter
+or after ten seconds and comes back when the player returns or a newer version
+is ready.
+It stays away while the round is not saved. It also stays away from the last
+minute of the round’s **puzzle date** on, because a reload would then open the
+next puzzle and lose an unfinished round. A shared result shows the same offer
+above the page to someone who already plays.
 
 Once the update succeeds, a new draw uses the new pool. A started round
 keeps its original board and solutions, including after a restore.

@@ -210,10 +210,56 @@ test("the offer leaves an open dialog alone and gives the title back", async ({
   const help = page.getByRole("dialog", { name: "So geht’s" });
   await expect(help).toBeVisible();
   await help.getByRole("button", { name: "Schließen" }).tap();
+  await expect(button(page, notice)).toBeFocused();
   await page.clock.runFor(10000);
   await expect(offer).toBeHidden();
+  await expect(button(page, "Roswitha anstupsen")).toBeFocused();
   await expect(helpButton(page)).toBeVisible();
   expect(await revision(page)).toBe("one");
+});
+
+test("a dismissed offer stays away until the player returns again", async ({
+  context,
+  page,
+}) => {
+  const server = await deployments(context);
+  await page.clock.setFixedTime(monday);
+  await openOffline(page);
+  server.deploy("two");
+  await comeBack(page);
+  const offer = button(page, notice);
+  await expect(offer).toBeVisible();
+  await enter(page, "E");
+  await expect(offer).toBeHidden();
+  // A browser can report the same return twice.
+  await checkedAfter(page, () =>
+    page.evaluate(() => window.dispatchEvent(new FocusEvent("focus"))),
+  );
+  await expect(offer).toBeHidden();
+  await checkedAfter(page, () => reconnect(page));
+  await expect(offer).toBeHidden();
+  await comeBack(page);
+  await expect(offer).toBeVisible();
+  await enter(page, "R");
+  await expect(offer).toBeHidden();
+  server.deploy("three");
+  await reconnect(page);
+  await expect(offer).toBeVisible();
+});
+
+test("a first visit offers a version only once its download is complete", async ({
+  context,
+  page,
+}) => {
+  const server = await deployments(context);
+  await page.clock.setFixedTime(monday);
+  await openOffline(page);
+  server.deploy("two", "H");
+  await context.route("**/game.json", (route) => route.abort(), { times: 1 });
+  await checkedAfter(page, () => comeBack(page));
+  await expect(button(page, notice)).toBeHidden();
+  await comeBack(page);
+  await expect(button(page, notice)).toBeVisible();
 });
 
 test("no offer can cost yesterday's unfinished round", async ({
@@ -221,22 +267,48 @@ test("no offer can cost yesterday's unfinished round", async ({
   page,
 }) => {
   const server = await deployments(context);
-  await page.clock.install({ time: new Date("2026-03-30T21:59:00Z") });
-  await page.clock.pauseAt(new Date("2026-03-30T21:59:55Z"));
+  await page.clock.install({ time: new Date("2026-03-30T21:58:00Z") });
+  await page.clock.pauseAt(new Date("2026-03-30T21:58:50Z"));
+  await openOffline(page);
+  await submit(page, "ERNST");
+  server.deploy("two");
+  const offer = button(page, notice);
+  await comeBack(page);
+  await expect(offer).toBeVisible();
+  await page.clock.setSystemTime(tuesday);
+  await offer.tap();
+  await expect(offer).toBeHidden();
+  // The last minute before midnight is too late as well.
+  await page.clock.setSystemTime(new Date("2026-03-30T21:59:30Z"));
+  await checkedAfter(page, () => comeBack(page));
+  await expect(offer).toBeHidden();
+  server.deploy("three");
+  await page.clock.setSystemTime(tuesday);
+  await checkedAfter(page, () => reconnect(page));
+  await expect(offer).toBeHidden();
+  await expect(page.getByText("5 / 80")).toBeVisible();
+  expect(await revision(page)).toBe("one");
+});
+
+test("a tap just before midnight keeps the round on a dead connection", async ({
+  context,
+  page,
+}) => {
+  const server = await deployments(context);
+  await page.clock.install({ time: new Date("2026-03-30T21:58:00Z") });
   await openOffline(page);
   await submit(page, "ERNST");
   server.deploy("two");
   await comeBack(page);
   const offer = button(page, notice);
   await expect(offer).toBeVisible();
-  await page.clock.setSystemTime(tuesday);
+  server.manifestsLeft = 0;
+  await page.clock.setSystemTime(new Date("2026-03-30T21:59:58.500Z"));
   await offer.tap();
-  await expect(offer).toBeHidden();
-  server.deploy("three");
-  await checkedAfter(page, () => reconnect(page));
-  await expect(offer).toBeHidden();
+  await page.clock.runFor(120000);
+  // The way to Tuesday's puzzle appears only beside Monday's round.
+  await expect(button(page, "Heutiges Rätsel öffnen")).toBeVisible();
   await expect(page.getByText("5 / 80")).toBeVisible();
-  expect(await revision(page)).toBe("one");
 });
 
 test("no offer can cost a round that this browser cannot save", async ({
@@ -388,6 +460,52 @@ test("a connection that dies after the update does not hold up the refreshed pag
   expect(Date.now() - opened).toBeLessThan(2500);
 });
 
+test("accepting the offer on a dead connection opens the board promptly", async ({
+  context,
+  page,
+}) => {
+  const server = await deployments(context);
+  await page.clock.setFixedTime(monday);
+  await openOffline(page);
+  await submit(page, "ERNST");
+  server.deploy("two");
+  await comeBack(page);
+  const offer = button(page, notice);
+  await expect(offer).toBeVisible();
+  server.manifestsLeft = 0;
+  const accepted = Date.now();
+  await offer.tap();
+  await expect.poll(() => revision(page)).toBe("two");
+  await expect(page.getByText("5 / 80")).toBeVisible();
+  expect(Date.now() - accepted).toBeLessThan(2500);
+});
+
+test("without session storage an opening still waits for the update and leaves the reload to the player", async ({
+  context,
+  page,
+}) => {
+  const server = await deployments(context);
+  await page.clock.setFixedTime(monday);
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "sessionStorage", {
+      get() {
+        throw new DOMException("Blocked", "SecurityError");
+      },
+    });
+  });
+  await openOffline(page);
+  server.deploy("two", "H");
+  const loads = countLoads(page);
+  await page.reload();
+  await expect(tile(page, "H", "H")).toBeVisible();
+  await expect(button(page, notice)).toBeVisible();
+  expect(await revision(page)).toBe("one");
+  expect(loads.count).toBe(1);
+  await button(page, notice).tap();
+  await expect.poll(() => revision(page)).toBe("two");
+  await expect(tile(page, "H", "H")).toBeVisible();
+});
+
 test("a shared result offers the new version to someone who already plays", async ({
   context,
   page,
@@ -419,6 +537,8 @@ for (const [width, height, size] of [
   [320, 568, 200],
   [390, 844, 100],
   [844, 390, 100],
+  [844, 390, 200],
+  [568, 320, 200],
   [1280, 800, 100],
 ]) {
   test(`the offer shows its icon beside the words at ${width} × ${height} and ${size}% text`, async ({
@@ -463,3 +583,21 @@ for (const [width, height, size] of [
     }
   });
 }
+
+test.describe("with movement", () => {
+  test.use({ reducedMotion: "no-preference" });
+  test("focus moves from the title to the offer and then to Roswitha", async ({
+    context,
+    page,
+  }) => {
+    const server = await deployments(context);
+    await page.clock.install({ time: monday });
+    await openOffline(page);
+    await helpButton(page).focus();
+    server.deploy("two");
+    await comeBack(page);
+    await expect(button(page, notice)).toBeFocused();
+    await page.clock.runFor(10000);
+    await expect(button(page, "Roswitha anstupsen")).toBeFocused();
+  });
+});

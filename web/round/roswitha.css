@@ -96,6 +96,7 @@ h1 {
 }
 
 #reply.offer {
+  /* The red start is 78 of the 272 units across the drawing in index.html. */
   --reload: 28.7%;
   padding-inline: var(--reload) 0;
 }
@@ -134,8 +135,7 @@ h1 {
   #reply {
     transition:
       opacity 115ms ease-out 54ms,
-      transform 145ms cubic-bezier(0.2, 0, 0, 1) 54ms,
-      visibility 0s 54ms;
+      transform 145ms cubic-bezier(0.2, 0, 0, 1) 54ms;
   }
 
   #title [inert] {

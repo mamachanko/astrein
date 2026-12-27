@@ -41,6 +41,12 @@ export default defineConfig(({ mode, command }) => {
     publicDir: false,
     appType: "mpa",
     base: "./",
+    // The page and its worker read the same offline game.
+    define: {
+      "import.meta.env.CACHE": JSON.stringify(
+        round ? "astrein-rehearsal-v1" : "astrein-game-v2",
+      ),
+    },
     preview: { port: round ? 4174 : 4173 },
     build: {
       outDir: round ? "../dist-round" : "../dist",

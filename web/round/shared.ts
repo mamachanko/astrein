@@ -3,6 +3,7 @@ import type { Spielzettel } from "../../rules/spielzettel.ts";
 import { finishColumn, roundDisclosure, wordDisclosure } from "./comparison.ts";
 import { prepareOffline } from "./offline.ts";
 import { readSpielzettel } from "./spielzettel-url.ts";
+import { reload } from "./version.ts";
 import {
   element,
   eventSequence,
@@ -29,12 +30,12 @@ export function showSharedRound(route: string) {
 
 function offerVersion() {
   if (document.querySelector("#reload")) return;
-  const reload = document.createElement("button");
-  reload.id = "reload";
-  reload.type = "button";
-  reload.textContent = "Neue Version da! Neu laden?";
-  reload.onclick = () => location.reload();
-  element("main").before(reload);
+  const offer = document.createElement("button");
+  offer.id = "reload";
+  offer.type = "button";
+  offer.textContent = "Neue Version da! Neu laden?";
+  offer.onclick = reload;
+  element("main").before(offer);
 }
 
 async function render(route: string) {

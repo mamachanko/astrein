@@ -39,7 +39,7 @@ export function setupRoswitha(
     portrait.ariaExpanded = "false";
   }
 
-  function say(line: string, hint = "Schließen", action?: () => void) {
+  function show(line: string, hint: string, action?: () => void) {
     window.clearTimeout(timeout);
     accept = action;
     text.textContent = line;
@@ -53,6 +53,10 @@ export function setupRoswitha(
     // An offer hides the way to the help, so it leaves too, only later.
     timeout = window.setTimeout(dismiss, action ? 10000 : 2100);
   }
+
+  const say = (line: string) => show(line, "Schließen");
+  const offer = (line: string, hint: string, action: () => void) =>
+    show(line, hint, action);
 
   let lastTap = -Infinity;
   let taps = 0;
@@ -86,5 +90,5 @@ export function setupRoswitha(
     else dismiss();
   }
 
-  return { dismiss, react, offer: say };
+  return { dismiss, react, offer };
 }
