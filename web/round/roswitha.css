@@ -76,7 +76,7 @@ h1 {
   transform-origin: right center;
 }
 
-#reply svg {
+#reply > svg:first-child {
   position: absolute;
   inset: 0;
   height: 100%;
@@ -89,6 +89,35 @@ h1 {
 
 #reply span {
   position: relative;
+}
+
+#reply:not(.offer) .offered {
+  display: none;
+}
+
+#reply.offer {
+  --reload: 28.7%;
+  padding-inline: var(--reload) 0;
+}
+
+#reply.offer span {
+  display: block;
+  padding-inline: 2% 9%;
+}
+
+#reply rect {
+  fill: var(--red);
+}
+
+#reply .reload {
+  position: absolute;
+  /* The slanted end leaves less room on the left. */
+  left: calc(var(--reload) * 0.54);
+  top: 50%;
+  translate: -50% -50%;
+  width: min(30px, 15cqw);
+  color: var(--night);
+  stroke: currentColor;
 }
 
 #title [inert] {

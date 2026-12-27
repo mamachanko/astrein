@@ -1,6 +1,7 @@
 import { countIsograms } from "../../rules/round.ts";
 import type { Spielzettel } from "../../rules/spielzettel.ts";
 import { finishColumn, roundDisclosure, wordDisclosure } from "./comparison.ts";
+import { prepareOffline } from "./offline.ts";
 import { readSpielzettel } from "./spielzettel-url.ts";
 import {
   element,
@@ -20,7 +21,20 @@ export function showSharedRound(route: string) {
   element("#roswitha").replaceWith(element("#roswitha img"));
   element("#save-warning").remove();
   window.addEventListener("hashchange", () => render(route));
+  // Only someone who already plays has a stored game to keep up to date.
+  if (navigator.serviceWorker?.controller)
+    void prepareOffline(element("#offline"), offerVersion);
   return render(route);
+}
+
+function offerVersion() {
+  if (document.querySelector("#reload")) return;
+  const reload = document.createElement("button");
+  reload.id = "reload";
+  reload.type = "button";
+  reload.textContent = "Neue Version da! Neu laden?";
+  reload.onclick = () => location.reload();
+  element("main").before(reload);
 }
 
 async function render(route: string) {

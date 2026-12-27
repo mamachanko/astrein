@@ -28,23 +28,30 @@ export function setupRoswitha(
   text: HTMLElement,
 ) {
   let timeout: number | undefined;
+  let accept: (() => void) | undefined;
 
   function dismiss() {
     window.clearTimeout(timeout);
+    accept = undefined;
     if (reply === document.activeElement) portrait.focus();
     reply.inert = true;
     title.inert = false;
     portrait.ariaExpanded = "false";
   }
 
-  function say(line: string) {
+  function say(line: string, hint = "Schließen", action?: () => void) {
     window.clearTimeout(timeout);
+    accept = action;
     text.textContent = line;
-    reply.ariaLabel = `${line} · Schließen`;
-    title.inert = true;
+    reply.ariaLabel = `${line} · ${hint}`;
+    reply.classList.toggle("offer", Boolean(action));
+    const focused = title === document.activeElement;
     reply.inert = false;
+    if (focused) reply.focus();
+    title.inert = true;
     portrait.ariaExpanded = "true";
-    timeout = window.setTimeout(dismiss, 2100);
+    // An offer hides the way to the help, so it leaves too, only later.
+    timeout = window.setTimeout(dismiss, action ? 10000 : 2100);
   }
 
   let lastTap = -Infinity;
@@ -59,7 +66,11 @@ export function setupRoswitha(
     );
     taps++;
   };
-  reply.onclick = dismiss;
+  reply.onclick = () => {
+    const action = accept;
+    dismiss();
+    action?.();
+  };
 
   function react(result: ReturnType<Round["submit"]>, center: string) {
     switch (result) {
@@ -75,5 +86,5 @@ export function setupRoswitha(
     else dismiss();
   }
 
-  return { dismiss, react };
+  return { dismiss, react, offer: say };
 }

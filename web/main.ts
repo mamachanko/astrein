@@ -2,10 +2,17 @@ import type { Board } from "../rules/daily.ts";
 import type { Source } from "../tools/corpus/notices.ts";
 import { openDaily } from "./round/daily-game.ts";
 import { nativePromptOpen } from "./round/sharing.ts";
+import { refreshed, refreshOnOpening } from "./round/version.ts";
 import { element } from "./round/view.ts";
 
 async function download() {
-  const response = await fetch("./game.json", { cache: "no-cache" });
+  // A page that just refreshed already has the latest complete download.
+  const response = await fetch(
+    refreshed ? "./game.json?ready" : "./game.json",
+    {
+      cache: "no-cache",
+    },
+  );
   if (!response.ok) throw new Error("Missing game data");
   const data: {
     pool: Board[];
@@ -13,6 +20,8 @@ async function download() {
     sources: Record<string, Source>;
     notices: string;
   } = await response.json();
+  // Keep the loading message until the new page replaces this one.
+  if (await refreshOnOpening()) await new Promise(() => {});
   const game = openDaily(
     { pool: data.pool, corpus: new Set(data.corpus) },
     nativePromptOpen,

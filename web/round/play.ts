@@ -4,6 +4,7 @@ import {
   Round,
   resultAnswers,
 } from "../../rules/round.ts";
+import { berlinDate } from "../../rules/daily.ts";
 import { setupCheck } from "./check.ts";
 import { offerToday } from "./daily-game.ts";
 import { type DraftSource, setupDraft } from "./draft.ts";
@@ -328,7 +329,17 @@ function offerHistory() {
     showDay();
   };
 }
-if (daily) void prepareOffline(element("#offline"));
+function offerVersion() {
+  // A reload would lose an unsaved round or open the next day's puzzle.
+  const safe = () =>
+    !warning.textContent && berlinDate(new Date()) === daily?.date;
+  if (!safe()) return;
+  roswitha.offer("Neue Version da!", "Neu laden", () => {
+    if (safe()) location.reload();
+  });
+}
+
+if (daily) void prepareOffline(element("#offline"), offerVersion);
 element("#required-letter").textContent =
   `Das rote ${round.puzzle.center} muss dabei sein.`;
 help.onclick = (event) => {

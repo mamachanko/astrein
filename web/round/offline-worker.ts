@@ -8,7 +8,12 @@ const manifest = "offline.json";
 const game = "game.json";
 type Files = Record<string, string>;
 
-async function checkManifest(files: Files, cache: Cache, known: Files) {
+async function checkManifest(
+  files: Files,
+  cache: Cache,
+  known: Files,
+  signal: AbortSignal,
+) {
   if (
     !files["index.html"] ||
     !files["offline-worker.js"] ||
@@ -29,7 +34,7 @@ async function checkManifest(files: Files, cache: Cache, known: Files) {
     (await fetch("index.html", {
       integrity,
       cache: "reload",
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(3000)]),
     }));
   const assets = Object.keys(files)
     .filter((path) => path.startsWith("assets/"))
@@ -44,7 +49,7 @@ async function checkManifest(files: Files, cache: Cache, known: Files) {
     throw new Error("Incomplete game assets");
 }
 
-async function prepare() {
+async function prepare(restarted: AbortSignal) {
   const cache = await caches.open(cacheName);
   const known: Files = (await (await cache.match(manifest))?.json()) ?? {};
   const present = new Set((await cache.keys()).map((request) => request.url));
@@ -53,12 +58,12 @@ async function prepare() {
   try {
     const response = await fetch(manifest, {
       cache: "no-store",
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.any([restarted, AbortSignal.timeout(3000)]),
     });
     if (!response.ok) throw new Error("Missing game manifest");
     const files: Files = await response.clone().json();
-    await checkManifest(files, cache, known);
-    const signal = AbortSignal.timeout(known["index.html"] ? 3000 : 30000);
+    await checkManifest(files, cache, known, restarted);
+    const signal = AbortSignal.any([restarted, AbortSignal.timeout(30000)]);
     const needed: Request[] = [];
     for (const [path, integrity] of Object.entries(files))
       if (known[path] !== integrity || !has(path))
@@ -72,17 +77,20 @@ async function prepare() {
         await response.arrayBuffer(),
       );
       const integrity = `sha256-${btoa(String.fromCharCode(...new Uint8Array(digest)))}`;
-      needed.push(new Request(manifest, { integrity, cache: "reload", signal }));
+      needed.push(
+        new Request(manifest, { integrity, cache: "reload", signal }),
+      );
       await cache.addAll(needed);
     }
   } catch (error) {
     if (!known["index.html"] || !Object.keys(known).every(has)) throw error;
-    await checkManifest(known, cache, known);
+    await checkManifest(known, cache, known, AbortSignal.timeout(3000));
   }
 }
 
 let latest = Promise.resolve();
 let queued = false;
+let running = new AbortController();
 function update() {
   // A reconnect can arrive while the offline request is still failing.
   // Share a queued check, but never one that has already started.
@@ -90,7 +98,8 @@ function update() {
   queued = true;
   function run() {
     queued = false;
-    return prepare();
+    running = new AbortController();
+    return prepare(running.signal);
   }
   latest = latest.then(run, run);
   return latest;
@@ -122,9 +131,23 @@ self.addEventListener("fetch", (event) => {
       return;
     path = "index.html";
   }
+  // Opening the game replaces a download that may have stalled. It waits
+  // briefly for the new one, which otherwise finishes while the player starts.
+  let updated: Promise<void> | undefined;
+  if (path === game && !url.searchParams.has("ready")) {
+    running.abort();
+    updated = update();
+    event.waitUntil(updated.catch(() => {}));
+  }
   async function serve() {
-    if (path === game) await update();
     const cache = await caches.open(cacheName);
+    if (updated)
+      await ((await cache.match(game))
+        ? Promise.race([
+            updated,
+            new Promise((resolve) => setTimeout(resolve, 3000)),
+          ])
+        : updated);
     return (await cache.match(path)) ?? fetch(request);
   }
   event.respondWith(serve());

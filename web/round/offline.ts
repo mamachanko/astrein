@@ -1,4 +1,9 @@
-export async function prepareOffline(hint: HTMLElement) {
+import { newVersionReady } from "./version.ts";
+
+export async function prepareOffline(
+  hint: HTMLElement,
+  offerVersion: () => void,
+) {
   if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
 
   function show(available: boolean) {
@@ -23,12 +28,20 @@ export async function prepareOffline(hint: HTMLElement) {
       port1.onmessage = ({ data }) => {
         port1.close();
         show(data === true);
+        if (data === true)
+          void newVersionReady().then((ready) => {
+            if (ready) offerVersion();
+          });
       };
       worker.postMessage("prepare", [port2]);
     };
     worker.addEventListener("statechange", update);
     window.addEventListener("online", update);
     window.addEventListener("focus", update);
+    // Returning to an app on a phone does not always focus the window.
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") update();
+    });
     update();
   } catch {
     show(false);
