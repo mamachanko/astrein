@@ -6,6 +6,7 @@ import {
   enter,
   firstTwelve,
   helpButton,
+  seekDraft,
   submit,
   tile,
 } from "./play-round.ts";
@@ -283,7 +284,7 @@ test("a duplicate clears the draft and keeps its notice and the first score", as
   await submit(page, "STRESS");
   await expect(tile(page, "W")).not.toBeFocused();
   const points = page.getByLabel("Eingabe").getByText("+6", { exact: true });
-  await page.clock.fastForward(1199);
+  await page.clock.fastForward(1399);
   await expect(points).toBeVisible();
   await page.clock.fastForward(1);
   await expect(points).toBeHidden();
@@ -456,6 +457,7 @@ for (const [width, height, size] of [
     ).toBe(width);
     await button(page, "Wort prüfen").tap();
     const points = page.getByLabel("Eingabe").getByText("+14", { exact: true });
+    await seekDraft(page, 500);
     await expect(points).toBeInViewport({ ratio: 1 });
     const answer = await draftInk(page);
     expect(answer).toHaveLength(14);

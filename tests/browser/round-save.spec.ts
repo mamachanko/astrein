@@ -57,7 +57,7 @@ test("help tracks save status changes while it stays open", async ({
   const help = page.getByRole("dialog");
   await expect(help).toContainText("Spielstand nicht gespeichert");
   await restore.evaluate((allow) => allow());
-  await page.clock.fastForward(1200);
+  await page.clock.fastForward(1400);
   await expect(help).toContainText("Dein Spielstand bleibt");
   await expect(help).not.toContainText("Spielstand nicht gespeichert");
   await button(page, "Schließen").tap();
@@ -69,7 +69,7 @@ test("help tracks save status changes while it stays open", async ({
   await helpButton(page).tap();
   await expect(help).toContainText("Dein Spielstand bleibt");
   await page.evaluate(denyWrites, "astrein.");
-  await page.clock.fastForward(1200);
+  await page.clock.fastForward(1400);
   await expect(help).toContainText("Spielstand nicht gespeichert");
   await expect(help).not.toContainText("Dein Spielstand bleibt");
   await button(page, "Schließen").tap();

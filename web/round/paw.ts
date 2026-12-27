@@ -7,7 +7,12 @@ const namespace = "http://www.w3.org/2000/svg";
 const highlight = {
   sweep: { delay: 15, duration: 295 },
   paw: { delay: 0, duration: 413 },
-  dismiss: 1200,
+  dismiss: 1400,
+};
+const points = {
+  appear: { delay: 240, duration: 140 },
+  fly: { delay: 600, duration: 320 },
+  fade: { delay: 837, duration: 83 },
 };
 const erasure = {
   shake: 355,
@@ -16,6 +21,7 @@ const erasure = {
   noticeFade: { delay: 1410, duration: 140 },
 };
 const pawFade = { enter: 65, exit: 95 };
+const smooth = "cubic-bezier(.333,0,.667,1)";
 
 function highlightBand(radius: number) {
   const band = document.createElementNS(namespace, "g");
@@ -66,8 +72,11 @@ function eraserDust(
   }
 }
 
+type Point = { x: number; y: number };
+
 type Reaction =
-  { kind: "answer"; points: number } | { kind: "unknown"; reason: string };
+  | { kind: "answer"; points: number; destination: Point }
+  | { kind: "unknown"; reason: string };
 
 export function showReaction(
   draft: HTMLElement,
@@ -92,6 +101,30 @@ export function showReaction(
   return accepted
     ? highlight.dismiss
     : erasure.noticeFade.delay + erasure.noticeFade.duration;
+}
+
+function flyPoints(label: HTMLElement, destination: Point) {
+  const { x, y, width, height } = label.getBoundingClientRect();
+  const dx = destination.x - (x + width / 2);
+  const dy = destination.y - (y + height / 2);
+  label.animate(
+    [
+      { transform: "scale(.7)", opacity: 0 },
+      { transform: "none", opacity: 1 },
+    ],
+    { ...points.appear, easing: "ease-out", fill: "backwards" },
+  );
+  label.animate(
+    [
+      { transform: "none" },
+      { transform: `translate(${dx}px, ${dy}px) scale(.5)` },
+    ],
+    { ...points.fly, easing: smooth, fill: "forwards" },
+  );
+  label.animate([{ opacity: 1 }, { opacity: 0 }], {
+    ...points.fade,
+    fill: "forwards",
+  });
 }
 
 function animateReaction({
@@ -119,7 +152,7 @@ function animateReaction({
   const sweep = {
     delay: timing.sweep.delay,
     duration: timing.sweep.duration,
-    easing: "cubic-bezier(.333,0,.667,1)",
+    easing: smooth,
     fill: "both",
   } satisfies KeyframeAnimationOptions;
   // Clip against the ink itself. Leave room for stroke caps and the paw's overhang.
@@ -156,7 +189,8 @@ function animateReaction({
     { delay, duration },
   );
 
-  if (!accepted) {
+  if (accepted) flyPoints(label, result.destination);
+  else {
     eraserDust(svg, radius, sweep);
     layer.animate(
       Array.from({ length: 25 }, (_, i) => {

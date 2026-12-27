@@ -5,6 +5,7 @@ import {
   draftInk,
   enter,
   paintedWord,
+  seekDraft,
   submit,
   tile,
 } from "./play-round.ts";
@@ -209,7 +210,7 @@ test("the draft stays editable without Web Animations, including after a motion 
   await submit(page, "R");
   await expect(page.getByText("6 / 80")).toBeVisible();
   expect(await draftInk(page)).toHaveLength(6);
-  await page.clock.fastForward(1200);
+  await page.clock.fastForward(1400);
   await expect(page.locator("#draft")).toBeEmpty();
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await submit(page, "WASSE");
@@ -279,8 +280,79 @@ test("the black paw draws mint from left to right behind WASSER", async ({
   const still = await paintedWord(page, 420);
   expect(still.paw).toBeNull();
   expect(still.mint).toBeGreaterThan(still.ink);
-  await page.clock.fastForward(1200);
+  await page.clock.fastForward(1400);
   await expect(page.locator("#draft")).toBeEmpty();
+});
+
+for (const [width, height] of [
+  [320, 568],
+  [1180, 820],
+]) {
+  test(`the points show under the word, fly to the bar and then fill it at ${width} × ${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await openPausedRound(page);
+    await submit(page, "WASSER");
+    const progress = page.getByRole("progressbar");
+    const points = page.locator("#draft").getByText("+6");
+    const centre = async (time: number) => {
+      await seekDraft(page, time);
+      const box = await points.boundingBox();
+      if (!box) throw new Error("Missing points");
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    await expect(page.getByRole("status")).toHaveText(
+      "WASSER. Plus 6. 6 Punkte. 1 Wort.",
+    );
+    await seekDraft(page, 200);
+    await expect(points).toHaveCSS("opacity", "0");
+
+    const word = await draftInk(page);
+    const resting = await centre(500);
+    await expect(points).toHaveCSS("opacity", "1");
+    expect(resting.y).toBeGreaterThan(
+      Math.max(...word.map((mark) => mark.bottom)),
+    );
+    const bar = await progress.boundingBox();
+    if (!bar) throw new Error("Missing progress bar");
+    const landed = await centre(920);
+    expect(landed.x).toBeCloseTo(bar.x + (bar.width * 6) / 80, 0);
+    expect(landed.y).toBeCloseTo(bar.y, 0);
+    await seekDraft(page, 930);
+    await expect(points).toHaveCSS("opacity", "0");
+
+    await page.clock.runFor(890);
+    await expect(page.getByText("0 / 80")).toBeVisible();
+    await expect(progress).toHaveJSProperty("value", 0);
+    await page.clock.runFor(110);
+    const filling = await progress.evaluate(
+      (bar) => (bar as HTMLProgressElement).value,
+    );
+    expect(filling).toBeGreaterThan(0);
+    expect(filling).toBeLessThan(6);
+    await page.clock.runFor(260);
+    await expect(page.getByText("6 / 80")).toBeVisible();
+    await expect(progress).toHaveJSProperty("value", 6);
+  });
+}
+
+test("the next letter and reduced motion both settle the score at once", async ({
+  page,
+}) => {
+  await openPausedRound(page);
+  await submit(page, "WASSER");
+  await expect(page.getByText("0 / 80")).toBeVisible();
+  await tile(page, "N").tap();
+  await expect(page.getByText("6 / 80")).toBeVisible();
+  await submit(page, "EST");
+  await expect(page.getByText("6 / 80")).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.getByText("7 / 80")).toBeVisible();
+  await expect(page.locator("#draft").getByText("+1")).toHaveCSS(
+    "opacity",
+    "1",
+  );
 });
 
 test("WASSE shakes, holds, then wipes from right to left with one quiet notice", async ({
@@ -338,6 +410,7 @@ test("rapid submissions and new letters take over before and during the wipe", a
   await expect(page.locator("#draft")).toHaveText("W");
   await expect(check).toBeDisabled();
   await submit(page, "EST");
+  await page.clock.fastForward(1400);
   await expect(page.getByText("7 / 80")).toBeVisible();
   await button(page, "2 Wörter").tap();
   await expect(page.getByRole("listitem")).toHaveText(["WASSER+6", "WEST+1"]);
