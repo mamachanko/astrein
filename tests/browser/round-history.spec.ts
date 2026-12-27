@@ -388,7 +388,14 @@ test("keep a completed day from before the update when the corpus changes", asyn
   await date.press("Tab");
   const saved = result.getByRole("region", { name: "Gespeichertes Ergebnis" });
   await expect(saved).toBeFocused();
+  // The final player word can be visible while the keyboard scroll is still moving.
+  const endScroll = await saved.evaluateHandle((panel) => {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    panel.addEventListener("scrollend", () => resolve(), { once: true });
+    return { promise };
+  });
   await saved.press("End");
+  await endScroll.evaluate(({ promise }) => promise);
   await expect(
     result
       .getByRole("list", { name: "Deine Wörter" })
