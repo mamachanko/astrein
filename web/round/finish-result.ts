@@ -5,7 +5,7 @@ import {
 } from "../../rules/round.ts";
 import { type Spielzettel, roundEvent } from "../../rules/spielzettel.ts";
 import { finishColumn } from "./comparison.ts";
-import { element, eventSummary, findRow } from "./view.ts";
+import { element, eventSummary, findRow, moveNames } from "./view.ts";
 
 import "./finish-result.css";
 
@@ -56,7 +56,6 @@ function showPlayerResult(
   const columns = document.createElement("div");
   columns.className = "comparison-columns";
   columns.id = `${body.id || "saved"}-words`;
-  columns.hidden = true;
 
   const scale = Math.max(
     totalScore(answers),
@@ -75,15 +74,24 @@ function showPlayerResult(
   toggle.className = "comparison-toggle";
   toggle.ariaLabel = optimal ? "Du und Optimum vergleichen" : "Deine Wörter";
   toggle.setAttribute("aria-controls", columns.id);
-  toggle.ariaExpanded = "false";
+  setExpanded(toggle, false, columns);
   toggle.onclick = () => {
-    columns.hidden = !columns.hidden;
-    toggle.ariaExpanded = String(!columns.hidden);
-    if (!columns.hidden) toggle.scrollIntoView({ block: "nearest" });
+    const expanded = toggle.ariaExpanded !== "true";
+    setExpanded(toggle, expanded, columns);
+    if (expanded) toggle.scrollIntoView({ block: "nearest" });
   };
   header.append(toggle);
   card.append(header, columns);
   body.replaceChildren(card, ...sharing);
+}
+
+function setExpanded(
+  toggle: HTMLButtonElement,
+  expanded: boolean,
+  ...panels: HTMLElement[]
+) {
+  toggle.ariaExpanded = String(expanded);
+  for (const panel of panels) panel.hidden = !expanded;
 }
 
 function scoreList(
@@ -123,17 +131,17 @@ function scoreList(
 
 const moves = {
   [roundEvent.shuffle]: {
-    label: "Gemischt",
+    label: moveNames[roundEvent.shuffle],
     color: "shuffle",
     path: "M2 5h2c4 0 4 8 9 8h3m-3-3 3 3-3 3M2 13h2c2 0 3-1 4-2m2-4c1-1 2-2 4-2h2m-3-3 3 3-3 3",
   },
   [roundEvent.duplicate]: {
-    label: "Doppelt",
+    label: moveNames[roundEvent.duplicate],
     color: "duplicate",
     path: "M2 6h10v10H2zM6 4V2h10v10h-2",
   },
   [roundEvent.rejected]: {
-    label: "Abgelehnt",
+    label: moveNames[roundEvent.rejected],
     color: "rejected",
     path: "M17 9a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM6 6l6 6m0-6-6 6",
   },
@@ -149,8 +157,7 @@ function showPlayingTime(
 ) {
   const { minutes } = details;
   const time = `${minutes}\u00a0Min.`;
-  const panels: HTMLElement[] = [];
-  const closeLabels: (() => void)[] = [];
+  const groups: { panel: HTMLElement; close?: () => void }[] = [];
 
   if ("events" in details) {
     const rows = [...played.children];
@@ -162,8 +169,7 @@ function showPlayingTime(
           if (gap.length) {
             const group = moveGroup(gap, `${id}-moves-${rowIndex}`);
             rows[rowIndex].prepend(group.panel);
-            panels.push(group.panel);
-            closeLabels.push(group.close);
+            groups.push(group);
           }
           rowIndex++;
           gap = [];
@@ -180,12 +186,11 @@ function showPlayingTime(
     totals.id = `${id}-moves`;
     totals.className = "comparison-totals";
     totals.textContent = eventSummary(details);
-    totals.hidden = true;
     player.append(totals);
-    panels.push(totals);
+    groups.push({ panel: totals });
   }
 
-  if (!panels.length) {
+  if (!groups.length) {
     const duration = document.createElement("p");
     duration.className = "comparison-time";
     duration.textContent = time;
@@ -198,16 +203,16 @@ function showPlayingTime(
   toggle.className = "comparison-time";
   toggle.textContent = time;
   toggle.ariaLabel = `Spielverlauf, ${minutes} ${minutes === 1 ? "Minute" : "Minuten"}`;
-  toggle.ariaExpanded = "false";
+  const panels = groups.map(({ panel }) => panel);
+  setExpanded(toggle, false, ...panels);
   toggle.setAttribute(
     "aria-controls",
     panels.map((panel) => panel.id).join(" "),
   );
   toggle.onclick = () => {
     const expanded = toggle.ariaExpanded !== "true";
-    toggle.ariaExpanded = String(expanded);
-    for (const panel of panels) panel.hidden = !expanded;
-    if (!expanded) for (const close of closeLabels) close();
+    setExpanded(toggle, expanded, ...panels);
+    if (!expanded) for (const group of groups) group.close?.();
     toggle.scrollIntoView({ block: "nearest" });
   };
   player.append(toggle);
@@ -217,7 +222,6 @@ function moveGroup(gap: readonly Move[], id: string) {
   const panel = document.createElement("div");
   panel.className = "comparison-moves";
   panel.id = id;
-  panel.hidden = true;
   const toggle = document.createElement("button");
   toggle.type = "button";
   toggle.ariaLabel = `Spielzüge: ${gap.map(({ label }) => label).join(", ")}`;
@@ -245,8 +249,7 @@ function moveGroup(gap: readonly Move[], id: string) {
   }
 
   function expand(expanded: boolean) {
-    toggle.ariaExpanded = String(expanded);
-    labels.hidden = !expanded;
+    setExpanded(toggle, expanded, labels);
   }
   expand(false);
   toggle.onclick = () => expand(toggle.ariaExpanded !== "true");

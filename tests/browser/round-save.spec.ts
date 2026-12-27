@@ -198,6 +198,7 @@ test("save the board, answers and qualifying events in play order", async ({
   await expect(page.getByLabel("Eingabe")).toHaveText("");
   await submit(page, "WASSER");
   await page.reload();
+  await button(page, "Buchstaben mischen").tap();
   await submit(page, "WASSER");
   await button(page, "Buchstaben mischen").tap();
   await button(page, "Buchstaben mischen").tap();
@@ -208,7 +209,10 @@ test("save the board, answers and qualifying events in play order", async ({
   const own = page.getByRole("list", { name: "Deine Wörter" });
   const optimum = page.getByRole("list", { name: "Optimale Lösung" });
   const best = optimum.getByRole("listitem").first();
-  const secondGroup = button(page, "Spielzüge: Doppelt, Gemischt, Gemischt");
+  const secondGroup = button(
+    page,
+    "Spielzüge: Gemischt, Doppelt, Gemischt, Gemischt",
+  );
   await expect(button(page, "Spielzüge: Gemischt, Abgelehnt")).toBeHidden();
   const top = await best.evaluate(
     (row) => row.getBoundingClientRect().top + scrollY,
@@ -221,7 +225,7 @@ test("save the board, answers and qualifying events in play order", async ({
   ).toHaveAccessibleName("Spielzüge: Gemischt, Abgelehnt");
   await expect(
     own.getByRole("listitem").nth(1).getByRole("button"),
-  ).toHaveAccessibleName("Spielzüge: Doppelt, Gemischt, Gemischt");
+  ).toHaveAccessibleName("Spielzüge: Gemischt, Doppelt, Gemischt, Gemischt");
   expect(
     await best.evaluate((row) => row.getBoundingClientRect().top + scrollY),
   ).toBe(top);
@@ -229,10 +233,16 @@ test("save the board, answers and qualifying events in play order", async ({
   await expect(secondGroup).toHaveAttribute("aria-expanded", "true");
   const labels = own.getByRole("list", { name: "Spielzüge" });
   await expect(labels.getByRole("listitem")).toHaveText([
+    "Gemischt",
     "Doppelt",
     "Gemischt",
     "Gemischt",
   ]);
+  await secondGroup.press("Enter");
+  await expect(labels).toBeHidden();
+  await expect(secondGroup).toHaveAttribute("aria-expanded", "false");
+  await secondGroup.press("Space");
+  await expect(labels).toBeVisible();
   await duration.tap();
   await expect(secondGroup).toBeHidden();
   await expect(optimum).toBeVisible();
@@ -248,7 +258,7 @@ test("save the board, answers and qualifying events in play order", async ({
     center,
     answers: ["WASSER", ...solutions.filter((word) => word !== "WASSER")],
     optimal: wartensOptimal,
-    details: { minutes: 1, events: "MRADMMAAAAAAAAAAA" },
+    details: { minutes: 1, events: "MRAMDMMAAAAAAAAAAA" },
   });
 });
 

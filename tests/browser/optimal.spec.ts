@@ -90,13 +90,26 @@ test("compare both word lists after missing the optimum by one point", async ({
     solution.getByRole("listitem").filter({ has: marker }),
   ).toHaveText(["WARNEST+1061", "WARTENS+1071"]);
   await expect(played.getByRole("listitem").last()).toHaveText("TESTSTART+980");
-  const playedBar = played.getByRole("meter").last();
-  const bestBar = solution.getByRole("meter").last();
-  await expect(playedBar).toHaveAccessibleName("Laufender Punktestand");
-  await expect(playedBar).toHaveJSProperty("value", 80);
-  await expect(bestBar).toHaveJSProperty("value", 81);
-  for (const bar of [playedBar, bestBar])
-    await expect(bar).toHaveJSProperty("max", 81);
+  const scores = [
+    { list: played, totals: [14, 27, 39, 51, 61, 71, 80] },
+    { list: solution, totals: [14, 27, 39, 51, 61, 71, 81] },
+  ];
+  const trackWidths: number[] = [];
+  for (const { list, totals } of scores) {
+    const meters = list.getByRole("meter", { name: "Laufender Punktestand" });
+    await expect(meters).toHaveCount(totals.length);
+    for (const [index, total] of totals.entries()) {
+      const meter = meters.nth(index);
+      await expect(meter).toHaveJSProperty("value", total);
+      await expect(meter).toHaveJSProperty("max", 81);
+      await expect(meter).toBeVisible();
+      const track = await meter.boundingBox();
+      if (!track) throw new Error("Missing running score track");
+      expect(track.width).toBeGreaterThan(0);
+      trackWidths.push(track.width);
+    }
+  }
+  expect(Math.max(...trackWidths) - Math.min(...trackWidths)).toBeLessThan(1);
 
   await comparison.tap({
     position: { x: header.width * 0.25, y: header.height / 2 },

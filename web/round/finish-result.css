@@ -9,11 +9,6 @@
   grid-auto-flow: column;
 }
 
-.comparison-header:has(> section:nth-child(2)) {
-  background: linear-gradient(90deg, var(--paper) 50%, var(--ink) 50%)
-    border-box;
-}
-
 .comparison-header > section {
   display: grid;
   grid-row: span 4;
