@@ -1,11 +1,8 @@
+import { easeInOut } from "./easing.ts";
+
 const duration = 200;
 const pairSwap = [1, -1];
 const arcs = [pairSwap, [1, -3], [3, -1], [2, -2]];
-
-function ease(value: number) {
-  const t = Math.max(0, Math.min(1, value));
-  return t * t * (3 - 2 * t);
-}
 
 // Clockwise from twelve o'clock on the reference's 324 × 344 board.
 function position(slot: number, lane = 0) {
@@ -99,8 +96,8 @@ export function setupShuffle(
 
       for (const { tile, from, jump, origin, delay } of moves) {
         const t = (elapsed - delay) / (pairs ? 0.68 : 1);
-        const lane = Math.sign(jump) * ease(Math.min(t, 1 - t) / 0.28);
-        const progress = ease((t - 0.13) / 0.74);
+        const lane = Math.sign(jump) * easeInOut(Math.min(t, 1 - t) / 0.28);
+        const progress = easeInOut((t - 0.13) / 0.74);
         const { x, y } = position(from + jump * progress, lane);
         // Translations are relative to the 116 × 112 tile.
         const dx = (100 * (x - origin.x)) / 116 - 50;

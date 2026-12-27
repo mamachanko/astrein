@@ -7,7 +7,7 @@ import {
 } from "../../rules/round.ts";
 import { setupCheck } from "./check.ts";
 import { offerToday } from "./daily-game.ts";
-import { type DraftSource, setupDraft } from "./draft.ts";
+import { canAnimateDraft, type DraftSource, setupDraft } from "./draft.ts";
 import { playFinish } from "./finish.ts";
 import { showFinish, showSavedFinish } from "./finish-result.ts";
 import { glyphs, showFeedback } from "./lettering.ts";
@@ -16,6 +16,7 @@ import { enablePaging } from "./paging.ts";
 import { showReaction } from "./paw.ts";
 import { savedResults } from "./results.ts";
 import { setupRoswitha } from "./roswitha.ts";
+import { setupScore } from "./score.ts";
 import { setupSharing } from "./sharing.ts";
 import { setupShuffle } from "./shuffle.ts";
 import { reload } from "./version.ts";
@@ -35,9 +36,9 @@ const drawDraft = setupDraft(draft, round.puzzle.center);
 const check = element<HTMLButtonElement>("#check");
 const drawCheck = setupCheck(check);
 const remove = element<HTMLButtonElement>("#delete");
-const score = element("#score");
 const count = element<HTMLButtonElement>("#count");
 const progress = element<HTMLProgressElement>("progress");
+const score = setupScore(element("#score"), progress);
 
 let word = "";
 let dismissal: number | undefined;
@@ -64,6 +65,7 @@ function setDraftLength(word: string) {
 function edit(value: string, source: DraftSource = "input") {
   cancelDelete();
   window.clearTimeout(dismissal);
+  score.settle();
   message.className = "spoken";
   word = value;
   save(source === "input" ? "input" : undefined);
@@ -179,11 +181,9 @@ element(".back", results).onclick = () => {
 };
 alongside.onchange = () => review(false);
 
-function showScore() {
+function showRound() {
   const words = round.answers.length;
   count.textContent = wordCount(words);
-  score.textContent = `${round.score} / 80`;
-  progress.value = round.score;
   review(false);
   if (round.finished) {
     stopShuffling();
@@ -217,7 +217,8 @@ if (game) {
   finds.append(
     ...round.answers.map((answer) => findRow(answer, round.puzzle.center)),
   );
-  showScore();
+  score.show(round.score);
+  showRound();
   if (game.result) shareFinish(game.result);
 }
 
@@ -258,7 +259,11 @@ check.onclick = (event) => {
     ink,
     result === "unknown"
       ? { kind: "unknown", reason }
-      : { kind: "answer", points: result.points },
+      : {
+          kind: "answer",
+          points: result.points,
+          destination: score.tip(round.score),
+        },
   );
   if (!round.finished)
     dismissal = window.setTimeout(() => edit("", "restore"), delay);
@@ -268,14 +273,16 @@ check.onclick = (event) => {
   }
 
   finds.append(findRow(result, round.puzzle.center));
-  showScore();
+  if (canAnimateDraft(draft)) score.charge(round.score);
+  else score.show(round.score);
+  showRound();
   const bonus = isIsogram(result.word) ? "Isogramm. " : "";
   const total = `${round.score} ${round.score === 1 ? "Punkt" : "Punkte"}`;
   message.textContent = `${result.word}. ${bonus}Plus ${result.points}. ${total}. ${count.textContent}.`;
 
   if (round.finished) {
     // Drawing the picture blocks the page and would make the highlight stutter.
-    const highlight = draft.getAnimations?.({ subtree: true }) ?? [];
+    const highlight = ink.getAnimations?.({ subtree: true }) ?? [];
     void Promise.allSettled(highlight.map(({ finished }) => finished)).then(
       () => {
         if (game?.result) shareFinish(game.result);

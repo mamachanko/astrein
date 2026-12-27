@@ -133,10 +133,10 @@ progress::-webkit-progress-bar {
   background: transparent;
 }
 progress::-webkit-progress-value {
-  background: var(--ink);
+  background: linear-gradient(90deg, var(--ink) var(--settled, 100%), #45b98c 0);
 }
 progress::-moz-progress-bar {
-  background: var(--ink);
+  background: linear-gradient(90deg, var(--ink) var(--settled, 100%), #45b98c 0);
 }
 
 #draft {
@@ -319,6 +319,12 @@ button:focus-visible {
   grid-row: 3;
   align-self: start;
   margin-top: -0.1em;
+  /* Keep the points readable as they cross the word on their way to the bar. */
+  text-shadow:
+    0 0 3px var(--lavender),
+    0 0 3px var(--lavender),
+    0 0 3px var(--lavender),
+    0 0 3px var(--lavender);
 }
 
 #entry #draft .feedback {

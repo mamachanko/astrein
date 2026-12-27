@@ -1,4 +1,5 @@
-const winningWordHold = 1000;
+// The winning points reach the bar before anything leaves.
+const winningWordHold = 1300;
 const duration = 900;
 const effects = ["Blende", "Fallen", "Fächer", "Welle", "Stapel", "Seite"];
 
