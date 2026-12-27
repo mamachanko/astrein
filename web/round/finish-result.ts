@@ -1,7 +1,13 @@
-import { compareFinishes, type ResultAnswer } from "../../rules/round.ts";
-import type { Spielzettel } from "../../rules/spielzettel.ts";
-import { finishColumn, roundDisclosure, wordDisclosure } from "./comparison.ts";
-import { element } from "./view.ts";
+import {
+  compareFinishes,
+  type ResultAnswer,
+  totalScore,
+} from "../../rules/round.ts";
+import { type Spielzettel, roundEvent } from "../../rules/spielzettel.ts";
+import { finishColumn } from "./comparison.ts";
+import { element, eventSummary, findRow, moveNames } from "./view.ts";
+
+import "./finish-result.css";
 
 type PlayerResult = {
   answers: readonly ResultAnswer[];
@@ -40,15 +46,213 @@ function showPlayerResult(
     optimal && compareFinishes(answers, optimal) === 0
       ? "Perfekt gespielt!"
       : "Astrein!";
-  const panel = document.createElement("div");
-  panel.className = "comparison";
-  panel.append(finishColumn("Du", answers));
-  if (optimal) panel.append(finishColumn("Optimum", optimal));
-  body.replaceChildren(
-    panel,
-    ...sharing,
-    wordDisclosure("Deine Wörter", answers, center),
+  const card = document.createElement("div");
+  card.className = "comparison player-comparison";
+  const header = document.createElement("div");
+  header.className = "comparison-header";
+  header.append(finishColumn("Du", answers));
+  if (optimal) header.append(finishColumn("Optimum", optimal));
+
+  const columns = document.createElement("div");
+  columns.className = "comparison-columns";
+  columns.id = `${body.id || "saved"}-words`;
+
+  const scale = Math.max(
+    totalScore(answers),
+    optimal ? totalScore(optimal) : 0,
   );
-  if (optimal) body.append(wordDisclosure("Optimale Lösung", optimal, center));
-  if (details) body.append(roundDisclosure(details));
+  const player = document.createElement("div");
+  const played = scoreList("Deine Wörter", answers, center, scale);
+  player.append(played);
+  if (details) showPlayingTime(player, played, details, columns.id);
+  columns.append(player);
+  if (optimal)
+    columns.append(scoreList("Optimale Lösung", optimal, center, scale));
+
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "comparison-toggle";
+  toggle.ariaLabel = optimal ? "Du und Optimum vergleichen" : "Deine Wörter";
+  toggle.setAttribute("aria-controls", columns.id);
+  setExpanded(toggle, false, columns);
+  toggle.onclick = () => {
+    const expanded = toggle.ariaExpanded !== "true";
+    setExpanded(toggle, expanded, columns);
+    if (expanded) toggle.scrollIntoView({ block: "nearest" });
+  };
+  header.append(toggle);
+  card.append(header, columns);
+  body.replaceChildren(card, ...sharing);
+}
+
+function setExpanded(
+  toggle: HTMLButtonElement,
+  expanded: boolean,
+  ...panels: HTMLElement[]
+) {
+  toggle.ariaExpanded = String(expanded);
+  for (const panel of panels) panel.hidden = !expanded;
+}
+
+function scoreList(
+  label: string,
+  answers: readonly ResultAnswer[],
+  center: string,
+  scale: number,
+) {
+  const list = document.createElement("ol");
+  list.setAttribute("role", "list");
+  list.ariaLabel = label;
+  list.className = "comparison-words";
+  let score = 0;
+  for (const answer of answers) {
+    const row = findRow(answer, center, answer.isogram);
+    const word = document.createElement("div");
+    word.className = "comparison-word";
+    word.append(...row.childNodes);
+
+    score += answer.points;
+    const running = document.createElement("div");
+    running.className = "comparison-running";
+    const bar = document.createElement("meter");
+    bar.ariaLabel = "Laufender Punktestand";
+    bar.setAttribute("aria-valuetext", `${score} Punkte`);
+    bar.max = scale;
+    bar.value = score;
+    const value = document.createElement("span");
+    value.ariaHidden = "true";
+    value.textContent = String(score);
+    running.append(bar, value);
+    row.append(word, running);
+    list.append(row);
+  }
+  return list;
+}
+
+const moves = {
+  [roundEvent.shuffle]: {
+    label: moveNames[roundEvent.shuffle],
+    color: "shuffle",
+    path: "M2 5h2c4 0 4 8 9 8h3m-3-3 3 3-3 3M2 13h2c2 0 3-1 4-2m2-4c1-1 2-2 4-2h2m-3-3 3 3-3 3",
+  },
+  [roundEvent.duplicate]: {
+    label: moveNames[roundEvent.duplicate],
+    color: "duplicate",
+    path: "M2 6h10v10H2zM6 4V2h10v10h-2",
+  },
+  [roundEvent.rejected]: {
+    label: moveNames[roundEvent.rejected],
+    color: "rejected",
+    path: "M17 9a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM6 6l6 6m0-6-6 6",
+  },
+};
+
+type Move = (typeof moves)[keyof typeof moves];
+
+function showPlayingTime(
+  player: HTMLElement,
+  played: HTMLOListElement,
+  details: NonNullable<Spielzettel["details"]>,
+  id: string,
+) {
+  const { minutes } = details;
+  const time = `${minutes}\u00a0Min.`;
+  const groups: { panel: HTMLElement; close?: () => void }[] = [];
+
+  if ("events" in details) {
+    const rows = [...played.children];
+    let rowIndex = 0;
+    let gap: Move[] = [];
+    for (const event of details.events) {
+      switch (event) {
+        case roundEvent.answer:
+          if (gap.length) {
+            const group = moveGroup(gap, `${id}-moves-${rowIndex}`);
+            rows[rowIndex].prepend(group.panel);
+            groups.push(group);
+          }
+          rowIndex++;
+          gap = [];
+          break;
+        case roundEvent.shuffle:
+        case roundEvent.duplicate:
+        case roundEvent.rejected:
+          gap.push(moves[event]);
+          break;
+      }
+    }
+  } else {
+    const totals = document.createElement("p");
+    totals.id = `${id}-moves`;
+    totals.className = "comparison-totals";
+    totals.textContent = eventSummary(details);
+    player.append(totals);
+    groups.push({ panel: totals });
+  }
+
+  if (!groups.length) {
+    const duration = document.createElement("p");
+    duration.className = "comparison-time";
+    duration.textContent = time;
+    player.append(duration);
+    return;
+  }
+
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "comparison-time";
+  toggle.textContent = time;
+  toggle.ariaLabel = `Spielverlauf, ${minutes} ${minutes === 1 ? "Minute" : "Minuten"}`;
+  const panels = groups.map(({ panel }) => panel);
+  setExpanded(toggle, false, ...panels);
+  toggle.setAttribute(
+    "aria-controls",
+    panels.map((panel) => panel.id).join(" "),
+  );
+  toggle.onclick = () => {
+    const expanded = toggle.ariaExpanded !== "true";
+    setExpanded(toggle, expanded, ...panels);
+    if (!expanded) for (const group of groups) group.close?.();
+    toggle.scrollIntoView({ block: "nearest" });
+  };
+  player.append(toggle);
+}
+
+function moveGroup(gap: readonly Move[], id: string) {
+  const panel = document.createElement("div");
+  panel.className = "comparison-moves";
+  panel.id = id;
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.ariaLabel = `Spielzüge: ${gap.map(({ label }) => label).join(", ")}`;
+  const labels = document.createElement("ol");
+  labels.id = `${id}-labels`;
+  labels.role = "list";
+  labels.ariaLabel = "Spielzüge";
+  toggle.setAttribute("aria-controls", labels.id);
+
+  for (const { label, color, path } of gap) {
+    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    icon.classList.add(color);
+    icon.setAttribute("viewBox", "0 0 18 18");
+    icon.setAttribute("aria-hidden", "true");
+    const shape = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "path",
+    );
+    shape.setAttribute("d", path);
+    icon.append(shape);
+    toggle.append(icon);
+    const item = document.createElement("li");
+    item.textContent = label;
+    labels.append(item);
+  }
+
+  function expand(expanded: boolean) {
+    setExpanded(toggle, expanded, labels);
+  }
+  expand(false);
+  toggle.onclick = () => expand(toggle.ariaExpanded !== "true");
+  panel.append(toggle, labels);
+  return { panel, close: () => expand(false) };
 }

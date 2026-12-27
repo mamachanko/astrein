@@ -46,6 +46,24 @@ function winningRound(directory: string, date: string) {
 }
 
 async function checkHistory(dialog: Locator, answers: string[]) {
+  const comparison = dialog.getByRole("button", {
+    name: "Du und Optimum vergleichen",
+  });
+  if (await comparison.isVisible()) {
+    await comparison.tap();
+    let score = 0;
+    await expect(
+      dialog.getByRole("list", { name: "Deine Wörter" }).getByRole("listitem"),
+    ).toHaveText(
+      answers.map((word) => {
+        const points = answerPoints(word);
+        score += points;
+        return new RegExp(`^${word}\\s*\\+${points}\\s*${score}$`);
+      }),
+      { useInnerText: true },
+    );
+    return;
+  }
   // A deployed client from before comparisons shows a paginated list.
   const reveal = dialog.getByRole("button", { name: "Deine Wörter" });
   if (await reveal.isVisible()) await reveal.tap();

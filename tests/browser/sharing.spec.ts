@@ -211,7 +211,22 @@ test("a family member scans the shared PNG and an offline reshare preserves the 
   await expect(history.getByRole("region", { name: "Du" })).toContainText(
     /12\s*Wörter\s*80 Punkte\s*✦$/,
   );
+  await history
+    .getByRole("button", { name: "Du und Optimum vergleichen" })
+    .tap();
+  await expect(
+    history.getByRole("list", { name: "Deine Wörter" }),
+  ).toContainText("WASSER");
+  await expect(
+    history.getByRole("list", { name: "Optimale Lösung" }),
+  ).toContainText("STRASSENRENNEN");
+  await history.getByRole("button", { name: "Spielverlauf, 7 Minuten" }).tap();
+  await history
+    .getByRole("button", { name: /Spielzüge:/ })
+    .first()
+    .tap();
   const reshare = await sendPicture(page, history);
+  expect(reshare).toBe(link);
   expect(requests).toEqual([]);
 
   // Leave the document first. Navigating to its current fragment keeps the open lists.

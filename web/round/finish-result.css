@@ -1,0 +1,273 @@
+.player-comparison {
+  display: block;
+}
+
+.comparison-header {
+  position: relative;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+.comparison-header > section {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  padding-block: 16px 18px;
+}
+
+.comparison-header:has(> section:nth-child(2)) strong {
+  font-size: min(clamp(3.2rem, 14vw, 5rem), 34cqw);
+}
+
+.comparison-header > section:nth-child(2) {
+  color: var(--paper);
+}
+
+.comparison-toggle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  display: grid;
+}
+
+.comparison-toggle:focus-visible {
+  outline: 3px solid currentColor;
+  box-shadow: inset 0 0 0 6px var(--paper);
+  outline-offset: -3px;
+  border-radius: 12px;
+}
+
+.comparison-toggle::before,
+.comparison-toggle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  translate: -50% -50%;
+}
+
+.comparison-toggle::before {
+  width: 22px;
+  height: 22px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+
+.comparison-toggle::after {
+  width: 7px;
+  height: 7px;
+  border: solid var(--ink);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  margin-top: -2px;
+}
+
+.comparison-toggle[aria-expanded="true"]::after {
+  rotate: 225deg;
+  margin-top: 2px;
+}
+
+.comparison-header:not(:has(> section:nth-child(2))) .comparison-toggle::before,
+.comparison-header:not(:has(> section:nth-child(2))) .comparison-toggle::after {
+  left: auto;
+  right: 12px;
+  translate: 0 -50%;
+}
+
+.comparison-header:not(:has(> section:nth-child(2))) .comparison-toggle::after {
+  right: 20px;
+}
+
+.comparison-columns:not([hidden]) {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-items: stretch;
+  border-top: 1px solid var(--ink);
+}
+
+.comparison-columns > * {
+  min-width: 0;
+  background: var(--paper);
+  padding: 8px clamp(6px, 3cqw, 12px);
+}
+
+.comparison-columns ol {
+  overflow: visible;
+  text-align: left;
+  font-size: 0.88rem;
+  letter-spacing: 0;
+}
+
+.comparison-columns > ol:nth-child(2) {
+  background: #e8ebfa;
+}
+
+.comparison-words > li:not([hidden]) {
+  display: block;
+  flex: 0 0 auto;
+  max-height: none;
+  padding: 8px 0;
+  border-bottom: 1px solid #19389826;
+}
+
+.comparison-word {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 0.3em;
+}
+
+.comparison-word > div {
+  min-width: 0;
+  font-weight: 600;
+}
+
+.comparison-word > span,
+.comparison-running {
+  font-size: 0.78em;
+}
+
+.comparison-word .accent {
+  color: #c63925;
+}
+
+.comparison-word sup::before {
+  content: "✦";
+  margin-left: 0.2em;
+}
+
+.comparison-running {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  margin-top: 3px;
+}
+
+.comparison-running span {
+  min-width: 3ch;
+  text-align: right;
+}
+
+.comparison-running meter {
+  appearance: none;
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 3px;
+  border: 0;
+  background: #19389826;
+}
+
+.comparison-running meter::-webkit-meter-bar {
+  border: 0;
+  background: #19389826;
+}
+
+.comparison-running meter::-webkit-meter-optimum-value {
+  background: var(--ink);
+}
+
+.comparison-running meter::-moz-meter-bar {
+  background: var(--ink);
+}
+
+.comparison-time {
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+  font-size: 0.88rem;
+}
+
+p.comparison-time {
+  padding: 0.65em 0;
+}
+
+button.comparison-time::after {
+  content: "";
+  display: inline-block;
+  vertical-align: 0.2em;
+  width: 6px;
+  height: 6px;
+  margin-left: 0.5em;
+  border: solid var(--ink);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+
+button.comparison-time[aria-expanded="true"]::after {
+  vertical-align: 0;
+  rotate: 225deg;
+}
+
+.comparison-totals {
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.comparison-moves button {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  padding: 6px min(18px, 13%);
+}
+
+.comparison-moves button::before,
+.comparison-moves button::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: min(12px, 9%);
+  border-top: 1px solid #19389840;
+}
+
+.comparison-moves button::before {
+  left: 0;
+}
+
+.comparison-moves button::after {
+  right: 0;
+}
+
+.comparison-moves svg {
+  flex: 0 0 min(15px, 100%);
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.comparison-moves ol:not([hidden]) {
+  display: block;
+  font-size: 0.78rem;
+  margin-bottom: 0.5em;
+  text-align: center;
+}
+
+.comparison-moves ol[hidden] {
+  display: none;
+}
+
+.comparison-moves li:not([hidden]) {
+  display: list-item;
+  max-height: none;
+}
+
+.comparison-moves .duplicate {
+  color: #5a4694;
+}
+
+.comparison-moves .rejected {
+  color: #a53323;
+}

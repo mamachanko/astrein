@@ -56,15 +56,17 @@ for (const puzzle of dailyExamples.slice(0, 2)) {
           return range.getClientRects().length;
         }),
       ).toBe(1);
-      await button(page, "Deine Wörter").tap();
-      const last = page.getByRole("listitem").last();
-      await expect(last).toHaveText("WESTEN+6");
+      await button(page, "Du und Optimum vergleichen").tap();
+      const last = page
+        .getByRole("list", { name: "Deine Wörter" })
+        .getByRole("listitem")
+        .last();
+      await expect(last).toHaveText(`WESTEN+6${puzzle.points}`);
       await last.scrollIntoViewIfNeeded();
       await expect(last).toBeInViewport({ ratio: 1 });
       expect((await rowInk(last)).accentedLetters).toBe(
         puzzle.center === "E" ? "EE" : "S",
       );
-      await button(page, "Optimale Lösung").tap();
       await expect(page.getByRole("list")).toHaveCount(2);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
@@ -72,8 +74,7 @@ for (const puzzle of dailyExamples.slice(0, 2)) {
       const share = button(page, "Ergebnis teilen");
       await share.scrollIntoViewIfNeeded();
       await expect(share).toBeInViewport({ ratio: 1 });
-      await button(page, "Optimale Lösung").tap();
-      await button(page, "Deine Wörter").tap();
+      await button(page, "Du und Optimum vergleichen").tap();
     }
   });
 }
@@ -193,7 +194,7 @@ test("keep the play row through review and the check button's size for sharing",
     for (const letter of word) await tile(page, letter).press("Enter");
     await button(page, "Wort prüfen").press("Enter");
   }
-  await expect(button(page, "Deine Wörter")).toBeVisible();
+  await expect(button(page, "Du und Optimum vergleichen")).toBeVisible();
   const share = await button(page, "Ergebnis teilen").boundingBox();
   expect(share?.width).toBeCloseTo(check.width);
   expect(share?.height).toBeCloseTo(check.height);

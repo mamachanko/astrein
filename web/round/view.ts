@@ -66,12 +66,18 @@ export function eventSummary(details: NonNullable<Spielzettel["details"]>) {
   return `${shuffles}× gemischt · ${duplicates}× doppelt · ${rejected}× abgelehnt`;
 }
 
+export const moveNames = {
+  [roundEvent.shuffle]: "Gemischt",
+  [roundEvent.duplicate]: "Doppelt",
+  [roundEvent.rejected]: "Abgelehnt",
+};
+
 export function eventSequence(events: string) {
   let accepted = 0;
   return Array.from(events, (event) => {
     if (event === roundEvent.answer) return `${++accepted}. Wort`;
-    if (event === roundEvent.shuffle) return "Gemischt";
-    if (event === roundEvent.duplicate) return "Doppelt";
-    return "Abgelehnt";
+    if (event === roundEvent.shuffle || event === roundEvent.duplicate)
+      return moveNames[event];
+    return moveNames[roundEvent.rejected];
   }).join(" → ");
 }
