@@ -37,7 +37,7 @@ test("finish against the original dictionary after a download and Berlin midnigh
   await page.reload();
   for (const word of [...high, "WARTENS"]) await submit(page, word);
   await expect(page.getByText("Optimum")).toHaveCount(0);
-  await expect(button(page, "Optimale Lösung")).toHaveCount(0);
+  await expect(button(page, "Du und Optimum vergleichen")).toHaveCount(0);
   await page.clock.setFixedTime(new Date("2026-03-30T22:01:00Z"));
   await submit(page, "WARNEST");
   await expect(
@@ -48,12 +48,14 @@ test("finish against the original dictionary after a download and Berlin midnigh
     await expect(column).toContainText(/7\s*Wörter\s*81 Punkte\s*✦✦/);
   }
   await expect(button(page, "Ergebnis teilen")).toBeVisible();
-  await button(page, "Optimale Lösung").tap();
+  await button(page, "Du und Optimum vergleichen").tap();
   const solution = page.getByRole("list", { name: "Optimale Lösung" });
-  await expect(solution.getByRole("listitem")).toHaveText(optimalRows);
+  await expect(solution.getByRole("listitem")).toHaveText(
+    optimalRows.map((row, i) => row + [14, 27, 39, 51, 61, 71, 81][i]),
+  );
 });
 
-test("inspect either word list independently after missing the optimum by one point", async ({
+test("compare both word lists after missing the optimum by one point", async ({
   page,
 }) => {
   await page.route("**/game.json", (route) =>
@@ -68,30 +70,42 @@ test("inspect either word list independently after missing the optimum by one po
   await expect(page.getByRole("region", { name: "Du" })).toContainText(
     /7\s*Wörter\s*80 Punkte\s*✦✦/,
   );
-  const own = page.getByRole("button", { name: /Deine Wörter/ });
-  const best = page.getByRole("button", { name: /Optimale Lösung/ });
-  for (const toggle of [own, best]) {
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  }
-  await expect(page.getByRole("list")).toHaveCount(0);
-  await best.press("Enter");
-  await expect(best).toHaveAttribute("aria-expanded", "true");
+  const comparison = button(page, "Du und Optimum vergleichen");
   const solution = page.getByRole("list", { name: "Optimale Lösung" });
-  await expect(solution.getByRole("listitem")).toHaveText(optimalRows);
+  const played = page.getByRole("list", { name: "Deine Wörter" });
+  await expect(comparison).toHaveAttribute("aria-expanded", "false");
+  await expect(solution).toBeHidden();
+  await expect(played).toBeHidden();
+  const header = await comparison.boundingBox();
+  if (!header) throw new Error("Missing score header");
+  await comparison.tap({
+    position: { x: header.width * 0.75, y: header.height / 2 },
+  });
+  await expect(comparison).toHaveAttribute("aria-expanded", "true");
+  await expect(solution.getByRole("listitem")).toHaveText(
+    optimalRows.map((row, i) => row + [14, 27, 39, 51, 61, 71, 81][i]),
+  );
   const marker = page.getByRole("img", { name: "Isogramm", exact: true });
   await expect(
     solution.getByRole("listitem").filter({ has: marker }),
-  ).toHaveText(["WARNEST+10", "WARTENS+10"]);
-  await own.tap();
-  await expect(own).toHaveAttribute("aria-expanded", "true");
-  const played = page.getByRole("list", { name: "Deine Wörter" });
-  await expect(played.getByRole("listitem").last()).toHaveText("TESTSTART+9");
-  await expect(solution).toBeVisible();
-  await best.press("Space");
+  ).toHaveText(["WARNEST+1061", "WARTENS+1071"]);
+  await expect(played.getByRole("listitem").last()).toHaveText("TESTSTART+980");
+  const playedBar = played.getByRole("meter").last();
+  const bestBar = solution.getByRole("meter").last();
+  await expect(playedBar).toHaveAccessibleName("Laufender Punktestand");
+  await expect(playedBar).toHaveJSProperty("value", 80);
+  await expect(bestBar).toHaveJSProperty("value", 81);
+  for (const bar of [playedBar, bestBar])
+    await expect(bar).toHaveJSProperty("max", 81);
+
+  await comparison.tap({
+    position: { x: header.width * 0.25, y: header.height / 2 },
+  });
   await expect(solution).toBeHidden();
-  await expect(played).toBeVisible();
-  await own.tap();
   await expect(played).toBeHidden();
+  await comparison.press("Space");
+  await expect(solution).toBeVisible();
+  await expect(played).toBeVisible();
   await expect(button(page, "Ergebnis teilen")).toBeVisible();
 });
 

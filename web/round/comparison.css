@@ -15,7 +15,7 @@
 }
 
 /* One background for both halves. A second one leaves a seam at the corners. */
-.comparison:has(> :nth-child(2)) {
+.comparison:has(> section:nth-child(2)) {
   background: linear-gradient(90deg, var(--paper) 50%, var(--ink) 50%)
     border-box;
 }

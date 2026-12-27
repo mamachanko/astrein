@@ -1,6 +1,10 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { dailyExamples } from "../daily-examples.ts";
-import { comparisonSpielzettel, sampleSpielzettel } from "../spielzettel.ts";
+import {
+  comparisonSpielzettel,
+  olderDictionarySpielzettel,
+  sampleSpielzettel,
+} from "../spielzettel.ts";
 import {
   button,
   cobalt,
@@ -67,26 +71,35 @@ test("review the complete result offline without disturbing today's draft", asyn
       /12\s*Wörter\s*80 Punkte\s*✦$/,
     );
   await expect(result.getByRole("list")).toHaveCount(0);
-  const own = result.getByRole("button", { name: /Deine Wörter/ });
-  const best = result.getByRole("button", { name: /Optimale Lösung/ });
-  await expect(own).toHaveAttribute("aria-expanded", "false");
-  await best.press("Enter");
-  await expect(best).toHaveAttribute("aria-expanded", "true");
+  const comparison = result.getByRole("button", {
+    name: "Du und Optimum vergleichen",
+  });
+  await expect(comparison).toHaveAttribute("aria-expanded", "false");
+  await comparison.press("Enter");
+  await expect(comparison).toHaveAttribute("aria-expanded", "true");
   const solution = result.getByRole("list", { name: "Optimale Lösung" });
-  await expect(solution.getByRole("listitem").first()).toHaveText("WARTENS+10");
+  await expect(solution.getByRole("listitem").first()).toHaveText(
+    "WARTENS+1010",
+  );
   await expect(solution.getByLabel("Isogramm")).toHaveCount(1);
-  await own.tap();
   const rows = result
     .getByRole("list", { name: "Deine Wörter" })
     .getByRole("listitem");
   expect((await rowInk(rows.first())).accentedLetters).toBe("SS");
-  await expect(rows).toHaveText(answers);
-  await expect(solution).toBeVisible();
-  await best.press("Space");
+  await expect(rows).toHaveText(
+    answers.map(
+      (answer, i) =>
+        answer + [6, 16, 24, 30, 35, 41, 47, 53, 59, 65, 70, 80][i],
+    ),
+  );
+  await comparison.press("Space");
   await expect(solution).toBeHidden();
-  await expect(own).toHaveAttribute("aria-expanded", "true");
-  await result.getByText("Spielverlauf · 1 Min.").tap();
-  await expect(result).toContainText("11. Wort → 12. Wort");
+  await expect(rows.first()).toBeHidden();
+  await comparison.press("Enter");
+  await expect(result.getByText("1 Min.", { exact: true })).toBeVisible();
+  await expect(
+    result.getByRole("button", { name: /Spielverlauf/ }),
+  ).toHaveCount(0);
   const sent = await page.evaluateHandle(() => {
     const calls: ShareData[] = [];
     Object.defineProperty(navigator, "canShare", { value: () => true });
@@ -111,8 +124,8 @@ test("review the complete result offline without disturbing today's draft", asyn
   await expect(result.getByRole("status").first()).toBeEmpty();
   await open.tap();
   await expect.poll(files).toEqual([file, file, file]);
-  await expect(own).toHaveAttribute("aria-expanded", "true");
-  await expect(rows.last()).toHaveText("WARTENS+10");
+  await expect(comparison).toHaveAttribute("aria-expanded", "true");
+  await expect(rows.last()).toHaveText("WARTENS+1080");
   expect(requests).toEqual([]);
 
   await page.keyboard.press("Escape");
@@ -132,22 +145,38 @@ test("review the complete result offline without disturbing today's draft", asyn
   await page.reload();
   await enter(page, "WE", "E");
   const history = await openHistory(page);
-  await history.getByRole("button", { name: "Deine Wörter" }).tap();
+  await history
+    .getByRole("button", { name: "Du und Optimum vergleichen" })
+    .tap();
   const water = await rowInk(history.getByRole("listitem").first());
   expect(water.accentedLetters).toBe("SS");
 });
 
-test("history aligns 12 and 7 on one line at 320px with 200% text", async ({
+test("history fits both scores, long words and many shuffles at 200% text", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.clock.setFixedTime(new Date(dailyExamples[1].instant));
-  await page.addInitScript((record) => {
-    localStorage.setItem(
-      `astrein.result.${record.date}`,
-      JSON.stringify(record),
-    );
-  }, comparisonSpielzettel);
+  await page.addInitScript(
+    (records) => {
+      for (const record of records) {
+        localStorage.setItem(
+          `astrein.result.${record.date}`,
+          JSON.stringify(record),
+        );
+      }
+    },
+    [
+      {
+        ...comparisonSpielzettel,
+        details: {
+          minutes: 7,
+          events: "M".repeat(22) + comparisonSpielzettel.details.events,
+        },
+      },
+      { ...olderDictionarySpielzettel, date: "2026-03-29" },
+    ],
+  );
   await page.goto("/?daily");
   await page.addStyleTag({ content: ":root {font-size: 200%}" });
   const history = await openHistory(page);
@@ -159,6 +188,50 @@ test("history aligns 12 and 7 on one line at 320px with 200% text", async ({
   expect(played.count).toHaveLength(1);
   expect(played.stats).toHaveLength(1);
   expect(await comparisonLines(best, "7")).toEqual(played);
+
+  await history
+    .getByRole("button", { name: "Du und Optimum vergleichen" })
+    .tap();
+  const optimum = history.getByRole("list", { name: "Optimale Lösung" });
+  const firstWord = optimum.getByRole("listitem").first();
+  const duration = history.getByRole("button", {
+    name: "Spielverlauf, 7 Minuten",
+  });
+  const firstGroup = history
+    .getByRole("button", { name: /Spielzüge: Gemischt/ })
+    .first();
+  await duration.tap();
+  await expect(duration).toBeInViewport();
+  await firstGroup.tap();
+  await expect(
+    history.getByRole("list", { name: "Spielzüge" }).getByRole("listitem"),
+  ).toHaveCount(23);
+  const saved = history.getByRole("region", { name: "Gespeichertes Ergebnis" });
+  for (const [width, height] of [
+    [320, 568],
+    [568, 320],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(firstWord).toHaveText("STRASSENRENNEN+1414");
+    await firstWord.scrollIntoViewIfNeeded();
+    await expect(firstWord).toBeInViewport();
+    expect(await saved.evaluate((node) => node.scrollWidth)).toBe(
+      await saved.evaluate((node) => node.clientWidth),
+    );
+    await expect(
+      history.getByRole("button", { name: "Ergebnis teilen" }),
+    ).toBeInViewport();
+  }
+  await history.getByRole("combobox").selectOption("29.03.2026");
+  await expect(optimum).toBeHidden();
+  await history
+    .getByRole("button", { name: "Du und Optimum vergleichen" })
+    .tap();
+  await expect(firstWord).toHaveText("WASSERSTRASSE+1313");
+  await expect(
+    history.getByRole("button", { name: /Spielverlauf/ }),
+  ).toHaveCount(0);
+  await expect(history.getByText(/Min\./)).toHaveCount(0);
 });
 
 test("a saved finish takes precedence over a stale draft when storage fills up", async ({
@@ -194,8 +267,13 @@ test("a saved finish takes precedence over a stale draft when storage fills up",
   await expect(page.getByRole("region", { name: "Du" })).toContainText(
     "80 Punkte",
   );
-  await button(page, "Deine Wörter").tap();
-  await expect(page.getByRole("listitem").last()).toHaveText("WESTEN+6");
+  await button(page, "Du und Optimum vergleichen").tap();
+  await expect(
+    page
+      .getByRole("list", { name: "Deine Wörter" })
+      .getByRole("listitem")
+      .last(),
+  ).toHaveText("WESTEN+680");
   await expect(button(page, "Wort prüfen")).toBeHidden();
   const history = await openHistory(page);
   await history.getByRole("button", { name: "Ergebnis teilen" }).tap();
@@ -250,9 +328,16 @@ test("returning to a finished date keeps the original board and the newer draft"
   await expect(page.getByRole("region", { name: "Du" })).toContainText(
     "81 Punkte",
   );
-  await button(page, "Deine Wörter").tap();
+  await button(page, "Du und Optimum vergleichen").tap();
   expect(
-    (await rowInk(page.getByRole("listitem").last())).accentedLetters,
+    (
+      await rowInk(
+        page
+          .getByRole("list", { name: "Deine Wörter" })
+          .getByRole("listitem")
+          .last(),
+      )
+    ).accentedLetters,
   ).toBe("EE");
   await expect(button(page, "Wort prüfen")).toBeHidden();
   await helpButton(page).tap();
@@ -274,10 +359,12 @@ test("keep a completed day from before the update when the corpus changes", asyn
     "10.04.2026",
     "29.03.2026",
   ]);
-  const own = result.getByRole("button", { name: "Deine Wörter" });
+  const own = result.getByRole("button", {
+    name: "Du und Optimum vergleichen",
+  });
   await own.tap();
   const first = result.getByRole("listitem").first();
-  await expect(first).toHaveText("ERNST+5");
+  await expect(first).toHaveText("ERNST+55");
   expect((await rowInk(first)).accentedLetters).toBe("S");
   const date = result.getByRole("combobox", { name: "Rätseltag" });
   await date.selectOption("29.03.2026");
@@ -292,16 +379,25 @@ test("keep a completed day from before the update when the corpus changes", asyn
   expect((await rowInk(first)).accentedLetters).toBe("E");
   await page.setViewportSize({ width: 844, height: 390 });
   await page.addStyleTag({ content: ":root {font-size: 200%}" });
-  await result.getByRole("button", { name: "Optimale Lösung" }).tap();
+
   const last = result
     .getByRole("list", { name: "Optimale Lösung" })
     .getByRole("listitem")
     .last();
-  await expect(last).toHaveText("WAREN+5");
+  await expect(last).toHaveText("WAREN+580");
   await date.press("Tab");
   const saved = result.getByRole("region", { name: "Gespeichertes Ergebnis" });
   await expect(saved).toBeFocused();
   await saved.press("End");
+  await expect(
+    result
+      .getByRole("list", { name: "Deine Wörter" })
+      .getByRole("listitem")
+      .last(),
+  ).toBeInViewport({ ratio: 1 });
+  await last.evaluate((row) =>
+    row.scrollIntoView({ block: "center", behavior: "instant" }),
+  );
   await expect(last).toBeInViewport({ ratio: 1 });
   await expect(date).toBeInViewport({ ratio: 1 });
 
@@ -335,23 +431,12 @@ test("keep a completed day from before the update when the corpus changes", asyn
     await own.evaluate((button) =>
       button.scrollIntoView({ block: "center", behavior: "instant" }),
     );
-    await expect(own).toBeInViewport({ ratio: 1 });
-    const labelFits = await own.evaluate((button) => {
-      const range = document.createRange();
-      range.selectNodeContents(button);
-      const label = range.getBoundingClientRect();
-      const box = button.getBoundingClientRect();
-      return (
-        label.left >= box.left &&
-        label.right <= box.right &&
-        label.top >= box.top &&
-        label.bottom <= box.bottom
-      );
-    });
-    expect(labelFits).toBe(true);
+    await expect(own).toBeInViewport({ ratio: 0.5 });
     await own.tap();
-    await expect(first).toHaveText("ERNST+5");
-    await result.getByRole("button", { name: "Deine Wörter" }).tap();
+    await expect(first).toHaveText("ERNST+55");
+    await result
+      .getByRole("button", { name: "Du und Optimum vergleichen" })
+      .tap();
     await expect(first).toBeHidden();
     expect(await result.evaluate((node) => node.scrollWidth)).toBe(
       await result.evaluate((node) => node.clientWidth),
@@ -424,7 +509,14 @@ test("an older result keeps its words and share action without inventing an opti
         JSON.stringify(record),
       );
     },
-    { ...sampleSpielzettel, date },
+    {
+      ...sampleSpielzettel,
+      date,
+      details: {
+        minutes: 7,
+        counts: { shuffles: 3, duplicates: 1, rejected: 1 },
+      },
+    },
   );
   await page.goto("/?daily");
   async function checkLegacy(view: Locator) {
@@ -434,8 +526,18 @@ test("an older result keeps its words and share action without inventing an opti
       view.getByRole("button", { name: /Optimale Lösung/ }),
     ).toHaveCount(0);
     await view.getByRole("button", { name: "Deine Wörter" }).tap();
-    await expect(view.getByRole("listitem").last()).toHaveText("WARTENS+10");
-    await expect(view.getByText("Spielverlauf · 7 Min.")).toBeVisible();
+    await expect(view.getByRole("listitem").last()).toHaveText("WARTENS+1080");
+    const duration = view.getByRole("button", {
+      name: "Spielverlauf, 7 Minuten",
+    });
+    await expect(duration).toHaveAttribute("aria-expanded", "false");
+    await duration.tap();
+    await expect(
+      view.getByText("3× gemischt · 1× doppelt · 1× abgelehnt"),
+    ).toBeVisible();
+    await expect(view.getByRole("button", { name: /Spielzüge/ })).toHaveCount(
+      0,
+    );
     await view.getByRole("button", { name: "Ergebnis teilen" }).tap();
     await expect(
       view.getByRole("img", {

@@ -340,24 +340,27 @@ for (const [last, points, total, reducedMotion] of [
     await expect(played).toContainText(`${total} Punkte`);
     await expect(played).toContainText(/13\s*Wörter/);
     await expect(finds).toHaveCount(0);
-    await button(page, "Deine Wörter").tap();
-    await expect(finds).toHaveText([
-      "WASSER+6",
-      "STERNWARTE+10",
-      "STRASSEN+8",
-      "RASEN+5",
-      "TASSEN+6",
-      "WESEN+5",
-      "WESTEN+6",
-      "STERNE+6",
-      "TASTEN+6",
-      "NESTER+6",
-      "TESTEN+6",
-      "ERNST+5",
-      `${last}+${points}`,
+    await button(page, "Du und Optimum vergleichen").tap();
+    const playedWords = page
+      .getByRole("list", { name: "Deine Wörter" })
+      .getByRole("listitem");
+    await expect(playedWords).toHaveText([
+      "WASSER+66",
+      "STERNWARTE+1016",
+      "STRASSEN+824",
+      "RASEN+529",
+      "TASSEN+635",
+      "WESEN+540",
+      "WESTEN+646",
+      "STERNE+652",
+      "TASTEN+658",
+      "NESTER+664",
+      "TESTEN+670",
+      "ERNST+575",
+      `${last}+${points}${total}`,
     ]);
-    await finds.last().scrollIntoViewIfNeeded();
-    await expect(finds.last()).toBeInViewport({ ratio: 1 });
+    await playedWords.last().scrollIntoViewIfNeeded();
+    await expect(playedWords.last()).toBeInViewport({ ratio: 1 });
   });
 }
 

@@ -88,8 +88,13 @@ test("share a finish missing from history and recover it from the saved round on
   const warning = page.getByRole("alert");
   await expect(warning).toContainText("Ergebnis fehlt");
   await expect(warning).toContainText("Teile");
-  await button(page, "Optimale Lösung").tap();
-  await expect(page.getByRole("listitem").first()).toHaveText("WARTENS+10");
+  await button(page, "Du und Optimum vergleichen").tap();
+  await expect(
+    page
+      .getByRole("list", { name: "Optimale Lösung" })
+      .getByRole("listitem")
+      .first(),
+  ).toHaveText("WARTENS+1010");
   await expect(warning).toBeInViewport({ ratio: 1 });
   await helpButton(page).tap();
   await expect(button(page, "Deine Ergebnisse")).toBeHidden();
@@ -167,9 +172,12 @@ test("keep tiles separate and the final answer readable above a save warning", a
   await expect(page.getByRole("region", { name: "Optimum" })).toContainText(
     "80 Punkte",
   );
-  await button(page, "Deine Wörter").tap();
-  const last = page.getByRole("listitem").last();
-  await expect(last).toHaveText("WARTENS+10");
+  await button(page, "Du und Optimum vergleichen").tap();
+  const last = page
+    .getByRole("list", { name: "Deine Wörter" })
+    .getByRole("listitem")
+    .last();
+  await expect(last).toHaveText("WARTENS+1080");
   await last.scrollIntoViewIfNeeded();
   await expect(last).toBeInViewport({ ratio: 1 });
 });
@@ -192,14 +200,45 @@ test("save the board, answers and qualifying events in play order", async ({
   await page.reload();
   await submit(page, "WASSER");
   await button(page, "Buchstaben mischen").tap();
+  await button(page, "Buchstaben mischen").tap();
   for (const word of solutions) if (word !== "WASSER") await submit(page, word);
-  await page.getByText("Spielverlauf · 1 Min.").tap();
+  await button(page, "Du und Optimum vergleichen").tap();
+  const duration = button(page, "Spielverlauf, 1 Minute");
+  await expect(duration).toHaveAttribute("aria-expanded", "false");
+  const own = page.getByRole("list", { name: "Deine Wörter" });
+  const optimum = page.getByRole("list", { name: "Optimale Lösung" });
+  const best = optimum.getByRole("listitem").first();
+  const secondGroup = button(page, "Spielzüge: Doppelt, Gemischt, Gemischt");
+  await expect(button(page, "Spielzüge: Gemischt, Abgelehnt")).toBeHidden();
+  const top = await best.evaluate(
+    (row) => row.getBoundingClientRect().top + scrollY,
+  );
+  await duration.press("Space");
+  await expect(duration).toHaveAttribute("aria-expanded", "true");
+  await expect(duration).toBeInViewport();
   await expect(
-    page.getByText("2× gemischt · 1× doppelt · 1× abgelehnt"),
-  ).toBeVisible();
+    own.getByRole("listitem").nth(0).getByRole("button"),
+  ).toHaveAccessibleName("Spielzüge: Gemischt, Abgelehnt");
   await expect(
-    page.getByText(/^Gemischt → Abgelehnt → 1. Wort → Doppelt → Gemischt/),
-  ).toBeVisible();
+    own.getByRole("listitem").nth(1).getByRole("button"),
+  ).toHaveAccessibleName("Spielzüge: Doppelt, Gemischt, Gemischt");
+  expect(
+    await best.evaluate((row) => row.getBoundingClientRect().top + scrollY),
+  ).toBe(top);
+  await secondGroup.press("Enter");
+  await expect(secondGroup).toHaveAttribute("aria-expanded", "true");
+  const labels = own.getByRole("list", { name: "Spielzüge" });
+  await expect(labels.getByRole("listitem")).toHaveText([
+    "Doppelt",
+    "Gemischt",
+    "Gemischt",
+  ]);
+  await duration.tap();
+  await expect(secondGroup).toBeHidden();
+  await expect(optimum).toBeVisible();
+  await duration.tap();
+  await expect(labels).toBeHidden();
+  await expect(secondGroup).toHaveAttribute("aria-expanded", "false");
   const history = await page.evaluate(() => ({ ...localStorage }));
   expect(JSON.stringify(history)).not.toContain("WARESS");
   expect(JSON.parse(history[`astrein.result.${date}`])).toEqual({
@@ -209,7 +248,7 @@ test("save the board, answers and qualifying events in play order", async ({
     center,
     answers: ["WASSER", ...solutions.filter((word) => word !== "WASSER")],
     optimal: wartensOptimal,
-    details: { minutes: 1, events: "MRADMAAAAAAAAAAA" },
+    details: { minutes: 1, events: "MRADMMAAAAAAAAAAA" },
   });
 });
 

@@ -84,8 +84,13 @@ test("reopen a completed daily puzzle at its result without replay", async ({
   await expect(page.getByRole("region", { name: "Du" })).toContainText(
     "80 Punkte",
   );
-  await button(page, "Deine Wörter").tap();
-  await expect(page.getByRole("listitem").last()).toHaveText("WESTEN+6");
+  await button(page, "Du und Optimum vergleichen").tap();
+  await expect(
+    page
+      .getByRole("list", { name: "Deine Wörter" })
+      .getByRole("listitem")
+      .last(),
+  ).toHaveText(/^WESTEN\+6(?:80|81)$/);
   await expect(button(page, "Wort prüfen")).toBeHidden();
   await expect(tile(page, "S")).toBeHidden();
   await switchApp(earlierTab, "visible");

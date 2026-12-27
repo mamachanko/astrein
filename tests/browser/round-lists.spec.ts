@@ -119,18 +119,20 @@ test("keep finds beside tablet play and read the inline result when text grows",
   await expect(button(page, "12 Wörter")).toBeDisabled();
   await submit(page, "WARTENS");
 
-  await button(page, "Deine Wörter").tap();
-  const finds = page.getByRole("listitem");
+  await button(page, "Du und Optimum vergleichen").tap();
+  const finds = page
+    .getByRole("list", { name: "Deine Wörter" })
+    .getByRole("listitem");
   await expect(finds).toHaveCount(13);
-  await expect(finds.first()).toHaveText("WASSER+6");
-  await expect(finds.last()).toHaveText("WARTENS+10");
+  await expect(finds.first()).toHaveText("WASSER+66");
+  await expect(finds.last()).toHaveText("WARTENS+1085");
   await finds.last().scrollIntoViewIfNeeded();
   await expect(finds.last()).toBeInViewport({ ratio: 1 });
   const { previous } = pager(page);
   await expect(previous).toBeHidden();
   await page.addStyleTag({ content: ":root {font-size: 200%}" });
   await expect(previous).toBeHidden();
-  await expect(finds.last()).toHaveText("WARTENS+10");
+  await expect(finds.last()).toHaveText("WARTENS+1085");
   await finds.last().scrollIntoViewIfNeeded();
   await expect(finds.last()).toBeInViewport({ ratio: 1 });
   await finds.first().scrollIntoViewIfNeeded();

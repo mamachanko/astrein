@@ -39,8 +39,15 @@ async function expectResult(page: Page) {
     /13\s*Wörter\s*85 Punkte/,
   );
   await expect(page.getByRole("list")).toHaveCount(0);
-  await button(page, "Deine Wörter").tap();
-  await expect(page.getByRole("listitem").last()).toHaveText("WARTENS+10");
+  const comparison = button(page, "Du und Optimum vergleichen");
+  await expect(comparison).toHaveAttribute("aria-expanded", "false");
+  await comparison.tap();
+  await expect(
+    page
+      .getByRole("list", { name: "Deine Wörter" })
+      .getByRole("listitem")
+      .last(),
+  ).toHaveText("WARTENS+1085");
 }
 
 async function finishAnimations(page: Page) {
@@ -189,7 +196,7 @@ test("hidden lists ignore keyboard and touch until the finish is cancelled", asy
   page,
 }) => {
   await finishAt(page, 0.25, 1560);
-  const own = button(page, "Deine Wörter");
+  const own = button(page, "Du und Optimum vergleichen");
   await own.press("Enter");
   await expect(page.getByRole("heading", { name: "Astrein!" })).toBeFocused();
   await page.keyboard.press("Tab");
@@ -201,8 +208,10 @@ test("hidden lists ignore keyboard and touch until the finish is cancelled", asy
   });
   await expect(tile(page, "S")).toBeHidden();
   await own.press("Enter");
-  await expect(button(page, "Deine Wörter")).toBeFocused();
-  await expect(page.getByRole("listitem")).toHaveCount(13);
+  await expect(button(page, "Du und Optimum vergleichen")).toBeFocused();
+  await expect(
+    page.getByRole("list", { name: "Deine Wörter" }).getByRole("listitem"),
+  ).toHaveCount(13);
 });
 
 test("turning on reduced motion interrupts a finish without losing the result", async ({
@@ -234,7 +243,7 @@ test("browsers without Web Animations still show the result", async ({
 
 test.describe("landscape with the list beside play", () => {
   test.use({ viewport: { width: 844, height: 510 } });
-  test("replace the side list with two closed disclosures without stealing focus", async ({
+  test("replace the side list with the closed comparison without stealing focus", async ({
     page,
   }) => {
     await expect(button(page, "Vorige Seite")).toBeEnabled();
