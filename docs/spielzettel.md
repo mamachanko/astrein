@@ -18,15 +18,20 @@ claim about who played.
 A messenger may drop text sent alongside a picture. The game therefore
 prepares a single PNG with readable totals and a QR carrying the round.
 The QR uses high error correction (H), a four-module quiet zone and
-Roswitha’s portrait in the center. The preview, native share sheet and
-download all use the same file, named `Astrein-YYYY-MM-DD.png`.
+Roswitha’s portrait in the center. The native share sheet and the download
+use the same file, named `Astrein-YYYY-MM-DD.png`.
+
+The game draws the picture as soon as a result is on screen, because Safari
+opens the share sheet only during a tap. Tapping the share icon hands over
+the finished file. If the browser cannot share files or refuses, the game
+downloads the file and shows it under the icon to save by hand.
 
 The finish can share the result from memory even if saving fails. History
 shares the stored record without consulting the current dictionary. The
 picture, its description and the first view after a scan hide both lists
 and all optimal figures.
-**Gespielte Wörter anzeigen** reveals the player’s answers alone.
-**Optimale Lösung anzeigen** reveals the example and its figures together.
+**Gespielte Wörter** reveals the player’s answers alone.
+**Optimale Lösung** reveals the example and its figures together.
 Closing it covers the figures again.
 
 ## Recorded round details

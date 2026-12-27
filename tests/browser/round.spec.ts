@@ -339,7 +339,7 @@ for (const [last, points, total, reducedMotion] of [
     await expect(played).toContainText(`${total} Punkte`);
     await expect(played).toContainText(/13\s*Wörter/);
     await expect(finds).toHaveCount(0);
-    await button(page, "Deine Wörter anzeigen").tap();
+    await button(page, "Deine Wörter").tap();
     await expect(finds).toHaveText([
       "WASSER+6",
       "STERNWARTE+10",

@@ -1,7 +1,7 @@
 import type { Board } from "../rules/daily.ts";
 import type { Source } from "../tools/corpus/notices.ts";
 import { openDaily } from "./round/daily-game.ts";
-import { nativePromptOpen, showShare } from "./round/sharing.ts";
+import { nativePromptOpen } from "./round/sharing.ts";
 import { element } from "./round/view.ts";
 
 async function download() {
@@ -39,7 +39,7 @@ export async function dailyGame(message: HTMLElement) {
     try {
       const game = await download();
       message.textContent = "";
-      return { game, round: game.round, share: showShare };
+      return { game, round: game.round };
     } catch {
       message.textContent = "";
       const retry = element<HTMLDialogElement>("#load-error");

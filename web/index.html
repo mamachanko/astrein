@@ -90,15 +90,24 @@
         </button>
       </div>
       <div id="finish">
-        <div id="finish-heading">
-          <p class="result-date"></p>
-          <h2 tabindex="-1">Astrein!</h2>
-        </div>
+        <h2 tabindex="-1">Astrein!</h2>
         <div id="comparison-body">
-          <button id="share-finish" type="button" aria-haspopup="dialog" hidden>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M6 10H3v11h18V10h-3"/></svg>
-            Ergebnis teilen
+          <button id="share-finish" type="button" aria-label="Ergebnis teilen" title="Ergebnis teilen" hidden>
+            <svg aria-hidden="true" viewBox="-40 -40 80 80">
+              <defs>
+                <g id="share-icon">
+                  <circle r="32" fill="currentColor"/>
+                  <path transform="translate(-20 -21)" d="M20 24V5M12 13l8-8 8 8M7 21v13h26V21" stroke="var(--paper)" stroke-width="3.7" fill="none" stroke-linecap="square"/>
+                </g>
+                <g id="sent-icon">
+                  <circle r="32" fill="currentColor"/>
+                  <path d="M-12 0L-4 8L13 -10" stroke="var(--paper)" stroke-width="5" fill="none" stroke-linecap="square"/>
+                </g>
+              </defs>
+              <use href="#share-icon"/>
+            </svg>
           </button>
+          <div id="share-help" role="status"></div>
         </div>
       </div>
       <div id="finds" class="answers"></div>
@@ -108,13 +117,13 @@
       <h2 id="error-title">Das Rätsel konnte nicht geladen werden.</h2>
       <button type="button">Erneut versuchen</button>
     </dialog>
-    <dialog id="today-dialog" aria-labelledby="today-title" aria-describedby="today-warning">
+    <dialog id="today-dialog" tabindex="-1" aria-labelledby="today-title" aria-describedby="today-warning">
       <h2 id="today-title">Rätsel wechseln?</h2>
       <p id="today-warning">Danach kannst du diese Runde nicht mehr fortsetzen.</p>
       <button id="continue" type="button">Weiterspielen</button>
       <button id="switch" type="button">Heute spielen</button>
     </dialog>
-    <dialog id="help-dialog" aria-labelledby="help-title">
+    <dialog id="help-dialog" tabindex="-1" aria-labelledby="help-title">
       <form method="dialog">
         <h2 id="help-title">So geht’s</h2>
         <button type="submit" aria-label="Schließen">×</button>
@@ -138,10 +147,10 @@
         <p><a id="notices" href="https://github.com/mamachanko/astrein/blob/main/corpus/CREDITS.txt">Alle Hinweise zur Bearbeitung und zu den Lizenzen</a></p>
       </details>
     </dialog>
-    <dialog id="result" aria-labelledby="result-title">
+    <dialog id="result" tabindex="-1" aria-labelledby="result-title">
       <form method="dialog">
         <h2 id="result-title">Deine Ergebnisse</h2>
-        <button id="share-saved" hidden type="button" aria-label="Ergebnis teilen" title="Ergebnis teilen" aria-haspopup="dialog">
+        <button id="share-saved" type="button" aria-label="Ergebnis teilen" title="Ergebnis teilen">
           <svg aria-hidden="true" viewBox="-34 -34 68 68"><use href="#share-icon"/></svg>
         </button>
         <button type="submit" aria-label="Schließen">×</button>
@@ -149,28 +158,10 @@
       <select aria-label="Rätseltag"></select>
       <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users can scroll the result while the date and sharing controls stay fixed. -->
       <section id="saved-finish" tabindex="0" aria-label="Gespeichertes Ergebnis">
+        <div id="saved-share-help" role="status"></div>
         <h2 aria-live="polite">Astrein!</h2>
         <div></div>
       </section>
-    </dialog>
-    <dialog id="sharing" aria-label="Dein Ergebnis">
-      <div id="share-content" role="status" aria-atomic="true">
-        <img id="spielzettel" alt="" hidden>
-        <span id="share-status"></span>
-      </div>
-      <form id="share-actions" method="dialog">
-        <button type="submit" aria-label="Zurück" title="Zurück">
-          <svg aria-hidden="true" viewBox="-12 -12 64 64"><path id="back-icon" d="M15 8L4 19l11 11M5 19h17c9 0 13 5 13 13"/></svg>
-        </button>
-        <button id="share" type="button" aria-label="Teilen" title="Teilen">
-          <svg aria-hidden="true" viewBox="-40 -40 80 80">
-            <g id="share-icon">
-              <circle r="32" fill="currentColor"/>
-              <path transform="translate(-20 -21)" d="M20 24V5M12 13l8-8 8 8M7 21v13h26V21" stroke="var(--paper)" stroke-width="3.7" fill="none" stroke-linecap="square"/>
-            </g>
-          </svg>
-        </button>
-      </form>
     </dialog>
     <template id="shared-round">
       <section id="shared-details">
@@ -217,7 +208,7 @@
         </button>
         <output aria-label="Wörterliste" aria-atomic="true"></output>
         <button type="button" class="back" aria-label="Zurück zum Spiel">
-          <svg aria-hidden="true" viewBox="0 0 40 40"><use href="#back-icon"/></svg>
+          <svg aria-hidden="true" viewBox="0 0 40 40"><path d="M15 8L4 19l11 11M5 19h17c9 0 13 5 13 13"/></svg>
         </button>
         <button type="button" class="next" aria-label="Nächste Seite">
           <svg aria-hidden="true" viewBox="0 0 40 40"><path d="M15 9l11 11-11 11"/></svg>

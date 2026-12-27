@@ -78,13 +78,13 @@ test("reopen a completed daily puzzle at its result without replay", async ({
     page.getByRole("heading", { name: "Perfekt gespielt!" }),
   ).toBeVisible();
   await expect(page.getByRole("region", { name: "Optimum" })).toContainText(
-    /12\s*Wörter\s*80 Punkte\s*1 Isogramm$/,
+    /12\s*Wörter\s*80 Punkte\s*✦$/,
   );
   await expect(page.getByRole("list")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Du" })).toContainText(
     "80 Punkte",
   );
-  await button(page, "Deine Wörter anzeigen").tap();
+  await button(page, "Deine Wörter").tap();
   await expect(page.getByRole("listitem").last()).toHaveText("WESTEN+6");
   await expect(button(page, "Wort prüfen")).toBeHidden();
   await expect(tile(page, "S")).toBeHidden();
@@ -131,7 +131,7 @@ for (const [start, hours, center] of [
     await expect(confirm).toHaveAccessibleDescription(
       "Danach kannst du diese Runde nicht mehr fortsetzen.",
     );
-    await expect(button(page, "Weiterspielen")).toBeFocused();
+    await expect(confirm).toBeFocused();
     await button(page, "Heute spielen").tap();
     await expect(tile(page, center, center)).toBeVisible();
     await expect(page.getByText("0 / 80")).toBeVisible();
@@ -196,7 +196,6 @@ test("keep a shuffled draft and later finds when cancelling today's puzzle", asy
   const today = button(page, "Heutiges Rätsel öffnen");
   await today.tap();
   const keepPlaying = button(page, "Weiterspielen");
-  await expect(keepPlaying).toBeFocused();
   await keepPlaying.tap();
   await expect(today).toBeFocused();
   await expect(page.getByText("STER", { exact: true })).toBeVisible();

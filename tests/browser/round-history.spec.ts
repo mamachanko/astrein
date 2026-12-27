@@ -64,14 +64,14 @@ test("review the complete result offline without disturbing today's draft", asyn
   ).toBeVisible();
   for (const name of ["Du", "Optimum"])
     await expect(result.getByRole("region", { name })).toContainText(
-      /12\s*Wörter\s*80 Punkte\s*1 Isogramm$/,
+      /12\s*Wörter\s*80 Punkte\s*✦$/,
     );
   await expect(result.getByRole("list")).toHaveCount(0);
   const own = result.getByRole("button", { name: /Deine Wörter/ });
   const best = result.getByRole("button", { name: /Optimale Lösung/ });
   await expect(own).toHaveAttribute("aria-expanded", "false");
   await best.press("Enter");
-  await expect(best).toHaveAccessibleName("Optimale Lösung ausblenden");
+  await expect(best).toHaveAttribute("aria-expanded", "true");
   const solution = result.getByRole("list", { name: "Optimale Lösung" });
   await expect(solution.getByRole("listitem").first()).toHaveText("WARTENS+10");
   await expect(solution.getByLabel("Isogramm")).toHaveCount(1);
@@ -101,23 +101,17 @@ test("review the complete result offline without disturbing today's draft", asyn
   });
   const open = result.getByRole("button", { name: "Ergebnis teilen" });
   await expect(open).toBeInViewport({ ratio: 1 });
+  const files = () =>
+    sent.evaluate((calls) => calls.map(({ files }) => files?.[0].name));
+  const file = "Astrein-2026-04-10.png";
   await open.press("Enter");
-  const dialog = page.getByRole("dialog", { name: "Dein Ergebnis" });
-  const send = dialog.getByRole("button", { name: "Teilen" });
-  await send.tap();
-  await send.tap();
-  await expect(dialog.getByRole("status")).toHaveText("");
-  await send.tap();
-  expect(
-    await sent.evaluate((calls) => calls.map(({ files }) => files?.[0].name)),
-  ).toEqual([
-    "Astrein-2026-04-10.png",
-    "Astrein-2026-04-10.png",
-    "Astrein-2026-04-10.png",
-  ]);
-  await page.keyboard.press("Escape");
-  await expect(open).toBeFocused();
-  await expect(own).toHaveAccessibleName("Deine Wörter ausblenden");
+  await expect.poll(files).toEqual([file]);
+  await open.tap();
+  await expect.poll(files).toEqual([file, file]);
+  await expect(result.getByRole("status").first()).toBeEmpty();
+  await open.tap();
+  await expect.poll(files).toEqual([file, file, file]);
+  await expect(own).toHaveAttribute("aria-expanded", "true");
   await expect(rows.last()).toHaveText("WARTENS+10");
   expect(requests).toEqual([]);
 
@@ -138,7 +132,7 @@ test("review the complete result offline without disturbing today's draft", asyn
   await page.reload();
   await enter(page, "WE", "E");
   const history = await openHistory(page);
-  await history.getByRole("button", { name: "Deine Wörter anzeigen" }).tap();
+  await history.getByRole("button", { name: "Deine Wörter" }).tap();
   const water = await rowInk(history.getByRole("listitem").first());
   expect(water.accentedLetters).toBe("SS");
 });
@@ -163,7 +157,7 @@ test("history aligns 12 and 7 on one line at 320px with 200% text", async ({
   const best = history.getByRole("region", { name: "Optimum" });
   const played = await comparisonLines(own, "12");
   expect(played.count).toHaveLength(1);
-  expect(played.stats).toHaveLength(2);
+  expect(played.stats).toHaveLength(1);
   expect(await comparisonLines(best, "7")).toEqual(played);
 });
 
@@ -200,7 +194,7 @@ test("a saved finish takes precedence over a stale draft when storage fills up",
   await expect(page.getByRole("region", { name: "Du" })).toContainText(
     "80 Punkte",
   );
-  await button(page, "Deine Wörter anzeigen").tap();
+  await button(page, "Deine Wörter").tap();
   await expect(page.getByRole("listitem").last()).toHaveText("WESTEN+6");
   await expect(button(page, "Wort prüfen")).toBeHidden();
   const history = await openHistory(page);
@@ -256,7 +250,7 @@ test("returning to a finished date keeps the original board and the newer draft"
   await expect(page.getByRole("region", { name: "Du" })).toContainText(
     "81 Punkte",
   );
-  await button(page, "Deine Wörter anzeigen").tap();
+  await button(page, "Deine Wörter").tap();
   expect(
     (await rowInk(page.getByRole("listitem").last())).accentedLetters,
   ).toBe("EE");
@@ -280,7 +274,7 @@ test("keep a completed day from before the update when the corpus changes", asyn
     "10.04.2026",
     "29.03.2026",
   ]);
-  const own = result.getByRole("button", { name: "Deine Wörter anzeigen" });
+  const own = result.getByRole("button", { name: "Deine Wörter" });
   await own.tap();
   const first = result.getByRole("listitem").first();
   await expect(first).toHaveText("ERNST+5");
@@ -290,15 +284,15 @@ test("keep a completed day from before the update when the corpus changes", asyn
   await expect(result.getByRole("list")).toHaveCount(0);
   await expect(result.getByRole("heading", { name: "Astrein!" })).toBeVisible();
   const player = result.getByRole("region", { name: "Du" });
-  await expect(player).toContainText(/13\s*Wörter\s*81 Punkte\s*1 Isogramm$/);
+  await expect(player).toContainText(/13\s*Wörter\s*81 Punkte\s*✦$/);
   await expect(result.getByRole("region", { name: "Optimum" })).toContainText(
-    /12\s*Wörter\s*80 Punkte\s*1 Isogramm$/,
+    /12\s*Wörter\s*80 Punkte\s*✦$/,
   );
   await own.press("Enter");
   expect((await rowInk(first)).accentedLetters).toBe("E");
   await page.setViewportSize({ width: 844, height: 390 });
   await page.addStyleTag({ content: ":root {font-size: 200%}" });
-  await result.getByRole("button", { name: "Optimale Lösung anzeigen" }).tap();
+  await result.getByRole("button", { name: "Optimale Lösung" }).tap();
   const last = result
     .getByRole("list", { name: "Optimale Lösung" })
     .getByRole("listitem")
@@ -313,7 +307,7 @@ test("keep a completed day from before the update when the corpus changes", asyn
 
   await date.selectOption("10.04.2026");
   await expect(result.getByRole("list")).toHaveCount(0);
-  await expect(player).toContainText(/12\s*Wörter\s*80 Punkte\s*1 Isogramm$/);
+  await expect(player).toContainText(/12\s*Wörter\s*80 Punkte\s*✦$/);
   await expect(
     result.getByRole("heading", { name: "Perfekt gespielt!" }),
   ).toBeInViewport({ ratio: 1 });
@@ -324,7 +318,7 @@ test("keep a completed day from before the update when the corpus changes", asyn
     [320, 568],
   ]) {
     await page.setViewportSize({ width, height });
-    const totals = player.getByText(/Isogramm/);
+    const totals = player.getByText(/Punkte/);
     const spacing = await totals.evaluate((node) => {
       const { fontSize, lineHeight } = getComputedStyle(node);
       return parseFloat(lineHeight) / parseFloat(fontSize);
@@ -357,7 +351,7 @@ test("keep a completed day from before the update when the corpus changes", asyn
     expect(labelFits).toBe(true);
     await own.tap();
     await expect(first).toHaveText("ERNST+5");
-    await result.getByRole("button", { name: "Deine Wörter ausblenden" }).tap();
+    await result.getByRole("button", { name: "Deine Wörter" }).tap();
     await expect(first).toBeHidden();
     expect(await result.evaluate((node) => node.scrollWidth)).toBe(
       await result.evaluate((node) => node.clientWidth),
@@ -413,7 +407,7 @@ test("ignore damaged and unfinished results without losing a new finish", async 
   const result = await openHistory(page);
   await expect(result.getByRole("option")).toHaveText(["10.04.2026"]);
   await expect(result.getByRole("region", { name: "Du" })).toContainText(
-    /12\s*Wörter\s*80 Punkte\s*1 Isogramm$/,
+    /12\s*Wörter\s*80 Punkte\s*✦$/,
   );
 });
 
@@ -439,16 +433,15 @@ test("an older result keeps its words and share action without inventing an opti
     await expect(
       view.getByRole("button", { name: /Optimale Lösung/ }),
     ).toHaveCount(0);
-    await view.getByRole("button", { name: "Deine Wörter anzeigen" }).tap();
+    await view.getByRole("button", { name: "Deine Wörter" }).tap();
     await expect(view.getByRole("listitem").last()).toHaveText("WARTENS+10");
     await expect(view.getByText("Spielverlauf · 7 Min.")).toBeVisible();
     await view.getByRole("button", { name: "Ergebnis teilen" }).tap();
     await expect(
-      page.getByRole("img", {
+      view.getByRole("img", {
         name: /10.04.2026, 80 Punkte, 12 Wörter, 1 Isogramm/,
       }),
     ).toBeVisible();
-    await button(page, "Zurück").tap();
   }
   await checkLegacy(page.getByRole("main"));
   await checkLegacy(await openHistory(page));

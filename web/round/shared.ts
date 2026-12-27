@@ -1,6 +1,6 @@
 import { countIsograms } from "../../rules/round.ts";
 import type { Spielzettel } from "../../rules/spielzettel.ts";
-import { finishColumn, wordDisclosure } from "./comparison.ts";
+import { finishColumn, roundDisclosure, wordDisclosure } from "./comparison.ts";
 import { readSpielzettel } from "./spielzettel-url.ts";
 import {
   element,
@@ -51,7 +51,6 @@ async function render(route: string) {
   const date = element<HTMLTimeElement>("time");
   date.dateTime = record.date;
   date.textContent = germanDate(record.date);
-  showDetails(record.details);
   if (optimal) {
     const panel = element(".comparison");
     const cover = element("section", panel);
@@ -64,8 +63,12 @@ async function render(route: string) {
         else revealed.replaceWith(cover);
       }),
     );
+    if (!record.details) return showDetails(null);
+    details.remove();
+    element("#shared-result").append(roundDisclosure(record.details));
     return;
   }
+  showDetails(record.details);
   element("#score").textContent = `${score} Punkte`;
   element("#shared-count").textContent = wordCount(answers.length);
   const isograms = countIsograms(answers);

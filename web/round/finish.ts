@@ -1,23 +1,26 @@
+const winningWordHold = 1000;
 const duration = 900;
 const effects = ["Blende", "Fallen", "Fächer", "Welle", "Stapel", "Seite"];
 
 interface Finish {
   main: HTMLElement;
+  title: HTMLElement;
   board: HTMLFieldSetElement;
   progress: HTMLElement;
   draft: HTMLElement;
   actions: HTMLElement;
-  heading: HTMLElement;
+  finish: HTMLElement;
   results: HTMLElement;
 }
 
 export function playFinish({
   main,
+  title,
   board,
   progress,
   draft,
   actions,
-  heading,
+  finish,
   results,
 }: Finish) {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -31,10 +34,11 @@ export function playFinish({
     start: number,
     span: number,
     easing = "cubic-bezier(.2,0,0,1)",
+    wait = winningWordHold,
   ) {
     animations.push(
       node.animate(frames, {
-        delay: start * duration,
+        delay: wait + start * duration,
         duration: span * duration,
         easing,
         fill: "both",
@@ -43,8 +47,9 @@ export function playFinish({
   }
 
   const fade = [{ opacity: 1 }, { opacity: 0 }];
-  move(actions, fade, 0, 0.18);
-  move(draft, fade, 0.27, 0.25);
+  move(actions, fade, 0, 0.18, undefined, 0);
+  move(draft, fade, 0, 0.25);
+  if (progress.parentElement) move(progress.parentElement, fade, 0, 0.25);
 
   const bounds = main.getBoundingClientRect();
   const bar = progress.getBoundingClientRect();
@@ -152,11 +157,9 @@ export function playFinish({
     { opacity: 0, transform: blend ? "none" : "translateY(9px)" },
     { opacity: 1, transform: "none" },
   ];
-  if (progress.parentElement)
-    move(progress.parentElement, fade, blend ? 0.32 : 0.48, 0.15);
-  move(heading, reveal, blend ? 0.41 : 0.62, blend ? 0.42 : 0.36);
   results.inert = true;
-  move(results, reveal, blend ? 0.48 : 0.72, blend ? 0.42 : 0.28);
+  // Every tile has left by now, whichever effect was drawn.
+  move(finish, reveal, blend ? 0.62 : 0.86, 0.45);
 
   const listeners = new AbortController();
   function done() {
@@ -168,5 +171,25 @@ export function playFinish({
   }
   reducedMotion.addEventListener("change", done, { signal: listeners.signal });
   window.addEventListener("resize", done, { signal: listeners.signal });
-  Promise.all(animations.map((a) => a.finished)).then(done, done);
+  // Landscape moves the header. Slide the logo and the dog, which scale differently.
+  const images = [...title.querySelectorAll("img")];
+  Promise.all(animations.map((a) => a.finished)).then(() => {
+    const before = images.map((image) => image.getBoundingClientRect());
+    done();
+    for (const [i, image] of images.entries()) {
+      const from = before[i];
+      const to = image.getBoundingClientRect();
+      const x = from.x + from.width / 2 - (to.x + to.width / 2);
+      const y = from.y + from.height / 2 - (to.y + to.height / 2);
+      const scale = from.width / to.width;
+      if (!x && !y && scale === 1) continue;
+      image.animate(
+        [
+          { transform: `translate(${x}px, ${y}px) scale(${scale})` },
+          { transform: "none" },
+        ],
+        { duration: 300, easing: "cubic-bezier(.2,0,0,1)" },
+      );
+    }
+  }, done);
 }

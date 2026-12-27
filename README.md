@@ -7,21 +7,22 @@ date and the word list credits. Saved results stay in this browser.
 
 ## Share a result
 
-After finishing, tap **Ergebnis teilen**. For a past result, tap the
-title, open **Deine Ergebnisse**, choose the date and tap the share icon.
-Both open the same **Spielzettel**, even offline. Check the date and totals,
-then tap **Teilen** to send the picture or **Zurück** to go back. Cancelling
-leaves the preview ready for another try. If the browser cannot share files,
-**Teilen** downloads the PNG to attach yourself. If sharing fails, press and
-hold the picture or right-click it to save it.
+After finishing, tap the share icon under your result. For a past result,
+tap the title, open **Deine Ergebnisse**, choose the date and tap the same
+icon. One tap opens the system share sheet with the **Spielzettel**, even
+offline. The sheet shows the picture before you send it. Cancelling leaves
+the result as it was. If the browser cannot share files or sharing fails,
+the game downloads the PNG and shows it under the icon. Attach the download
+yourself, or press and hold the picture to save it.
 
 If the game warns that it couldn't save your result, share it before leaving
 the finish screen. You can still save the picture.
 
 Scanning the QR opens a read-only result with the optimum covered.
-**Gespielte Wörter anzeigen** reveals the answers in order. **Optimale
-Lösung anzeigen** reveals one optimal example and its totals. Close it to
-cover the totals again. Older tickets have **Wörter zeigen** and no example.
+**Gespielte Wörter** reveals the answers in order. **Optimale Lösung**
+reveals one optimal example and its totals. Close it to cover the totals
+again. **Spielverlauf** holds the round details. Older tickets have
+**Wörter zeigen** and no example.
 Looking at a result leaves your own game untouched.
 **Anyone with the picture can recover the words and recorded round details.**
 See [how Roswitha reads a Spielzettel offline](docs/spielzettel.md).
@@ -137,10 +138,11 @@ deployment check, check out the deployed commit, build it and run
    synthetic daily round in Safari. Note the date, both sets of totals,
    both word lists in order and the round details. Leave a different
    game with an accepted answer and a partial word on the receiving device.
-2. Tap **Ergebnis teilen**. Check the preview and its VoiceOver description
-   for the date and player totals only. Tap **Teilen** and use Signal’s
-   Note to Self or a private test conversation. Check that one picture
-   arrives and that its date and totals are legible at chat size.
+2. Tap the share icon once. VoiceOver reads it as **Ergebnis teilen**. Check
+   that the share sheet opens at once with one picture. Cancel, check that
+   the result looks unchanged and tap again. Use Signal’s Note to Self or a
+   private test conversation. Check that one picture arrives, that it shows
+   the date and player totals only and that both are legible at chat size.
 3. Scan the received image with the other phone. Check that the optimum
    is covered and both lists are closed. Open the played list alone, then
    both. Compare the words, points, totals and details with the finish.

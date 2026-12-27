@@ -41,7 +41,7 @@ deployed HTML and manifest with the live site. It runs the site checks on
 the selected game. The browser uses the deployed game to finish one round,
 then starts a second, types a draft and shuffles the letters. After switching
 to the selected game, it reloads offline, checks the draft and order, opens
-the older result and previews the Spielzettel. It must finish the saved
+the older result and shares the Spielzettel. It must finish the saved
 round with the original solutions and play the next day from the restored
 game’s own data.
 

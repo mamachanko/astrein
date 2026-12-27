@@ -30,27 +30,25 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-async function openPreview(page: Page) {
+const shareButton = (page: Page) =>
+  page.getByRole("main").getByRole("button", { name: "Ergebnis teilen" });
+
+async function finishRound(page: Page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.setFixedTime(new Date("2026-04-10T12:00:00Z"));
   await page.goto("/");
   for (const word of sample.answers) await submit(page, word);
-  await button(page, "Ergebnis teilen").tap();
-  return page.getByRole("dialog", { name: "Dein Ergebnis" });
 }
 
-test("unavailable or failed file sharing offers the same picture for saving and allows a retry", async ({
+test("unavailable or failed file sharing offers one picture for saving and allows a retry", async ({
   page,
 }) => {
-  const dialog = await openPreview(page);
-  const image = dialog.getByRole("img", { name: /80 Punkte/ });
-  await expect(image).toBeVisible();
-  const src = await image.getAttribute("src");
-  const png = await image.evaluate(async (img: HTMLImageElement) =>
-    Array.from(new Uint8Array(await (await fetch(img.src)).arrayBuffer())),
-  );
-  const status = dialog.getByRole("status");
-  const send = button(page, "Teilen");
+  await finishRound(page);
+  const share = shareButton(page);
+  const status = page.getByRole("main").getByRole("status").last();
+  const picture = status.getByRole("img", {
+    name: "Astrein, 10.04.2026, 80 Punkte, 12 Wörter, 1 Isogramm",
+  });
   for (const outcome of ["unavailable", "unsupported", "failed", "success"]) {
     const calls = await page.evaluateHandle((outcome) => {
       const calls: ShareData[] = [];
@@ -73,65 +71,126 @@ test("unavailable or failed file sharing offers the same picture for saving and 
       });
       return calls;
     }, outcome);
-    if (outcome !== "success") {
+    if (outcome === "success") {
+      await share.tap();
+      await expect(status).toHaveText("Geteilt");
+      await expect(picture).toHaveCount(0);
+    } else {
       const download = page.waitForEvent("download");
-      await send.press("Enter");
+      await share.press("Enter");
       const saved = await download;
       expect(saved.suggestedFilename()).toBe("Astrein-2026-04-10.png");
+      await expect(status).toContainText("speichern");
+      await expect(picture).toBeVisible();
+      await expect(picture).toHaveCSS("pointer-events", "auto");
+      const png = await picture.evaluate(async (img: HTMLImageElement) =>
+        Array.from(new Uint8Array(await (await fetch(img.src)).arrayBuffer())),
+      );
       expect(await readFile(await saved.path())).toEqual(Buffer.from(png));
-    } else await send.tap();
+    }
     if (outcome === "failed") {
       await page.setViewportSize({ width: 320, height: 400 });
       await page.addStyleTag({ content: ":root {font-size: 200%}" });
-      await expect(status).toBeInViewport({ ratio: 1 });
-      await expect(send).toBeInViewport({ ratio: 1 });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(320);
     }
-    await expect(status).toHaveText(outcome === "success" ? "" : /speichern/);
-    await expect(image).toHaveAttribute("src", src ?? "");
-    await expect(image).toHaveCSS("pointer-events", "auto");
     expect(await calls.evaluate((calls) => calls.length)).toBe(
       outcome === "failed" || outcome === "success" ? 1 : 0,
     );
   }
 });
 
-test("the two controls and passive preview stay usable with large text after midnight", async ({
+test("a picture that cannot be drawn says so and works on the next tap", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const draw = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = (callback) => {
+      HTMLCanvasElement.prototype.toBlob = draw;
+      callback(null);
+    };
+  });
+  await finishRound(page);
+  const status = page.getByRole("main").getByRole("status").last();
+  await shareButton(page).tap();
+  await expect(status).toContainText("versuche es erneut");
+  const download = page.waitForEvent("download");
+  await shareButton(page).tap();
+  expect((await download).suggestedFilename()).toBe("Astrein-2026-04-10.png");
+});
+
+test("tapping again while the picture is being drawn still shares it once", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const draw = HTMLCanvasElement.prototype.toBlob;
+    const ready = new Promise((resolve) =>
+      window.addEventListener("ready", resolve, { once: true }),
+    );
+    HTMLCanvasElement.prototype.toBlob = async function (...args) {
+      await ready;
+      draw.apply(this, args);
+    };
+  });
+  await finishRound(page);
+  const calls = await page.evaluateHandle(() => {
+    const calls: ShareData[] = [];
+    Object.defineProperties(navigator, {
+      canShare: { value: () => true },
+      share: { value: async (data: ShareData) => calls.push(data) },
+    });
+    return calls;
+  });
+  await shareButton(page).tap();
+  await shareButton(page).tap();
+  await page.evaluate(() => window.dispatchEvent(new Event("ready")));
+  await expect(page.getByRole("main").getByRole("status").last()).toHaveText(
+    "Geteilt",
+  );
+  expect(await calls.evaluate((calls) => calls.length)).toBe(1);
+});
+
+test("one tap opens the share sheet after midnight, and the button stays reachable with large text", async ({
   page,
 }) => {
   await page.clock.install({ time: new Date("2026-04-10T21:58:00Z") });
   await page.goto("/");
   for (const word of sample.answers.slice(0, -1)) await submit(page, word);
-  const open = button(page, "Ergebnis teilen");
-  await expect(open).toBeHidden();
+  const share = shareButton(page);
+  await expect(share).toBeHidden();
   await page.clock.pauseAt(new Date("2026-04-10T22:00:00Z"));
   await enter(page, "WARTENS");
   await button(page, "Wort prüfen").evaluate((check) => {
     (check as HTMLButtonElement).click();
     for (const animation of document.getAnimations()) animation.pause();
   });
-  await expect(open).toBeHidden();
+  await expect(share).toBeHidden();
   await expect(
     page.getByRole("heading", { name: "Perfekt gespielt!" }),
   ).toBeFocused();
   await page.evaluate(() => {
     for (const animation of document.getAnimations()) animation.finish();
   });
-  await open.scrollIntoViewIfNeeded();
-  await expect(open).toBeInViewport({ ratio: 1 });
-  await open.press("Enter");
-  const dialog = page.getByRole("dialog", { name: "Dein Ergebnis" });
-  const image = dialog.getByRole("img", { name: /10.04.2026, 80 Punkte/ });
-  const back = button(page, "Zurück");
-  const send = button(page, "Teilen");
-  await expect(image).toBeVisible();
-  await expect(dialog.getByRole("button")).toHaveCount(2);
-  await expect(dialog.getByRole("link")).toHaveCount(0);
-  await expect(dialog.getByRole("textbox")).toHaveCount(0);
-  await expect(back).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(send).toBeFocused();
-  await image.tap();
-  await expect(dialog).toBeVisible();
+  await expect(share).toHaveText("");
+  const files = await page.evaluateHandle(() => {
+    const files: string[] = [];
+    Object.defineProperties(navigator, {
+      canShare: { value: () => true },
+      share: {
+        value: async (data: ShareData) => {
+          files.push(...(data.files ?? []).map(({ name }) => name));
+        },
+      },
+    });
+    return files;
+  });
+  await share.press("Enter");
+  await expect
+    .poll(() => files.evaluate((names) => [...names]))
+    .toEqual(["Astrein-2026-04-10.png"]);
+  await expect(share).toBeFocused();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   for (const [width, height, size] of [
     [320, 568, 100],
     [320, 400, 200],
@@ -141,22 +200,12 @@ test("the two controls and passive preview stay usable with large text after mid
   ]) {
     await page.setViewportSize({ width, height });
     await page.addStyleTag({ content: `:root {font-size: ${size}%}` });
-    await expect(image).toBeInViewport({ ratio: 1 });
-    const picture = await image.boundingBox();
-    if (!picture) throw new Error("Missing picture");
-    for (const action of [back, send]) {
-      await expect(action).toBeInViewport({ ratio: 1 });
-      const box = await action.boundingBox();
-      if (!box) throw new Error("Missing action");
-      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
-      expect(
-        picture.y + picture.height <= box.y ||
-          picture.x + picture.width <= box.x,
-      ).toBe(true);
-    }
+    await share.scrollIntoViewIfNeeded();
+    await expect(share).toBeInViewport({ ratio: 1 });
+    const box = await share.boundingBox();
+    if (!box) throw new Error("Missing share button");
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
   }
-  await back.press("Enter");
-  await expect(open).toBeFocused();
 });
 
 test("cancelling the share sheet after midnight keeps yesterday's result until an app switch", async ({
@@ -164,21 +213,27 @@ test("cancelling the share sheet after midnight keeps yesterday's result until a
 }) => {
   const downloads: string[] = [];
   page.on("download", (file) => downloads.push(file.suggestedFilename()));
-  const dialog = await openPreview(page);
+  await finishRound(page);
   await page.clock.setFixedTime(new Date("2026-04-10T22:00:00Z"));
-  await page.evaluate(() => {
+  const cancelled = await page.evaluateHandle(() => {
+    const cancelled: string[] = [];
     Object.defineProperty(navigator, "canShare", { value: () => true });
     Object.defineProperty(navigator, "share", {
       value: async () => {
         window.dispatchEvent(new FocusEvent("blur"));
         window.dispatchEvent(new FocusEvent("focus"));
+        cancelled.push("sheet");
         throw new DOMException("Cancelled", "AbortError");
       },
     });
+    return cancelled;
   });
-  await button(page, "Teilen").tap();
-  await expect(dialog.getByRole("status")).toHaveText("");
-  await expect(dialog.getByRole("img", { name: /10.04.2026/ })).toBeVisible();
+  await shareButton(page).tap();
+  await expect.poll(() => cancelled.evaluate((list) => list.length)).toBe(1);
+  await expect(page.getByRole("main").getByRole("status").last()).toBeEmpty();
+  await expect(
+    page.getByRole("heading", { name: "Perfekt gespielt!" }),
+  ).toBeVisible();
   await switchApp(page, "hidden");
   await switchApp(page, "visible");
   await expect(tile(page, "H", "H")).toBeVisible();
@@ -189,7 +244,9 @@ test("a late share failure cannot interrupt a different result or today's draft"
   page,
 }) => {
   test.slow();
-  await openPreview(page);
+  const downloads: string[] = [];
+  page.on("download", (file) => downloads.push(file.suggestedFilename()));
+  await finishRound(page);
   await page.clock.setFixedTime(new Date("2026-03-29T12:00:00Z"));
   await page.reload();
   for (const word of sample.answers) await submit(page, word, "E");
@@ -197,26 +254,29 @@ test("a late share failure cannot interrupt a different result or today's draft"
   await page.reload();
   await enter(page, "HAM", "H");
   const history = await openHistory(page);
-  const open = history.getByRole("button", { name: "Ergebnis teilen" });
-  await open.tap();
   const sheet = await page.evaluateHandle(() => {
     const request = Promise.withResolvers<void>();
+    const sheet = { files: [] as string[], reject: request.reject };
     Object.defineProperty(navigator, "canShare", { value: () => true });
-    Object.defineProperty(navigator, "share", { value: () => request.promise });
-    return request;
+    Object.defineProperty(navigator, "share", {
+      value: (data: ShareData) => {
+        sheet.files.push(...(data.files ?? []).map(({ name }) => name));
+        return request.promise;
+      },
+    });
+    return sheet;
   });
-  await button(page, "Teilen").tap();
-  await page.keyboard.press("Escape");
+  await history.getByRole("button", { name: "Ergebnis teilen" }).tap();
+  await expect
+    .poll(() => sheet.evaluate(({ files }) => [...files]))
+    .toEqual(["Astrein-2026-04-10.png"]);
   await history.getByRole("combobox").selectOption("29.03.2026");
-  await open.tap();
-  const dialog = page.getByRole("dialog", { name: "Dein Ergebnis" });
-  await expect(dialog.getByRole("img", { name: /29.03.2026/ })).toBeVisible();
-  await sheet.evaluate((request) =>
-    request.reject(new DOMException("Denied", "NotAllowedError")),
+  await sheet.evaluate(({ reject }) =>
+    reject(new DOMException("Denied", "NotAllowedError")),
   );
-  await expect(dialog.getByRole("status")).toHaveText("");
-  await expect(button(page, "Zurück")).toBeFocused();
-  await page.keyboard.press("Escape");
+  await expect(history.getByRole("status").first()).toBeEmpty();
+  await expect(history.getByRole("img", { name: /10.04.2026/ })).toHaveCount(0);
+  expect(downloads).toEqual([]);
   await page.keyboard.press("Escape");
   await button(page, "Schließen").tap();
   await expect(page.getByText("HAM", { exact: true })).toBeVisible();

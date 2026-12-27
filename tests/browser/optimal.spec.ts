@@ -37,19 +37,18 @@ test("finish against the original dictionary after a download and Berlin midnigh
   await page.reload();
   for (const word of [...high, "WARTENS"]) await submit(page, word);
   await expect(page.getByText("Optimum")).toHaveCount(0);
-  await expect(button(page, "Optimale Lösung anzeigen")).toHaveCount(0);
+  await expect(button(page, "Optimale Lösung")).toHaveCount(0);
   await page.clock.setFixedTime(new Date("2026-03-30T22:01:00Z"));
   await submit(page, "WARNEST");
   await expect(
     page.getByRole("heading", { name: "Perfekt gespielt!" }),
   ).toBeFocused();
-  await expect(page.getByText("Dein Ergebnis · 30.03.2026")).toBeVisible();
   for (const name of ["Du", "Optimum"]) {
     const column = page.getByRole("region", { name, exact: true });
-    await expect(column).toContainText(/7\s*Wörter\s*81 Punkte\s*2 Isogramme/);
+    await expect(column).toContainText(/7\s*Wörter\s*81 Punkte\s*✦✦/);
   }
   await expect(button(page, "Ergebnis teilen")).toBeVisible();
-  await button(page, "Optimale Lösung anzeigen").tap();
+  await button(page, "Optimale Lösung").tap();
   const solution = page.getByRole("list", { name: "Optimale Lösung" });
   await expect(solution.getByRole("listitem")).toHaveText(optimalRows);
 });
@@ -67,17 +66,15 @@ test("inspect either word list independently after missing the optimum by one po
     await submit(page, word);
   await expect(page.getByRole("heading", { name: "Astrein!" })).toBeFocused();
   await expect(page.getByRole("region", { name: "Du" })).toContainText(
-    /7\s*Wörter\s*80 Punkte\s*2 Isogramme/,
+    /7\s*Wörter\s*80 Punkte\s*✦✦/,
   );
   const own = page.getByRole("button", { name: /Deine Wörter/ });
   const best = page.getByRole("button", { name: /Optimale Lösung/ });
   for (const toggle of [own, best]) {
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await expect(toggle).toHaveAccessibleName(/anzeigen$/);
   }
   await expect(page.getByRole("list")).toHaveCount(0);
   await best.press("Enter");
-  await expect(best).toHaveAccessibleName("Optimale Lösung ausblenden");
   await expect(best).toHaveAttribute("aria-expanded", "true");
   const solution = page.getByRole("list", { name: "Optimale Lösung" });
   await expect(solution.getByRole("listitem")).toHaveText(optimalRows);
@@ -86,7 +83,7 @@ test("inspect either word list independently after missing the optimum by one po
     solution.getByRole("listitem").filter({ has: marker }),
   ).toHaveText(["WARNEST+10", "WARTENS+10"]);
   await own.tap();
-  await expect(own).toHaveAccessibleName("Deine Wörter ausblenden");
+  await expect(own).toHaveAttribute("aria-expanded", "true");
   const played = page.getByRole("list", { name: "Deine Wörter" });
   await expect(played.getByRole("listitem").last()).toHaveText("TESTSTART+9");
   await expect(solution).toBeVisible();
@@ -113,11 +110,11 @@ test("one fewer isogram breaks a tie at 81 points and stays aligned at 200% text
   await page.addStyleTag({ content: ":root {font-size: 200%}" });
   const own = page.getByRole("region", { name: "Du" });
   const best = page.getByRole("region", { name: "Optimum" });
-  await expect(own).toContainText(/7\s*Wörter\s*81 Punkte\s*1 Isogramm$/);
-  await expect(best).toContainText(/7\s*Wörter\s*81 Punkte\s*2 Isogramme$/);
+  await expect(own).toContainText(/7\s*Wörter\s*81 Punkte\s*✦$/);
+  await expect(best).toContainText(/7\s*Wörter\s*81 Punkte\s*✦✦$/);
   await page.evaluate(() => document.fonts.ready);
   const played = await comparisonLines(own, "7");
   expect(played.count).toHaveLength(1);
-  expect(played.stats).toHaveLength(2);
+  expect(played.stats).toHaveLength(1);
   expect(await comparisonLines(best, "7")).toEqual(played);
 });

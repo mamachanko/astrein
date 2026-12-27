@@ -33,7 +33,7 @@ for (const puzzle of dailyExamples.slice(0, 2)) {
     const played = page.getByRole("region", { name: "Du" });
     const best = page.getByRole("region", { name: "Optimum" });
     await expect(played).toContainText(`${puzzle.points} Punkte`);
-    await expect(best).toContainText(/12\s*Wörter\s*80 Punkte\s*1 Isogramm/);
+    await expect(best).toContainText(/12\s*Wörter\s*80 Punkte\s*✦/);
     for (const [width, height, size] of [
       [320, 400, 100],
       [320, 480, 200],
@@ -56,7 +56,7 @@ for (const puzzle of dailyExamples.slice(0, 2)) {
           return range.getClientRects().length;
         }),
       ).toBe(1);
-      await button(page, "Deine Wörter anzeigen").tap();
+      await button(page, "Deine Wörter").tap();
       const last = page.getByRole("listitem").last();
       await expect(last).toHaveText("WESTEN+6");
       await last.scrollIntoViewIfNeeded();
@@ -64,7 +64,7 @@ for (const puzzle of dailyExamples.slice(0, 2)) {
       expect((await rowInk(last)).accentedLetters).toBe(
         puzzle.center === "E" ? "EE" : "S",
       );
-      await button(page, "Optimale Lösung anzeigen").tap();
+      await button(page, "Optimale Lösung").tap();
       await expect(page.getByRole("list")).toHaveCount(2);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
@@ -72,8 +72,8 @@ for (const puzzle of dailyExamples.slice(0, 2)) {
       const share = button(page, "Ergebnis teilen");
       await share.scrollIntoViewIfNeeded();
       await expect(share).toBeInViewport({ ratio: 1 });
-      await button(page, "Optimale Lösung ausblenden").tap();
-      await button(page, "Deine Wörter ausblenden").tap();
+      await button(page, "Optimale Lösung").tap();
+      await button(page, "Deine Wörter").tap();
     }
   });
 }
@@ -161,7 +161,7 @@ for (const [width, height] of [
   });
 }
 
-test("keep the play row through review, completion and sharing", async ({
+test("keep the play row through review and the check button's size for sharing", async ({
   page,
 }) => {
   const puzzle = dailyExamples[1];
@@ -193,17 +193,10 @@ test("keep the play row through review, completion and sharing", async ({
     for (const letter of word) await tile(page, letter).press("Enter");
     await button(page, "Wort prüfen").press("Enter");
   }
-  await expect(button(page, "Deine Wörter anzeigen")).toBeVisible();
-  await button(page, "Ergebnis teilen").tap();
-  for (const [i, name] of ["Zurück", "Teilen"].entries()) {
-    const action = button(page, name);
-    await expect(action).toBeInViewport({ ratio: 1 });
-    expect.soft(await action.boundingBox(), name).toEqual(boxes[i * 2]);
-  }
-  await button(page, "Zurück").tap();
-  await expect(
-    page.getByRole("dialog", { name: "Dein Ergebnis" }),
-  ).toBeHidden();
+  await expect(button(page, "Deine Wörter")).toBeVisible();
+  const share = await button(page, "Ergebnis teilen").boundingBox();
+  expect(share?.width).toBeCloseTo(check.width);
+  expect(share?.height).toBeCloseTo(check.height);
 });
 
 test("the 17-letter draft uses the short phone's width without shifting the board", async ({
