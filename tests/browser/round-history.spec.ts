@@ -415,6 +415,26 @@ test("keep a completed day from before the update when the corpus changes", asyn
     result.getByRole("heading", { name: "Perfekt gespielt!" }),
   ).toBeInViewport({ ratio: 1 });
 
+  async function tapComparisonChevron() {
+    const { x, y, touchAreaIsClear } = await own.evaluate((button) => {
+      button.scrollIntoView({ block: "center", behavior: "instant" });
+      const bounds = button.getBoundingClientRect();
+      const marker = getComputedStyle(button, "::before");
+      const x = bounds.left + parseFloat(marker.left);
+      const y = bounds.top + parseFloat(marker.top);
+      // Hit-test a 44px square around the chevron through the scrollport.
+      const offsets = [-22, 0, 22];
+      const touchAreaIsClear = offsets.every((dx) =>
+        offsets.every((dy) =>
+          button.contains(document.elementFromPoint(x + dx, y + dy)),
+        ),
+      );
+      return { x, y, touchAreaIsClear };
+    });
+    expect(touchAreaIsClear, "44px touch area around the chevron").toBe(true);
+    await page.touchscreen.tap(x, y);
+  }
+
   for (const [width, height] of [
     [568, 320],
     [320, 400],
@@ -434,16 +454,9 @@ test("keep a completed day from before the update when the corpus changes", asyn
       result.getByRole("button", { name: "Schließen" }),
     ).toBeInViewport({ ratio: 1 });
     await expect(date).toBeInViewport({ ratio: 1 });
-    // Nearest-edge scrolling can leave half a pixel outside the saved result.
-    await own.evaluate((button) =>
-      button.scrollIntoView({ block: "center", behavior: "instant" }),
-    );
-    await expect(own).toBeInViewport({ ratio: 0.5 });
-    await own.tap();
+    await tapComparisonChevron();
     await expect(first).toHaveText("ERNST+55");
-    await result
-      .getByRole("button", { name: "Du und Optimum vergleichen" })
-      .tap();
+    await tapComparisonChevron();
     await expect(first).toBeHidden();
     expect(await result.evaluate((node) => node.scrollWidth)).toBe(
       await result.evaluate((node) => node.clientWidth),
