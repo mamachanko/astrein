@@ -1,17 +1,12 @@
-import { gzipSync } from "node:zlib";
 import { expect, test } from "@playwright/test";
 import {
   comparisonSpielzettel as comparison,
   sampleSpielzettel as sample,
 } from "../spielzettel.ts";
 import { dailyExamples, exampleGame } from "../daily-examples.ts";
-import { button, enter, submit } from "./play-round.ts";
+import { button, enter, link, submit } from "./play-round.ts";
 
 test.use({ hasTouch: true });
-
-function link(record: unknown, route = 1) {
-  return `/?runde=${route}#z=${gzipSync(JSON.stringify(record)).toString("base64url")}`;
-}
 
 test("a shared round opens without game data and reveals its words on request", async ({
   page,

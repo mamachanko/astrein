@@ -25,13 +25,10 @@ export async function prepareOffline(
       if (worker.state === "redundant") return show(false);
       if (worker.state !== "activated") return;
       const { port1, port2 } = new MessageChannel();
-      port1.onmessage = ({ data }) => {
+      port1.onmessage = async ({ data }) => {
         port1.close();
+        if (data === true && (await newVersionReady())) offerVersion();
         show(data === true);
-        if (data === true)
-          void newVersionReady().then((ready) => {
-            if (ready) offerVersion();
-          });
       };
       worker.postMessage("prepare", [port2]);
     };

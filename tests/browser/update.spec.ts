@@ -1,12 +1,13 @@
 import { hash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { gzipSync } from "node:zlib";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { dailyExamples, exampleGame } from "../daily-examples.ts";
 import {
   button,
+  denyWrites,
   enter,
   helpButton,
+  link,
   openHistory,
   submit,
   switchApp,
@@ -25,12 +26,14 @@ const notice = "Neue Version da! · Neu laden";
 const sharedNotice = "Neue Version da! Neu laden?";
 const digest = (body: string) => `sha256-${hash("sha256", body, "base64")}`;
 
-// Replace the page, the game data and the manifest, as a deployment does.
+// Replace the page, game data, worker and manifest, as a deployment does.
 async function deployments(context: BrowserContext) {
   const files = new Map<string, string>();
   const state = {
-    delay: 0,
-    manifests: Number.POSITIVE_INFINITY,
+    slow: {} as Record<string, number>,
+    manifestsLeft: Number.POSITIVE_INFINITY,
+    // Runs at the start of the next deployed worker.
+    workerPrelude: "",
     deploy(version: string, center: "H" | "S" = "S") {
       const page = readFileSync("dist/index.html", "utf8").replace(
         /(name="revision" content=")[^"]*/,
@@ -39,32 +42,44 @@ async function deployments(context: BrowserContext) {
       const game = JSON.stringify(
         exampleGame(dailyExamples[center === "H" ? 2 : 1]),
       );
+      const worker =
+        state.workerPrelude + readFileSync("dist/offline-worker.js", "utf8");
       files.set("index.html", page);
       files.set("game.json", game);
+      files.set("offline-worker.js", worker);
       files.set(
         "offline.json",
         JSON.stringify({
           ...JSON.parse(readFileSync("dist/offline.json", "utf8")),
           "index.html": digest(page),
           "game.json": digest(game),
+          "offline-worker.js": digest(worker),
         }),
       );
     },
   };
   await context.route(
     (url) =>
-      ["/", "/index.html", "/game.json", "/offline.json"].includes(
-        url.pathname,
-      ),
+      [
+        "/",
+        "/index.html",
+        "/game.json",
+        "/offline.json",
+        "/offline-worker.js",
+      ].includes(url.pathname),
     async (route) => {
       const { pathname } = new URL(route.request().url());
       const path = pathname.slice(1) || "index.html";
-      if (path === "offline.json" && state.manifests-- <= 0) return;
-      if (state.delay && path === "game.json")
-        await new Promise((resolve) => setTimeout(resolve, state.delay));
+      if (path === "offline.json" && state.manifestsLeft-- <= 0) return;
+      const delay = state.slow[path];
+      if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
       await route
         .fulfill({
-          contentType: path.endsWith("html") ? "text/html" : "application/json",
+          contentType: {
+            html: "text/html",
+            js: "text/javascript",
+            json: "application/json",
+          }[path.split(".")[1]],
           body: files.get(path),
         })
         .catch(() => {});
@@ -74,7 +89,7 @@ async function deployments(context: BrowserContext) {
   return state;
 }
 
-const version = (page: Page) =>
+const revision = (page: Page) =>
   page.locator('meta[name="revision"]').getAttribute("content");
 
 async function openOffline(page: Page) {
@@ -85,6 +100,19 @@ async function openOffline(page: Page) {
 async function comeBack(page: Page) {
   await switchApp(page, "hidden");
   await switchApp(page, "visible");
+}
+
+const reconnect = (page: Page) =>
+  page.evaluate(() => window.dispatchEvent(new Event("online")));
+
+// The page repeats its offline hint once it has looked for a new version.
+async function checkedAfter(page: Page, action: () => Promise<unknown>) {
+  const hint = page.locator("#offline");
+  await hint.evaluate((node) => {
+    node.textContent = "";
+  });
+  await action();
+  await expect(hint).toContainText("Offline spielbar");
 }
 
 function countLoads(page: Page) {
@@ -104,7 +132,7 @@ test("opening the game after a deployment shows the new version by itself", asyn
     server.deploy(next);
     const loads = countLoads(page);
     await page.reload();
-    await expect.poll(() => version(page)).toBe(next);
+    await expect.poll(() => revision(page)).toBe(next);
     await expect(tile(page, "S")).toBeVisible();
     await expect(button(page, notice)).toBeHidden();
     expect(loads.count).toBeLessThanOrEqual(2);
@@ -153,7 +181,7 @@ for (const visit of ["first", "later"]) {
     await expect(offer).toBeHidden();
     await comeBack(page);
     await offer.tap();
-    await expect.poll(() => version(page)).toBe("two");
+    await expect.poll(() => revision(page)).toBe("two");
     await expect(page.locator("#draft")).toHaveText("WART");
     await expect(page.getByText("5 / 80")).toBeVisible();
     await expect(tile(page, "S")).toBeVisible();
@@ -179,7 +207,7 @@ test("the offer leaves an open dialog alone and gives the title back", async ({
   await page.clock.runFor(10000);
   await expect(offer).toBeHidden();
   await expect(helpButton(page)).toBeVisible();
-  expect(await version(page)).toBe("one");
+  expect(await revision(page)).toBe("one");
 });
 
 test("no offer can cost yesterday's unfinished round", async ({
@@ -198,14 +226,11 @@ test("no offer can cost yesterday's unfinished round", async ({
   await page.clock.setSystemTime(tuesday);
   await offer.tap();
   await expect(offer).toBeHidden();
-  const cached = () =>
-    page.evaluate(async () => (await fetch("./index.html")).text());
   server.deploy("three");
-  await page.evaluate(() => window.dispatchEvent(new Event("online")));
-  await expect.poll(cached).toContain('content="three"');
+  await checkedAfter(page, () => reconnect(page));
   await expect(offer).toBeHidden();
   await expect(page.getByText("5 / 80")).toBeVisible();
-  expect(await version(page)).toBe("one");
+  expect(await revision(page)).toBe("one");
 });
 
 test("no offer can cost a round that this browser cannot save", async ({
@@ -214,19 +239,12 @@ test("no offer can cost a round that this browser cannot save", async ({
 }) => {
   const server = await deployments(context);
   await page.clock.setFixedTime(monday);
-  await page.addInitScript(() => {
-    const setItem = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (key, value) {
-      if (this === localStorage) throw new DOMException("Full");
-      setItem.call(this, key, value);
-    };
-  });
+  await page.addInitScript(denyWrites, "astrein.daily");
   await openOffline(page);
   await submit(page, "ERNST");
   await expect(page.getByRole("alert")).toContainText("nicht gespeichert");
   server.deploy("two");
-  await comeBack(page);
-  await page.waitForTimeout(1000);
+  await checkedAfter(page, () => comeBack(page));
   await expect(button(page, notice)).toBeHidden();
   await expect(page.getByText("5 / 80")).toBeVisible();
 });
@@ -243,7 +261,7 @@ test("a finished round and its history survive accepting the offer", async ({
   server.deploy("two");
   await comeBack(page);
   await button(page, notice).tap();
-  await expect.poll(() => version(page)).toBe("two");
+  await expect.poll(() => revision(page)).toBe("two");
   await expect(button(page, "Ergebnis teilen")).toBeVisible();
   await expect(await openHistory(page)).toContainText("80 Punkte");
 });
@@ -256,15 +274,15 @@ test("a slow download finishes while the player already has a board", async ({
   await page.clock.setFixedTime(monday);
   await openOffline(page);
   server.deploy("two", "H");
-  server.delay = 5000;
+  server.slow["game.json"] = 5000;
   const opened = Date.now();
   await page.reload();
   await expect(tile(page, "S")).toBeVisible();
   expect(Date.now() - opened).toBeLessThan(4500);
-  expect(await version(page)).toBe("one");
+  expect(await revision(page)).toBe("one");
   await expect(button(page, notice)).toBeVisible({ timeout: 8000 });
   await button(page, notice).tap();
-  await expect.poll(() => version(page)).toBe("two");
+  await expect.poll(() => revision(page)).toBe("two");
   await expect(tile(page, "H", "H")).toBeVisible();
 });
 
@@ -278,10 +296,10 @@ test("a connection that dies after the update does not hold up the refreshed pag
   await submit(page, "ERNST");
   server.deploy("two");
   // The first update reads the manifest twice. Later checks never finish.
-  server.manifests = 2;
+  server.manifestsLeft = 2;
   const opened = Date.now();
   await page.reload();
-  await expect.poll(() => version(page)).toBe("two");
+  await expect.poll(() => revision(page)).toBe("two");
   await expect(tile(page, "S")).toBeVisible();
   expect(Date.now() - opened).toBeLessThan(2500);
 });
@@ -293,21 +311,21 @@ test("a shared result offers the new version to someone who already plays", asyn
   const server = await deployments(context);
   await page.clock.setFixedTime(monday);
   await openOffline(page);
-  const record = {
+  const result = {
+    v: 1,
     date: "2026-03-30",
     letters: "AENRSTW",
     center: "S",
     answers: dailyExamples[1].solutions,
     details: null,
   };
-  const link = `/?runde=1#z=${gzipSync(JSON.stringify({ ...record, v: 1 })).toString("base64url")}`;
-  await page.goto(link);
+  await page.goto(link(result));
   await expect(page.getByText("30.03.2026")).toBeVisible();
   await expect(button(page, sharedNotice)).toBeHidden();
   server.deploy("two");
   await page.reload();
   await button(page, sharedNotice).tap();
-  await expect.poll(() => version(page)).toBe("two");
+  await expect.poll(() => revision(page)).toBe("two");
   await expect(page.getByText("30.03.2026")).toBeVisible();
   await expect(button(page, sharedNotice)).toBeHidden();
 });
@@ -328,7 +346,7 @@ for (const [width, height, size] of [
     await page.clock.setFixedTime(monday);
     await openOffline(page);
     await page.addStyleTag({ content: `:root {font-size: ${size}%}` });
-    const icon = page.locator("#reply .reload");
+    const icon = page.locator("#reply .reload-icon");
     await button(page, "Roswitha anstupsen").tap();
     await expect(page.getByRole("button", { name: /Na, du/ })).toBeVisible();
     await expect(icon).toBeHidden();
@@ -340,7 +358,7 @@ for (const [width, height, size] of [
     const boxes = await offer.evaluate((node) => {
       const range = document.createRange();
       const words = node.querySelector("span");
-      const reload = node.querySelector(".reload");
+      const reload = node.querySelector(".reload-icon");
       const end = node.querySelector("rect");
       if (!words || !reload || !end) throw new Error("Incomplete offer");
       range.selectNodeContents(words);

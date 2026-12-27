@@ -109,7 +109,7 @@ h1 {
   fill: var(--red);
 }
 
-#reply .reload {
+#reply .reload-icon {
   position: absolute;
   /* The slanted end leaves less room on the left. */
   left: calc(var(--reload) * 0.54);
