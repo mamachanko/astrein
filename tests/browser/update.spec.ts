@@ -1,6 +1,12 @@
 import { hash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { type BrowserContext, expect, type Page, test } from "@playwright/test";
+import {
+  type BrowserContext,
+  expect,
+  type Page,
+  type Route,
+  test,
+} from "@playwright/test";
 import { dailyExamples, exampleGame } from "../daily-examples.ts";
 import {
   button,
@@ -266,7 +272,56 @@ test("a finished round and its history survive accepting the offer", async ({
   await expect(await openHistory(page)).toContainText("80 Punkte");
 });
 
-test("a slow download finishes while the player already has a board", async ({
+for (const file of ["game.json", "offline.json", "index.html"]) {
+  test(`a slow download finishes while the player already has a board (${file})`, async ({
+    context,
+    page,
+  }) => {
+    const server = await deployments(context);
+    await page.clock.setFixedTime(monday);
+    await openOffline(page);
+    server.deploy("two", "H");
+    server.slow[file] = 3500;
+    const opened = Date.now();
+    await page.reload();
+    await expect(tile(page, "S")).toBeVisible();
+    expect(Date.now() - opened).toBeLessThan(4000);
+    expect(await revision(page)).toBe("one");
+    await expect(button(page, notice)).toBeVisible({ timeout: 15000 });
+    await button(page, notice).tap();
+    await expect.poll(() => revision(page)).toBe("two");
+    await expect(tile(page, "H", "H")).toBeVisible();
+  });
+}
+
+test("a browser without AbortSignal.any saves the game and receives updates", async ({
+  context,
+  page,
+}) => {
+  const server = await deployments(context);
+  server.workerPrelude = "delete AbortSignal.any;";
+  server.deploy("one");
+  await page.clock.setFixedTime(monday);
+  await openOffline(page);
+  server.deploy("two");
+  await page.reload();
+  await expect.poll(() => revision(page)).toBe("two");
+});
+
+test("reconnecting replaces a stalled download", async ({ context, page }) => {
+  const server = await deployments(context);
+  await page.clock.setFixedTime(monday);
+  await openOffline(page);
+  server.deploy("two", "H");
+  const stalled = Promise.withResolvers<Route>();
+  await context.route("**/game.json", stalled.resolve, { times: 1 });
+  await comeBack(page);
+  await stalled.promise;
+  await reconnect(page);
+  await expect(button(page, notice)).toBeVisible();
+});
+
+test("returning again leaves a slow download running", async ({
   context,
   page,
 }) => {
@@ -274,16 +329,45 @@ test("a slow download finishes while the player already has a board", async ({
   await page.clock.setFixedTime(monday);
   await openOffline(page);
   server.deploy("two", "H");
-  server.slow["game.json"] = 5000;
-  const opened = Date.now();
-  await page.reload();
-  await expect(tile(page, "S")).toBeVisible();
-  expect(Date.now() - opened).toBeLessThan(4500);
-  expect(await revision(page)).toBe("one");
-  await expect(button(page, notice)).toBeVisible({ timeout: 8000 });
-  await button(page, notice).tap();
-  await expect.poll(() => revision(page)).toBe("two");
-  await expect(tile(page, "H", "H")).toBeVisible();
+  const downloads: Route[] = [];
+  await context.route("**/game.json", (route) => void downloads.push(route));
+  await comeBack(page);
+  await expect.poll(() => downloads.length).toBe(1);
+  await comeBack(page);
+  // Any replacement would wait for an answer that never comes.
+  await downloads[0].fallback();
+  await expect(button(page, notice)).toBeVisible();
+});
+
+test("a first visit still hears about versions after another tab brings in a new worker", async ({
+  context,
+  page,
+}) => {
+  const server = await deployments(context);
+  await page.clock.setFixedTime(monday);
+  await openOffline(page);
+  server.deploy("two");
+  const other = await context.newPage();
+  await other.clock.setFixedTime(monday);
+  await openOffline(other);
+  // Playwright cannot replace the script in an update check. Another URL
+  // brings in a new worker the same way.
+  await other.evaluate(() =>
+    navigator.serviceWorker.register("./offline-worker.js?changed", {
+      type: "module",
+    }),
+  );
+  await other.close();
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const { active } = await navigator.serviceWorker.ready;
+        return active?.scriptURL;
+      }),
+    )
+    .toContain("changed");
+  await checkedAfter(page, () => comeBack(page));
+  await expect(button(page, notice)).toBeVisible();
 });
 
 test("a connection that dies after the update does not hold up the refreshed page", async ({

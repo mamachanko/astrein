@@ -18,12 +18,13 @@ export async function prepareOffline(
       "./offline-worker.js",
       { type: "module" },
     );
-    const worker =
-      registration.active ?? registration.waiting ?? registration.installing;
-    if (!worker) return show(false);
     const update = () => {
-      if (worker.state === "redundant") return show(false);
-      if (worker.state !== "activated") return;
+      // Another tab can bring in a new worker while this one stays open.
+      const worker =
+        registration.active ?? registration.waiting ?? registration.installing;
+      if (!worker || worker.state === "redundant") return show(false);
+      if (worker.state !== "activated")
+        return worker.addEventListener("statechange", update, { once: true });
       const { port1, port2 } = new MessageChannel();
       port1.onmessage = async ({ data }) => {
         port1.close();
@@ -32,8 +33,11 @@ export async function prepareOffline(
       };
       worker.postMessage("prepare", [port2]);
     };
-    worker.addEventListener("statechange", update);
-    window.addEventListener("online", update);
+    window.addEventListener("online", () => {
+      // A download from before the interruption may have stalled.
+      registration.active?.postMessage("restart");
+      update();
+    });
     window.addEventListener("focus", update);
     // Returning to an app on a phone does not always focus the window.
     document.addEventListener("visibilitychange", () => {

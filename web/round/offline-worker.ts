@@ -31,11 +31,7 @@ async function checkManifest(
     integrity === known["index.html"] && (await cache.match("index.html"));
   const index =
     cached ||
-    (await fetch("index.html", {
-      integrity,
-      cache: "reload",
-      signal: AbortSignal.any([signal, AbortSignal.timeout(3000)]),
-    }));
+    (await fetch("index.html", { integrity, cache: "reload", signal }));
   const assets = Object.keys(files)
     .filter((path) => path.startsWith("assets/"))
     .sort();
@@ -49,21 +45,17 @@ async function checkManifest(
     throw new Error("Incomplete game assets");
 }
 
-async function prepare(restarted: AbortSignal) {
+async function prepare(signal: AbortSignal) {
   const cache = await caches.open(cacheName);
   const known: Files = (await (await cache.match(manifest))?.json()) ?? {};
   const present = new Set((await cache.keys()).map((request) => request.url));
   const has = (path: string) =>
     present.has(new URL(path, self.registration.scope).href);
   try {
-    const response = await fetch(manifest, {
-      cache: "no-store",
-      signal: AbortSignal.any([restarted, AbortSignal.timeout(3000)]),
-    });
+    const response = await fetch(manifest, { cache: "no-store", signal });
     if (!response.ok) throw new Error("Missing game manifest");
     const files: Files = await response.clone().json();
-    await checkManifest(files, cache, known, restarted);
-    const signal = AbortSignal.any([restarted, AbortSignal.timeout(30000)]);
+    await checkManifest(files, cache, known, signal);
     const needed: Request[] = [];
     for (const [path, integrity] of Object.entries(files))
       if (known[path] !== integrity || !has(path))
@@ -84,7 +76,7 @@ async function prepare(restarted: AbortSignal) {
     }
   } catch (error) {
     if (!known["index.html"] || !Object.keys(known).every(has)) throw error;
-    await checkManifest(known, cache, known, AbortSignal.timeout(3000));
+    await checkManifest(known, cache, known, signal);
   }
 }
 
@@ -98,8 +90,10 @@ function update() {
   queued = true;
   function run() {
     queued = false;
-    running = new AbortController();
-    return prepare(running.signal);
+    const started = new AbortController();
+    running = started;
+    setTimeout(() => started.abort(), 30000);
+    return prepare(started.signal);
   }
   latest = latest.then(run, run);
   return latest;
@@ -110,6 +104,7 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("message", (event) => {
+  if (event.data === "restart") running.abort();
   const [reply] = event.ports;
   if (event.data !== "prepare" || !reply) return;
   event.waitUntil(
