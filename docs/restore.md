@@ -47,8 +47,8 @@ game’s own data.
 
 Only then does recovery upload the selected files unchanged. It rechecks
 the live HTML and manifest and the head of `main` immediately before
-deployment. Players receive the replacement on a successful update and
-reopen. Keep their site data intact.
+deployment. Players [receive the replacement](publishing.md#when-players-receive-a-change)
+like any other deployment. Keep their site data intact.
 
 ## Practice locally
 

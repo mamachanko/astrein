@@ -1,3 +1,4 @@
+import { gzipSync } from "node:zlib";
 import type { Locator, Page } from "@playwright/test";
 
 export const button = (page: Page, name: string) =>
@@ -51,6 +52,10 @@ export async function comparisonLines(column: Locator, count: string) {
     count: await lines(column.getByText(count, { exact: true })),
     stats: await lines(column.getByText(/Punkte/)),
   };
+}
+
+export function link(record: unknown, route = 1) {
+  return `/?runde=${route}#z=${gzipSync(JSON.stringify(record)).toString("base64url")}`;
 }
 
 // Headless tabs stay visible. Supply the browser's app-switch events explicitly.

@@ -1,3 +1,4 @@
+import { berlinDate } from "../../rules/daily.ts";
 import {
   isIsogram,
   optimalSolution,
@@ -18,6 +19,7 @@ import { setupRoswitha } from "./roswitha.ts";
 import { setupScore } from "./score.ts";
 import { setupSharing } from "./sharing.ts";
 import { setupShuffle } from "./shuffle.ts";
+import { reload } from "./version.ts";
 import { element, findRow, germanDate, openDialog, wordCount } from "./view.ts";
 
 const message = element('#entry [role="status"]');
@@ -303,13 +305,13 @@ check.onclick = (event) => {
 const help = element<HTMLButtonElement>("#help");
 const portrait = element<HTMLButtonElement>("#roswitha");
 help.disabled = portrait.disabled = false;
-const roswitha = setupRoswitha(
-  help,
-  portrait,
-  element("#reply"),
-  element("#reply span"),
-);
+const reply = element<HTMLButtonElement>("#reply");
+const roswitha = setupRoswitha(help, portrait, reply, element("#reply span"));
 const dialog = element<HTMLDialogElement>("#help-dialog");
+// The dialog returns focus to the title, which an offer may be covering.
+dialog.onclose = () => {
+  if (help.inert) reply.focus();
+};
 const historyButton = element<HTMLButtonElement>("#history");
 const resultDialog = element<HTMLDialogElement>("#result");
 const dates = element<HTMLSelectElement>("select", resultDialog);
@@ -335,7 +337,20 @@ function offerHistory() {
     showDay();
   };
 }
-if (daily) void prepareOffline(element("#offline"));
+
+function offerVersion() {
+  // A reload would lose an unsaved round or open the next day's puzzle. The
+  // new page may take a moment to read the date.
+  const safe = () =>
+    !warning.textContent &&
+    berlinDate(new Date(Date.now() + 60000)) === daily?.date;
+  if (!safe()) return;
+  roswitha.offer("Neue Version da!", "Neu laden", () => {
+    if (safe()) reload();
+  });
+}
+
+if (daily) void prepareOffline(element("#offline"), offerVersion);
 element("#required-letter").textContent =
   `Das rote ${round.puzzle.center} muss dabei sein.`;
 help.onclick = (event) => {

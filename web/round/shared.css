@@ -118,3 +118,12 @@
   letter-spacing: -0.04em;
   text-wrap: balance;
 }
+
+#reload {
+  display: block;
+  margin: 0.5rem auto 0;
+  padding: 0.5em 1em;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

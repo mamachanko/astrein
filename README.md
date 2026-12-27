@@ -99,8 +99,9 @@ adapts the
 [sharing prototype](https://github.com/mamachanko/astrein/tree/d3020631472bd566f5ea314ec7700bfe5c86aaec/sharing)
 under the same license. Other text uses system fonts.
 
-Tap Roswitha for a reply or tap her bubble to dismiss it. The portrait,
-replies and transition come from the
+Tap Roswitha for a reply or tap her bubble to dismiss it. When the bubble
+offers a new version, a tap reloads the game instead. The portrait, replies
+and transition come from the
 [Roswitha study](https://github.com/mamachanko/astrein/blob/d13bacbc89487638276ce39e65a84a3b2f136fb2/roswitha/roswitha.prototype.html).
 The self-contained [SVG](web/round/roswitha.svg) includes the study’s
 [MIT copyright and permission notice](LICENSE).

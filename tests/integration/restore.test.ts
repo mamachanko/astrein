@@ -141,6 +141,7 @@ for (const path of [
   "web/round/shared.ts",
   "web/round/print.ts",
   "web/round/spielzettel-url.ts",
+  "web/round/version.ts",
 ])
   test(`recovery blocks even a reverted change in ${path}`, async (t) => {
     const { cwd, change } = history(t);

@@ -48,6 +48,7 @@ export async function verifiedBuild(
     "web/round/spielzettel-url.ts",
     "web/round/offline.ts",
     "web/round/offline-worker.ts",
+    "web/round/version.ts",
   );
   if (changed)
     throw new Error(
