@@ -5,6 +5,7 @@ import { readFileSync, unlinkSync } from "node:fs";
 import { resolve } from "node:path";
 import { type TestContext, test } from "node:test";
 import { fixture } from "../corpus-fixture.ts";
+import { withEvidence } from "../evidence-fixture.ts";
 
 const command = resolve("tools/corpus/compare.ts");
 
@@ -53,7 +54,19 @@ function report(cwd: string) {
 
 test("the baseline counts colliding spellings once and two eligible centers at both exact minimums", (t) => {
   // 10 isogram points + five short words + 145 points, all shared by two centers.
-  const { baseline } = JSON.parse(report(example(t).cwd));
+  const corpus = example(t);
+  const { baseline, membership } = JSON.parse(report(corpus.cwd));
+  const measured = withEvidence(
+    corpus,
+    "ÄBCDFG\nÄBCDFG NN,nom,sing\n",
+  ).report();
+  assert.equal(measured.coverage.denominator, 7);
+  assert.deepEqual(measured.membership, membership);
+  assert.deepEqual(measured.baseline, baseline);
+  assert.doesNotMatch(
+    JSON.stringify(measured),
+    /ÄBCDFG|AEBCDFG|ABCDEFG|AEEE|EEAA|center|\d{4}-\d{2}-\d{2}/,
+  );
   assert.deepEqual(baseline, {
     spellings: 7,
     eligibleLetterSets: 1,

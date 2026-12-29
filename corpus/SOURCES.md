@@ -83,8 +83,38 @@ The surface-form lines, excluding analyses and the separate experimental
 archive, gave 254,205 eligible spellings, **32,501** absent.
 The [license change](https://github.com/DuyguA/german-morph-dictionaries/commit/1780890c0fd25a989201c96000af323cd201fa5c)
 says CC BY-SA 4.0 while the [README](https://github.com/DuyguA/german-morph-dictionaries/blob/1780890c0fd25a989201c96000af323cd201fa5c/README.md#license)
-says MIT. The ZIP contains no separate notice. Confirm which terms cover
-the dictionary itself before redistributing any of it.
+says MIT. The ZIP contains no separate notice. The
+[author clarified on 29 April 2026](https://github.com/DuyguA/german-morph-dictionaries/issues/2#issuecomment-4344414172)
+that the MIT reference was a mistake for datasets. The
+[pinned license](https://github.com/DuyguA/german-morph-dictionaries/blob/1780890c0fd25a989201c96000af323cd201fa5c/LICENSE)
+is CC BY-SA 4.0.
+
+## Local linguistic evidence
+
+The [offline coverage comparison](README.md#measure-linguistic-coverage)
+uses the two archives described under [German Morphological Dictionaries](#german-morphological-dictionaries)
+and [German Wiktionary via Kaikki](#german-wiktionary-via-kaikki). The
+[manifest](linguistic.json) pins both archives, the extracted morphology
+file and the uncompressed local snapshot. Neither these dictionaries nor
+the derived readings are distributed with Astrein. Keep the data private
+pending review of individual page credits and imported material.
+
+Credit Duygu Altinok, German Wiktionary contributors, Tatu Ylonen and
+Wiktextract contributors, and the [Astrein sources](CREDITS.txt). Keep
+these notices and the [CC BY-SA 4.0 terms](https://creativecommons.org/licenses/by-sa/4.0/)
+with the local adaptation. For each Wiktionary contribution, `pages` records
+the article and any explicit source such as a separate flexion page.
+Append each URL-encoded title (spaces as underscores) to
+`https://de.wiktionary.org/wiki/` for the article and its contributor history.
+
+The [generator](../tools/corpus/evidence.ts) joins original surfaces to
+existing playable spellings and translates grammatical labels. It preserves
+distinct generated analyses, lexical entries, sense-specific inflections,
+variant links and paradigm forms. An explicitly tagged superlative with
+*am* also supplies evidence for the part entered without *am*. Headwords
+remain in their original spelling even outside the playable vocabulary.
+Identical evidence with the same provenance is stored once. No definitions,
+new playable words or puzzle information are added.
 
 ## Puzzle eligibility
 

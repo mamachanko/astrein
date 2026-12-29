@@ -1,13 +1,44 @@
 import { hash } from "node:crypto";
+import { parseArgs } from "node:util";
 import { eligiblePairs } from "../../rules/daily.ts";
 import { minimumWordLength, targetScore } from "../../rules/round.ts";
+import { corpusSpelling } from "../../rules/spelling.ts";
+import { coverage } from "./coverage.ts";
+import { evidence } from "./linguistic.ts";
 import { CorpusInputError, resolveCorpus } from "./resolve.ts";
 
-export function compareCorpus() {
-  const { inputs, spellings, eligibility } = resolveCorpus();
+export function compareCorpus(path?: string, lookup?: string) {
+  const wanted = lookup === undefined ? undefined : corpusSpelling(lookup);
+  const forms: { form: string; source: string }[] = [];
+  const corpus = resolveCorpus(
+    wanted
+      ? (word, form, source) => {
+          if (word === wanted) forms.push({ source, form });
+        }
+      : undefined,
+  );
+  const { inputs, spellings, eligibility } = corpus;
+  const linguistic = path === undefined ? undefined : evidence(corpus, path);
+  if (lookup !== undefined) {
+    if (!linguistic || !wanted || !spellings.has(wanted))
+      throw new CorpusInputError(
+        "Lookup requires evidence and one known spelling.",
+      );
+    for (const entry of linguistic.entries())
+      if (entry.spelling === wanted)
+        return {
+          inputs,
+          linguistic: linguistic.identity,
+          lookup: { ...entry, forms },
+        };
+  }
   const pool = eligiblePairs(spellings, eligibility);
   return {
     inputs,
+    ...(linguistic && {
+      linguistic: linguistic.identity,
+      coverage: coverage(linguistic.entries()),
+    }),
     settings: { targetScore, minimumWordLength, ...eligibility.settings },
     membership: {
       spellingsSha256: hash("sha256", JSON.stringify([...spellings].sort())),
@@ -23,7 +54,21 @@ export function compareCorpus() {
 
 if (import.meta.main) {
   try {
-    console.log(JSON.stringify(compareCorpus(), null, 2));
+    const { values } = parseArgs({
+      options: {
+        evidence: { type: "string" },
+        lookup: { type: "string", multiple: true },
+      },
+    });
+    if (values.lookup && values.lookup.length !== 1)
+      throw new CorpusInputError("Lookup requires one known spelling.");
+    console.log(
+      JSON.stringify(
+        compareCorpus(values.evidence, values.lookup?.[0]),
+        null,
+        2,
+      ),
+    );
   } catch (error) {
     // Parser and filesystem errors can contain private excerpts or paths.
     console.error(

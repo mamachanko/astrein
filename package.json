@@ -9,6 +9,7 @@
   "packageManager": "npm@11.21.3",
   "scripts": {
     "corpus:refresh": "node tools/corpus/refresh.ts",
+    "corpus:evidence": "node tools/corpus/evidence.ts",
     "corpus:compare": "node tools/corpus/compare.ts",
     "dev": "vite",
     "lint": "biome lint .",

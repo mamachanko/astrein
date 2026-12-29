@@ -25,6 +25,58 @@ The report records the settings and SHA-256 digests of `generated.json`
 integration test checks them against the built game without printing
 spellings or boards.
 
+### Measure linguistic coverage
+
+Coverage requires a private snapshot. The build, refresh and baseline above
+work without it. Keep the two [reviewed inputs](SOURCES.md#local-linguistic-evidence)
+outside the checkout in one directory as `morf_dict.zip` and `de.jsonl.gz`.
+Use the exact bytes in [linguistic.json](linguistic.json). The Kaikki URL
+changes in place, so retain the original download. From the project root
+with Node 24 and `unzip` installed, run the following offline.
+
+```sh
+cache="$HOME/.cache/astrein/linguistic-202612"
+npm run --silent corpus:evidence -- "$cache" "$cache/readings.gz"
+npm run --silent corpus:compare -- --evidence "$cache/readings.gz"
+```
+
+The first command verifies the two archives, the morphology member and the
+game inputs. It creates a new file without overwriting an existing one and
+prints the uncompressed SHA-256. Run it once per revision. The comparison
+checks that digest against `evidenceSha256`, then verifies the schema,
+source identities and corpus digest in the snapshot header. A mismatch or
+missing input stops the run. Reuse the snapshot across worktrees with the
+same pins and corpus. For an intentional update, review the new source terms
+and hashes, regenerate to a fresh path, and review the new digest and
+aggregate coverage before committing updated pins. Keep all data local.
+
+Each rate uses all distinct input spellings as its denominator and rounds
+to two decimal places. A zero denominator gives `null`. The partition counts
+each spelling once.
+
+- **Analysed** means at least one identified part of speech with more
+  evidence than a variant link or an unqualified form-of reference.
+  This measures evidence availability. It does not decide playability.
+- **Unresolved only** means every match is inconclusive on that definition.
+- **Missing** means neither dictionary supplied a reading.
+
+The overlapping counts include raw matches from each dictionary and their
+intersection. Multiple readings means different headwords, parts of speech,
+cases, numbers, verb forms or degrees of comparison. Register and provenance
+alone do not distinguish readings. Several readings can share a headword.
+Missing headword includes any unidentified headword and all missing entries.
+Unresolved reading counts spellings with any inconclusive match, even beside
+an informative reading. Silence from one dictionary adds no reading.
+
+For a deliberate local lookup, supply a single spelling you already know.
+The output includes each contributing form and corpus source ID, familiarity,
+readings, headword candidates, article titles and uncertainties. Keep the
+output private. Lookups never select a puzzle.
+
+```sh
+npm run --silent corpus:compare -- --evidence "$cache/readings.gz" --lookup "$spelling"
+```
+
 ## Refresh offline
 
 Run `npm run corpus:refresh` from the repository root. No download is needed.

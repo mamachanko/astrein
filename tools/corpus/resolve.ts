@@ -48,7 +48,7 @@ export function eligibility(settings: Settings, snapshot: string) {
 
 export class CorpusInputError extends Error {}
 
-function verify<T>(label: string, read: () => T): T {
+export function verify<T>(label: string, read: () => T): T {
   try {
     return read();
   } catch (cause) {
@@ -56,10 +56,12 @@ function verify<T>(label: string, read: () => T): T {
   }
 }
 
-export function resolveCorpus(): ResolvedCorpus {
+export function resolveCorpus(
+  onForm?: Parameters<typeof readInputs>[0],
+): ResolvedCorpus {
   const { words, generated, sources, attribution } = verify(
     "corpus sources and additions",
-    readInputs,
+    () => readInputs(onForm),
   );
   for (const [file, expected] of [
     ["corpus/generated.json", generated],
