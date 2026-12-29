@@ -101,7 +101,7 @@
   letter-spacing: 0;
 }
 
-.comparison-columns > ol:nth-child(2) {
+.comparison-columns > :nth-child(2) {
   background: #e8ebfa;
 }
 
@@ -133,11 +133,6 @@
 
 .comparison-word .accent {
   color: #c63925;
-}
-
-.comparison-word sup::before {
-  content: "✦";
-  margin-left: 0.2em;
 }
 
 .comparison-running {
@@ -270,4 +265,33 @@ button.comparison-time[aria-expanded="true"]::after {
 
 .comparison-moves .rejected {
   color: #a53323;
+}
+
+.other-isograms > p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 0.4em;
+  margin: 24px 0 5px;
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.other-isograms > p span {
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+.other-isograms li:not([hidden]) {
+  flex: none;
+  max-height: none;
+  padding: 3px 0;
+  border: none;
+  font-weight: 600;
+}
+
+.other-isograms .accent {
+  color: #c63925;
 }

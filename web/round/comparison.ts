@@ -1,16 +1,6 @@
-import {
-  countIsograms,
-  type ResultAnswer,
-  totalScore,
-} from "../../rules/round.ts";
+import { type ResultAnswer, totalScore } from "../../rules/round.ts";
 import type { Spielzettel } from "../../rules/spielzettel.ts";
-import {
-  eventSequence,
-  eventSummary,
-  findRow,
-  isogramLabel,
-  wordLabel,
-} from "./view.ts";
+import { eventSequence, eventSummary, findRow, wordLabel } from "./view.ts";
 import "./comparison.css";
 
 export function finishColumn(label: string, answers: readonly ResultAnswer[]) {
@@ -21,15 +11,7 @@ export function finishColumn(label: string, answers: readonly ResultAnswer[]) {
   const count = document.createElement("strong");
   count.textContent = String(answers.length);
   const stats = document.createElement("div");
-  stats.append(`${totalScore(answers)} Punkte`);
-  const isograms = countIsograms(answers);
-  if (isograms) {
-    const stars = document.createElement("span");
-    stars.role = "img";
-    stars.ariaLabel = `${isograms} ${isogramLabel(isograms)}`;
-    stars.textContent = "✦".repeat(isograms);
-    stats.append(" ", stars);
-  }
+  stats.textContent = `${totalScore(answers)} Punkte`;
   section.append(title, count, wordLabel(answers.length), stats);
   return section;
 }

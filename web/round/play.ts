@@ -1,6 +1,7 @@
 import { berlinDate } from "../../rules/daily.ts";
 import {
   isIsogram,
+  isogramsOf,
   optimalSolution,
   Round,
   resultAnswers,
@@ -195,6 +196,7 @@ function showRound() {
       showFinish({
         answers: resultAnswers(round),
         optimal: optimalSolution(round.puzzle),
+        isograms: isogramsOf(round.puzzle),
         record: { center: round.puzzle.center, details: null },
       });
   }
