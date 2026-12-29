@@ -7,6 +7,7 @@ import { drawPuzzle } from "../../rules/daily.ts";
 import { answerPoints, isIsogram, targetScore } from "../../rules/round.ts";
 import { writeManifest } from "../../tools/site.ts";
 import { dailyExamples, exampleGame } from "../daily-examples.ts";
+import { withEvidence } from "../evidence-fixture.ts";
 import { checkNoindex } from "../indexing.ts";
 import { expectedRevision } from "../pages.ts";
 import {
@@ -229,7 +230,7 @@ test("a failed build leaves the served revision intact and recovery clears a pub
   );
   writeFileSync(join(cwd, "web/round/offline-worker.ts"), "export {};");
   writeFileSync(join(cwd, "corpus/sources.json"), "{}");
-  const snapshot = dailyExamples[1].solutions.join("\n");
+  const snapshot = dailyExamples[2].solutions.join("\n");
   writeFileSync(join(cwd, "corpus/familiarity.txt"), snapshot);
   writeFileSync(
     join(cwd, "corpus/eligibility.json"),
@@ -273,6 +274,13 @@ test("a failed build leaves the served revision intact and recovery clears a pub
   await expect(revision).toHaveAttribute("content", "verified");
 
   execFileSync(process.execPath, [resolve("tools/corpus/refresh.ts")], { cwd });
+  withEvidence(
+    {
+      cwd,
+      write: (file, data) => writeFileSync(join(cwd, "corpus", file), data),
+    },
+    "HAMSTER\nHAMSTER NN,nom,sing\n",
+  ).prepareSelection();
   const retried = deploy();
   expect(retried.status, retried.stderr).toBe(0);
   await expect(publicCheck()).rejects.toThrow("Missing noindex in /");

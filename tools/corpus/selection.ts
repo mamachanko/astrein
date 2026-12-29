@@ -1,0 +1,101 @@
+import { hash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
+import { type Board, buildPool } from "../../rules/daily.ts";
+import type { GameData } from "../../rules/game-data.ts";
+import { minimumWordLength, targetScore } from "../../rules/round.ts";
+import { decodeSelection, type Selection } from "./masks.ts";
+import {
+  publicCredits,
+  selectionCredits,
+  selectionNotices,
+} from "./notices.ts";
+import {
+  CorpusInputError,
+  type ResolvedCorpus,
+  resolveCorpus,
+} from "./resolve.ts";
+
+function digest(value: unknown) {
+  return hash("sha256", JSON.stringify(value));
+}
+
+export function selectionReview(
+  corpus: ResolvedCorpus,
+  {
+    spellings,
+    supportedIsogramSets,
+    pairs,
+  }: Selection & { pairs: readonly Board[] },
+) {
+  return {
+    ...corpus.inputs,
+    selectionNoticesSha256: hash("sha256", selectionNotices),
+    linguisticSha256: digest(
+      JSON.parse(readFileSync("corpus/linguistic.json", "utf8")),
+    ),
+    policySha256: digest(
+      ["linguistic.ts", "policy.ts"].map((file) =>
+        readFileSync(new URL(file, import.meta.url), "utf8").replaceAll(
+          "\r\n",
+          "\n",
+        ),
+      ),
+    ),
+    settings: {
+      targetScore,
+      minimumWordLength,
+      ...corpus.eligibility.settings,
+    },
+    spellingsSha256: digest([...spellings].sort()),
+    supportedSetsSha256: digest([...supportedIsogramSets].sort()),
+    eligiblePairsSha256: digest(pairs),
+  };
+}
+
+export function gameData({
+  spellings,
+  supportedIsogramSets,
+  eligibility,
+  credits,
+  notices,
+}: Selection &
+  Pick<ResolvedCorpus, "eligibility" | "credits" | "notices">): GameData {
+  if (!supportedIsogramSets) throw new Error("Missing isogram support");
+  return {
+    corpus: [...spellings].sort(),
+    pool: buildPool(spellings, eligibility, supportedIsogramSets),
+    notices,
+    sources: publicCredits(credits),
+  };
+}
+
+export function resolveRelease() {
+  try {
+    const corpus = resolveCorpus();
+    const review = JSON.parse(readFileSync("corpus/selection.json", "utf8"));
+    const selection = decodeSelection(
+      corpus.spellings,
+      readFileSync("corpus/selection.bin"),
+    );
+    const game = gameData({
+      eligibility: corpus.eligibility,
+      ...selection,
+      credits: { ...corpus.credits, ...selectionCredits },
+      notices: corpus.notices + selectionNotices,
+    });
+    const actual = selectionReview(corpus, {
+      ...selection,
+      pairs: game.pool,
+    });
+    if (!isDeepStrictEqual(review, actual)) throw new Error();
+    return game;
+  } catch (error) {
+    // File and parser errors can carry private paths, spellings or boards.
+    throw new CorpusInputError(
+      error instanceof CorpusInputError
+        ? error.message
+        : "Cannot verify corpus selection.",
+    );
+  }
+}

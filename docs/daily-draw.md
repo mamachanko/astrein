@@ -1,6 +1,8 @@
 # Daily draw
 
-Build the pool once from distinct corpus spellings. Each isogram supplies a
+Build the pool once from the [inclusive selection](../corpus/README.md#prepare-the-inclusive-selection).
+Every surviving spelling counts, including bare participles and words
+with incomplete evidence. Each isogram supplies a
 candidate set of seven distinct A–Z letters. Check each possible center
 separately. Include each eligible pair once. Sort the letters within each
 set A–Z, then order the pairs by that string, breaking ties by center A–Z.
@@ -9,8 +11,13 @@ set A–Z, then order the pairs by that string, breaking ties by center A–Z.
 
 Each pair needs at least 80 points from distinct solution words. The
 hand-written rehearsal pool uses this rule alone. The public game also
-requires both of the following, counting only solutions that include the
-center letter.
+requires a **supported isogram** among those solutions. At least one
+isogram must have evidence for an ordinary noun in the nominative singular
+or plural, an infinitive or a base adjective. A name, abbreviation, bare
+participle or unknown spelling alone cannot qualify the set. A second,
+qualifying reading of the same spelling can.
+
+For each center, count only the surviving solutions containing that letter.
 
 - Common words earn at least 160 points under the normal scoring rules.
 - At least five solutions are very common short words. They also earn
@@ -18,14 +25,17 @@ center letter.
 
 For example, 159 common points and six very common short words fall short,
 as do 200 common points and four very common short words. Exactly 160 and
-five qualify. The isogram may be rare. All solution words still score,
-and a player still finishes at 80 points.
+five meet the familiarity requirements. The supported isogram may be rare.
+Every playable isogram scores ten points, including those without support.
+All solutions remain available for play and the optimum. A player still
+finishes at 80 points.
 
 The [frequency snapshot](../corpus/README.md#word-frequency) uses one
 occurrence per million for common words and ten per million for very
 common short words. Count four or five letters after spelling conversion.
 To tune the two eligibility thresholds, edit [eligibility.json](../corpus/eligibility.json)
-and run `npm run build`. The draw still gives each eligible pair equal weight.
+and [regenerate and review the selection](../corpus/README.md#regenerate-and-review).
+The draw gives each eligible pair equal weight.
 
 ## Choosing a board
 

@@ -103,7 +103,7 @@ test("the committed corpus reproduces its checksums and spelling credits", () =>
   execFileSync(process.execPath, [command, "--check"]);
 });
 
-test("the release corpus credits each verified word list and maintained additions", () => {
+test("the untrimmed source union credits each verified word list and maintained additions", () => {
   const { words, sha256 } = JSON.parse(
     readFileSync("corpus/generated.json", "utf8"),
   );

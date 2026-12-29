@@ -100,14 +100,19 @@ test("repeat runs identify the verified inputs and settings without printing spe
   });
 });
 
-test("the read-only comparison reproduces every spelling and eligible pair in the game download", () => {
-  const { corpus, pool } = JSON.parse(readFileSync("dist/game.json", "utf8"));
+// Captured from the untrimmed game download before adoption.
+test("the read-only comparison still reproduces every baseline spelling and eligible pair", () => {
   const { membership, baseline } = JSON.parse(report(process.cwd()));
-  assert.equal(baseline.spellings, corpus.length);
-  assert.equal(baseline.eligiblePairs, pool.length);
+  assert.deepEqual(baseline, {
+    spellings: 325_662,
+    eligibleLetterSets: 4_859,
+    eligiblePairs: 24_714,
+  });
   assert.deepEqual(membership, {
-    spellingsSha256: hash("sha256", JSON.stringify(corpus)),
-    eligiblePairsSha256: hash("sha256", JSON.stringify(pool)),
+    spellingsSha256:
+      "e395e3e6491a27021568520ebeac57e861a2737241e353c3c42bc7962198aa72",
+    eligiblePairsSha256:
+      "7b595df7373f631733565e5a8aaf46cb5da668204325e90f598c7438329e8bd2",
   });
 });
 

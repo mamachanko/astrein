@@ -13,3 +13,9 @@ playwright-report/
 Astrein-handoff/
 *.prototype.html
 .rehearsal/
+
+# Private linguistic inputs and evidence
+readings*.gz
+de.jsonl.gz
+raw-wiktextract-data.jsonl.gz
+DE_morph_dict.txt

@@ -5,6 +5,93 @@ The combined database and maintained additions are available under
 lists keep their own terms. The [MIT license](../LICENSE) covers the code.
 Read the [source review](SOURCES.md) before changing any inputs.
 
+## Prepare the inclusive selection
+
+Production and development use the inclusive trim with the supported-isogram
+requirement. The untrimmed source union remains the comparison baseline.
+Fresh draws use the installed selection. Started rounds retain their original
+solutions, and saved results keep the details recorded at the time.
+[Redistribution review](SOURCES.md#release-selection) covers the exact
+material to commit. Ordinary builds and integration checks need only the
+checkout and installed dependencies.
+
+Two files travel together.
+
+- [selection.json](selection.json) records the reviewed comparison's
+  `inclusiveSelection`. It pins the generated source union (including
+  additions), base and selection notices, frequency snapshot, minimums,
+  evidence manifest and policy. The manifest digest covers the parsed
+  [linguistic.json](linguistic.json) serialized with `JSON.stringify`. The
+  policy digest covers the JSON array of the LF-normalized source texts of
+  `linguistic.ts` and `policy.ts`, in that order. Even a formatting change
+  to those files requires review.
+- `selection.bin` contains two consecutive bit masks. The first selects
+  playable spellings in the verified union's A–Z order. The second selects
+  supported sets in order of first appearance among surviving isograms,
+  grouping anagrams by sorted letters. Each mask starts at the low bit of
+  a fresh byte. Unused high bits must be zero. No dictionary row, spelling,
+  individual isogram label or board is stored in this file.
+
+The [release resolver](../tools/corpus/selection.ts) checks both masks
+against the comparison's SHA-256 digests of the complete sorted spelling
+and supported-set arrays and the ordered eligible pairs. Each digest uses
+`JSON.stringify`. The comparison filters its inclusive pool for supported
+sets after qualification. The builder applies the support requirement
+during qualification. A mismatch stops resolution without printing examples.
+The initial release has 206,311 spellings, 3,395 supported sets before
+qualification and 9,121 eligible pairs across 1,848 sets.
+
+### Regenerate and review
+
+1. Review licenses and update the [source union](#refresh-offline) and
+   [frequency snapshot](#word-frequency) as needed. A changed union or
+   dictionary requires a [fresh private snapshot](#measure-linguistic-coverage).
+   Keep the old snapshot to reproduce the previous comparison.
+2. Run the following from the repository root with Node 24. Keep all
+   evidence local. The comparison prints aggregates and digests only.
+   The selection command replaces only `corpus/selection.bin`.
+
+```sh
+set -e
+cache="$HOME/.cache/astrein/linguistic-202612"
+out=$(mktemp -d)
+for run in first second; do
+  node --permission '--allow-fs-read=*' tools/corpus/compare.ts \
+    --evidence "$cache/readings-v2.gz" > "$out/$run.json"
+  npm run --silent corpus:select -- "$cache/readings-v2.gz"
+  cp corpus/selection.bin "$out/$run.bin"
+done
+cmp "$out/first.json" "$out/second.json"
+cmp "$out/first.bin" "$out/second.bin"
+node -p 'JSON.stringify(require(process.argv[1]).inclusiveSelection, null, 2)' \
+  "$out/first.json" > "$out/selection.json"
+diff -u corpus/selection.json "$out/selection.json"
+```
+
+3. A difference stops the script for review. Check provenance, policy,
+   coverage, losses, pool transitions and credits before accepting a change.
+   Keep the baseline and both trims available. For an approved revision,
+   copy the reviewed `$out/selection.json` into `corpus/` and update the
+   independent [download expectations](../tests/integration/site.test.ts)
+   from `inclusiveSelection`, the inclusive vocabulary count and
+   `puzzles.pools.inclusiveTrial`. Update the separate
+   [comparison expectations](../tests/integration/comparison.test.ts)
+   from `membership` and `baseline` if the reference changes. Never take
+   expected digests from the candidate game. Commit both selection files
+   with the reviewed input changes.
+4. Run the [repository checks](../README.md#check-a-change). To verify the
+   production game data alone with no access to the private cache or
+   network, run
+
+```sh
+node --permission --allow-fs-read=tools --allow-fs-read=rules \
+  --allow-fs-read=corpus --input-type=module <<'JS'
+import { verifiedGame } from "./tools/site.ts";
+const { corpus, pool } = JSON.parse(verifiedGame());
+console.log(corpus.length, pool.length, new Set(pool.map(p => p.letters)).size);
+JS
+```
+
 ## Compare the current corpus offline
 
 Start with the [spoiler-free findings](../docs/corpus-impact.md) or
@@ -16,17 +103,17 @@ credits and frequency snapshot as the game build. It reads local files
 without refreshing them, drawing a puzzle or writing game data. Missing
 or inconsistent inputs stop the run.
 
-The baseline counts distinct playable spellings, seven-letter sets with
+The baseline counts distinct source spellings, seven-letter sets with
 at least one eligible center, and eligible pairs of letters and center.
 A set with two qualifying centers counts once in the second total and
 twice in the third.
 
 The report records the settings and SHA-256 digests of `generated.json`
 (which includes each source and additions digest), `CREDITS.txt` and
-`familiarity.txt`. The two membership digests cover the complete sorted
-`corpus` and `pool` arrays, each encoded with `JSON.stringify`. The
-integration test checks them against the built game without printing
-spellings or boards.
+`familiarity.txt`. The two `membership` digests cover all sorted baseline
+spellings and ordered pairs before either policy applies, each encoded with
+`JSON.stringify`. Integration tests check these against the pre-adoption
+reference. The download has separate digests from `inclusiveSelection`.
 
 ### Measure linguistic coverage
 
@@ -152,8 +239,8 @@ The three `Trial` pools add one requirement. At least one isogram needs
 an accepted ordinary noun reading (singular or plural), infinitive or base
 adjective. It can be rare. A noun tagged `name` or `proper-noun` counts
 as a name and cannot supply that support on its own. Every playable
-isogram still earns ten points. The trial changes eligibility only in
-this comparison.
+isogram still earns ten points. Production uses `inclusiveTrial`.
+The other five pools remain available for comparison.
 
 Each row of `puzzles.comparisons` compares a source pool (`from`) with a
 destination (`to`). The pairs eligible in both count as `retained`. Add
@@ -179,14 +266,16 @@ Install dependencies once with `npm ci`. Use the verified private snapshot
 or [generate it from the pinned archives](#measure-linguistic-coverage).
 Keep the archives, readings and any individual lookups outside the checkout.
 Historical Wortagon material stays private and is never needed.
-From the repository root, run offline in a shell with `shasum` and `cmp`.
+From the current checkout with the same pins, run offline in a shell with
+`shasum` and `cmp`. This checks the selected download and prints the digest
+of the original report without exposing spellings or pairs.
 
 ```sh
 set -e
 cache="$HOME/.cache/astrein/linguistic-202612"
 out=$(mktemp -d)
 npm run build
-shasum -a 256 dist/game.json corpus/*.json corpus/*.txt corpus/inputs/* \
+shasum -a 256 dist/game.json corpus/*.json corpus/*.txt corpus/selection.bin corpus/inputs/* \
   "$cache/readings-v2.gz" > "$out/before.sha"
 for run in first second; do
   node --permission '--allow-fs-read=*' tools/corpus/compare.ts \
@@ -197,21 +286,27 @@ shasum -a 256 -c "$out/before.sha"
 shasum -a 256 "$out/first.json"
 node - "$out/first.json" <<'JS'
 const {hash} = require("node:crypto");
-const {membership} = require(process.argv[2]);
+const {inclusiveSelection, ...original} = require(process.argv[2]);
 const {corpus, pool} = require("./dist/game.json");
 const digest = value => hash("sha256", JSON.stringify(value));
-if (digest(corpus) !== membership.spellingsSha256 ||
-    digest(pool) !== membership.eligiblePairsSha256)
-  throw Error("Baseline membership differs from the build.");
+if (digest(corpus) !== inclusiveSelection.spellingsSha256 ||
+    digest(pool) !== inclusiveSelection.eligiblePairsSha256)
+  throw Error("Inclusive selection differs from the build.");
 console.log("Both memberships match.");
+console.log(hash("sha256", JSON.stringify(original, null, 2) + "\n"));
 JS
 ```
 
-Both runs matched byte for byte, with report SHA-256
+The adoption replay matched byte for byte, with report SHA-256
+`eb96d36f42a123196da3bc0b9cb91e8551a7f9a1938525cff9a7105b04a4ee86`.
+The original report had SHA-256
 `b186e52d760976d19bc534b4c4693ffba5c44ea7fce17885035bc40033b03441`.
-Both baseline arrays matched the build, and the inputs and game data were
-unchanged. This checksum identifies one run configuration. After an update,
-compare the input digests and settings before interpreting new counts.
+The current evidence report adds `inclusiveSelection`. Removing that field
+and writing the JSON with two-space indentation and a final LF reproduces
+the original digest on the same inputs.
+The original build used the baseline. The adoption build matches both
+inclusive digests. Each checksum identifies one run configuration. After an
+update, compare the input digests and settings before interpreting new counts.
 The [integration checks](../README.md#check-a-change) exercise normal output,
 failure diagnostics and ties with invented evidence. They need `zip` and
 `unzip` but no private data.
@@ -253,24 +348,26 @@ The importer checks each decompressed input against the SHA-256 in
   spellings. Each entry in `words` lists every contributing source once.
   A spelling stays as long as any source supplies it.
 - [CREDITS.txt](CREDITS.txt) contains the attribution, changes and license
-  notices. The build includes these notices alongside the generated
-  spellings and eligible pool in `game.json`.
+  notices for the source union. The build combines these with the
+  [selection notices](../tools/corpus/notices.ts), selected spellings and
+  eligible pool in `game.json`.
   Open **Quellen der Wortliste** in the game’s help to read the notices.
   The original dictionary inputs stay out of the game build.
 
 The importer normalizes Unicode to NFC, expands Ä/Ö/Ü/ß to AE/OE/UE/SS in
 either case and uppercases the result. It keeps A–Z spellings with at least
 four letters and at most seven distinct letters. Letters can repeat without
-limit. There are no grammar, familiarity or content filters on accepted words.
+limit. This step produces the untrimmed baseline. The
+[inclusive selection](#prepare-the-inclusive-selection) then filters it
+for play.
 
 ## Word frequency
 
-The candidate pool for the [daily draw](../docs/daily-draw.md) uses a fixed
+The pool for the [daily draw](../docs/daily-draw.md) uses a fixed
 [frequency snapshot](familiarity.txt) to decide which puzzles qualify.
 Each line names a common spelling. A leading `+` marks a very common
-short word. Only spellings still present in the corpus count. New words
-are playable in new draws after a complete update, even if they have no
-frequency classification.
+short word. Only spellings in the selection count. A selected word
+can be played after a complete update even without a frequency classification.
 
 The snapshot uses German wordfreq 3.1.1 estimates and the German
 Morphological Dictionaries. Require a dictionary entry and exclude forms
@@ -282,9 +379,10 @@ They never change what a player can submit.
 
 [eligibility.json](eligibility.json) pins the snapshot and sets two minimums
 for each center. A very common short solution counts toward both the common
-point total and the short word count. The original corpus with this
-snapshot and minimums of 160 points and five words yielded 24,714 pairs.
-The count can change when tuning either minimum.
+point total and the short word count. With minimums of 160 points and five
+words the untrimmed baseline yielded 24,714 pairs. The inclusive trim
+left 15,787, of which 9,121 met the supported-isogram rule. Changing either
+minimum requires a [new selection review](#regenerate-and-review).
 
 Building a pool with the checked-in snapshot works offline.
 See [the source notes](SOURCES.md#puzzle-eligibility) for provenance and
@@ -298,10 +396,11 @@ regeneration.
 2. Run `npm run corpus:refresh`. Review the printed additions (`+`) and
    removals (`-`). A credit change alone prints no spelling changes.
    For example, Grüße and Gruesse both supply GRUESSE.
-3. Review `git diff -- corpus` and submit the input and both generated
-   files together in a PR. Run the [repository checks](../README.md#check-a-change).
-   The integration job uses `npm run corpus:refresh -- --check` to reproduce
-   both outputs without writing to them.
+3. [Regenerate and review](#regenerate-and-review) the release selection.
+   Submit the changed input, refreshed baseline and reviewed selection
+   together. Run the [repository checks](../README.md#check-a-change).
+   `npm run corpus:refresh -- --check` verifies the two baseline files.
+   The production build and integration checks verify the selection.
 
 ## Update an upstream list
 

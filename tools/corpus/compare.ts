@@ -9,6 +9,7 @@ import { evidence } from "./linguistic.ts";
 import { policy } from "./policy.ts";
 import { poolTotals, puzzleStudy, supply } from "./puzzles.ts";
 import { CorpusInputError, resolveCorpus } from "./resolve.ts";
+import { selectionReview } from "./selection.ts";
 import { vocabulary } from "./vocabulary.ts";
 
 export function compareCorpus(path?: string, lookup?: string) {
@@ -44,6 +45,11 @@ export function compareCorpus(path?: string, lookup?: string) {
     const puzzles = study.finish();
     return {
       linguistic: linguistic.identity,
+      inclusiveSelection: selectionReview(corpus, {
+        spellings: puzzles.inclusive.spellings,
+        supportedIsogramSets: puzzles.supported,
+        pairs: puzzles.inclusive.pairs,
+      }),
       ...summary,
       puzzles: supply(puzzles),
       finishes: finishes(puzzles),

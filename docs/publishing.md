@@ -4,8 +4,9 @@
 
 [The Astrein workflow](../.github/workflows/site.yml) runs on pull requests
 and again on the merged commit. **Production build** verifies the
-[corpus and credits](../corpus/README.md) and builds the
-[eligible pool](daily-draw.md) once. The browser reads all three from
+[inclusive selection and credits](../corpus/README.md#prepare-the-inclusive-selection)
+and builds the [eligible pool](daily-draw.md) with the supported-isogram
+requirement. The browser reads all three from
 `game.json`. The build records the full Git SHA in `<meta name="revision">`
 and lists every emitted asset in the HTML, including lazy imports.
 `offline.json` holds SHA-256 digests of the page, assets, worker and game data.
@@ -15,6 +16,12 @@ and lists every emitted asset in the HTML, including lazy imports.
 Playwright unpack that same artifact. They check the finished bytes,
 [PNG sharing](#check-sharing-before-deployment), offline updates and a
 local restore. The workflow needs only read access to repository contents.
+
+For a corpus change, [regenerate and review](../corpus/README.md#regenerate-and-review)
+the release inputs offline before opening the PR. Compare aggregate totals
+and digests without drawing a puzzle. Integration checks verify every sorted
+spelling and ordered pair in the download against the reviewed comparison.
+The untrimmed baseline has its own check. CI needs no private evidence.
 
 Only a passing run on `main` can publish. Runs on `main` queue through
 the live check. **Deploy to Pages** checks the head of `main` immediately
@@ -90,8 +97,9 @@ check failures separately.
   and run the [local commands](../README.md#check-a-change). Build before
   running the integration and browser tests.
 - **Build failed** — check changed [corpus inputs](../corpus/README.md),
-  the pinned frequency snapshot and eligibility minimums. A stale generated
-  file or empty pool stops the build.
+  the pinned frequency snapshot and eligibility minimums. A missing or
+  stale selection stops the build, as does an empty pool. Restore the
+  reviewed files together or repeat the review for an intentional change.
 - **Deployment failed** — check the Pages source, environment branch policy,
   workflow permissions and the `github-pages` artifact. For a transient
   failure or an expired artifact, run **Astrein → Run workflow** on current

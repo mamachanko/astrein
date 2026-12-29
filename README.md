@@ -111,7 +111,8 @@ The header and favicon share that SVG. After changing it, run
 
 ## Check a change
 
-Install headless Chromium and WebKit once and again after Playwright upgrades.
+The synthetic corpus checks use `zip` and `unzip`. Install headless Chromium
+and WebKit once and again after Playwright upgrades.
 On Linux, add `--with-deps` to install the system libraries too. Stop any
 running preview first. The last two commands exercise the existing build,
 so rebuild after changes or switching commits.
@@ -121,6 +122,7 @@ npx playwright install chromium webkit --only-shell
 npm run lint
 npm run typecheck
 npm run test:unit
+npm run corpus:refresh -- --check
 npm run build
 npm run test:integration
 npm run test:e2e
@@ -177,26 +179,30 @@ variables as public. Never put secrets in them.
 See [publishing and troubleshooting](docs/publishing.md) for checks, branch
 protection, domain setup and recovery.
 
-## Tune daily puzzle eligibility
+## Which words and puzzles count?
 
-Read the [spoiler-free comparison of two word-list trims](docs/corpus-impact.md)
-to see how each affects familiar answers, puzzle supply and the variety
-of optimal finishes. The separate isogram trial changes only which puzzles
-qualify. You can [repeat the comparison offline](corpus/README.md#reproduce-the-impact-report)
-with the pinned private evidence.
+The game uses the [inclusive selection](corpus/README.md#prepare-the-inclusive-selection).
+One accepted reading keeps a spelling playable. Bare participles and words
+with missing or inconclusive evidence stay in the game. Every new daily
+puzzle has at least one isogram supported as an ordinary nominative noun,
+infinitive or base adjective. Every playable isogram earns ten points.
 
-Edit [the two minimums](corpus/eligibility.json) and run `npm run build`.
-The defaults require 160 points from common words and five very common
-short words for the chosen center. Leave the snapshot checksum alone.
-Run `node -p "require('./dist/game.json').pool.length"` to see how
-many puzzles qualify locally. The [draw rules](docs/daily-draw.md) explain
-what counts. All solution words still count toward the 80-point goal.
+The [daily draw](docs/daily-draw.md) still requires 160 points from common
+words and five very common short words for the chosen center. The
+[spoiler-free comparison](docs/corpus-impact.md) shows what changes with
+each trim and the isogram requirement. To try different
+[minimums](corpus/eligibility.json), keep the frequency checksum and
+[repeat the comparison offline](corpus/README.md#regenerate-and-review).
+Changing the settings requires a new review before a build can succeed.
 
 ## Refresh the German corpus
 
-Run `npm run corpus:refresh` to rebuild the word list and credits offline.
-See [corpus maintenance](corpus/README.md) to add a word or review an update.
-The [source review](corpus/SOURCES.md) explains the verified subset.
-The code is [MIT licensed](LICENSE). The combined corpus is available under
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) with
-[these credits](corpus/CREDITS.txt).
+`npm run corpus:refresh` rebuilds the untrimmed source list and base credits
+offline. Follow [corpus maintenance](corpus/README.md) to add a word and
+regenerate the selection for release. Ordinary builds need no private data.
+
+The code is [MIT licensed](LICENSE). The selected database is available
+under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+Keep both the [word list notices](corpus/CREDITS.txt) and
+[selection credits](tools/corpus/notices.ts). See the
+[source review](corpus/SOURCES.md#release-selection) for details.

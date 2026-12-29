@@ -9,9 +9,7 @@ import {
   type ResultAnswer,
   targetScore,
 } from "../../rules/round.ts";
-import type { policy } from "./policy.ts";
-
-const trialReadings = ["ordinaryNoun", "infinitive", "baseAdjective"];
+import { hasSupportedReading, type policy, trialReadings } from "./policy.ts";
 
 export function poolTotals(pairs: readonly Board[]) {
   return {
@@ -111,6 +109,7 @@ export type PuzzleStudy = Readonly<{
   solutions: (pair: Board, corpus: Corpus) => Solution[];
   eligibility: Eligibility;
   supported: ReadonlySet<string>;
+  inclusive: { spellings: ReadonlySet<string>; pairs: readonly Board[] };
 }>;
 
 export function puzzleStudy(
@@ -126,12 +125,7 @@ export function puzzleStudy(
     const { letters, isogram } = index.add(word, decisions);
     // A qualifying reading is accepted by both trims, so support is
     // identical across corpora and independent of familiarity or center.
-    if (
-      isogram &&
-      decisions.inclusive.accepted.some((reason) =>
-        trialReadings.includes(reason),
-      )
-    )
+    if (isogram && hasSupportedReading(decisions.inclusive))
       supported.add(letters);
     if (decisions.inclusive.status !== "excluded") inclusiveWords.add(word);
     if (decisions.stricter.status !== "excluded") stricterWords.add(word);
@@ -174,6 +168,7 @@ export function puzzleStudy(
       solutions: index.solutions,
       eligibility,
       supported,
+      inclusive: { spellings: inclusiveWords, pairs: inclusiveTrial.pairs },
     };
   }
   return { add, finish };
