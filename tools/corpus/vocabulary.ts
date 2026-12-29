@@ -2,6 +2,7 @@ import { isIsogram } from "../../rules/round.ts";
 import { coverage } from "./coverage.ts";
 import type { SpellingEvidence } from "./linguistic.ts";
 import { policy } from "./policy.ts";
+import { rateFor } from "./rate.ts";
 
 type Decision = ReturnType<typeof policy>["inclusive"];
 
@@ -44,14 +45,9 @@ function tally() {
   }
 
   function report(denominator: number) {
-    function rate(count: number, total = denominator) {
-      return {
-        count,
-        percent: total ? Number(((100 * count) / total).toFixed(2)) : null,
-      };
-    }
+    const rate = rateFor(denominator);
     function loss({ count, denominator }: typeof losses.common) {
-      return { denominator, ...rate(count, denominator) };
+      return { denominator, ...rateFor(denominator)(count) };
     }
     return {
       partition: {

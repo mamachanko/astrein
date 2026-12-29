@@ -262,3 +262,24 @@ aeen V,imp
     noSupportedIsogram: 2,
   });
 });
+
+test("a name tagged as a noun remains playable but cannot support the only isogram", (t) => {
+  for (const tag of ["name", "proper-noun"]) {
+    const { report } = withEvidence(example(t), "", [
+      {
+        lang_code: "de",
+        word: "ÄBCDFG",
+        pos: "noun",
+        tags: [tag, "nominative"],
+      },
+    ]);
+    const { pools } = report().puzzles;
+    for (const corpus of ["baseline", "inclusive", "stricter"]) {
+      assert.equal(pools[corpus].eligiblePairs, 2);
+      assert.equal(pools[`${corpus}Trial`].eligiblePairs, 0);
+    }
+    assert.deepEqual(report("--lookup", "ÄBCDFG").lookup.inclusive.accepted, [
+      "name",
+    ]);
+  }
+});

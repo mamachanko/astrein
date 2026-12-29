@@ -1,4 +1,8 @@
-import type { Reading, SpellingEvidence } from "./linguistic.ts";
+import {
+  hasGrammar,
+  type Reading,
+  type SpellingEvidence,
+} from "./linguistic.ts";
 
 type Status = "accepted" | "provisional" | "excluded";
 type Classification = { category: Status | "participle"; reason: string };
@@ -119,29 +123,19 @@ function classify(
   readings: Reading[],
 ): Classification | undefined {
   const { partOfSpeech, features, kind, surface, headword } = reading;
+  if (kind === "counterpart" && headword) return;
   const has = (...tags: string[]) => tags.some((tag) => features.includes(tag));
-  const oblique = !has("nominative") && has("accusative", "genitive", "dative");
-  // A variant in a form table can point to an inflection. Only a separate
-  // entry or grammatical tags on the form itself provide another reading.
-  if (
-    kind === "variant" &&
-    !oblique &&
-    !has(
-      "nominative",
-      "infinitive",
-      "positive",
-      "comparative",
-      "am-superlative",
-    )
-  ) {
+  if (has("roman-numeral") || (partOfSpeech === "num" && has("Roman", "roman")))
+    return { category: "excluded", reason: "romanNumeral" };
+  // Only an independently listed spelling can stand on its own. Tagged
+  // forms follow the grammatical rules below even when marked as variants.
+  if (kind === "variant" && !hasGrammar(features)) {
     if (reading.pages?.[0] !== surface) return;
     if (partOfSpeech !== "unknown")
       return { category: "accepted", reason: "spellingVariant" };
   }
   if (partOfSpeech === "unknown")
     return { category: "provisional", reason: "unresolvedReading" };
-  if (has("roman-numeral") || (partOfSpeech === "num" && has("Roman", "roman")))
-    return { category: "excluded", reason: "romanNumeral" };
   if (partOfSpeech === "abbrev" || has("abbreviation", "acronym", "initialism"))
     return { category: "accepted", reason: "abbreviation" };
 
@@ -209,11 +203,17 @@ function classify(
     if (has("positive") || kind === "lexical")
       return { category: "accepted", reason: "baseAdjective" };
   }
-  if (oblique) return { category: "excluded", reason: "obliqueCase" };
+  // An adposition's case describes its complement.
+  if (
+    !["prep", "postp", "circumposition"].includes(partOfSpeech) &&
+    !has("nominative") &&
+    has("accusative", "genitive", "dative")
+  )
+    return { category: "excluded", reason: "obliqueCase" };
   if (kind === "generated" && partOfSpeech === "name")
     return { category: "accepted", reason: "name" };
   if (has("nominative") || kind === "lexical") {
-    if (partOfSpeech === "name" || has("proper-noun"))
+    if (partOfSpeech === "name" || has("proper-noun", "name"))
       return { category: "accepted", reason: "name" };
     if (partOfSpeech === "noun")
       return { category: "accepted", reason: "ordinaryNoun" };

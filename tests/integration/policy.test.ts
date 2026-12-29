@@ -588,3 +588,103 @@ test("positive grammar on a variant and an independently named homograph survive
   for (const word of ["Maße", "Rita", "Gefallen", "raten", "charmant"])
     assert.equal(lookup(word).stricter.status, "accepted", word);
 });
+
+test("two-way gender links preserve source pages without merging independent headwords or losing inflections", (t) => {
+  const { lookup } = compare(t, ["Waber", "Waberin", "Waberinnen"], "", [
+    {
+      lang_code: "de",
+      word: "Waber",
+      pos: "noun",
+      tags: ["masculine"],
+      forms: [{ form: "Waberin", tags: ["feminine"], source: "Flexion:Waber" }],
+    },
+    {
+      lang_code: "de",
+      word: "Waberin",
+      pos: "noun",
+      tags: ["feminine"],
+      forms: [
+        { form: "Waber", tags: ["masculine"] },
+        { form: "Waberinnen", tags: ["feminine", "nominative", "plural"] },
+      ],
+    },
+  ]);
+  for (const word of ["Waber", "Waberin", "Waberinnen"]) {
+    const entry = lookup(word);
+    const headword = word === "Waber" ? "Waber" : "Waberin";
+    assert.deepEqual(entry.headwords, [headword]);
+    assert.deepEqual(entry.interpretations, [
+      { category: "accepted", reason: "ordinaryNoun", headword },
+    ]);
+  }
+  assert.ok(
+    lookup("Waberin").readings.some(
+      (r: { pages: string[] }) => r.pages.join("/") === "Waber/Flexion:Waber",
+    ),
+  );
+});
+
+test("register does not turn a counterpart into an inflection and a link alone leaves the headword open", (t) => {
+  const { lookup } = compare(
+    t,
+    ["Waberin", "Luberin"],
+    "Waberin\nWaberin NN,nom,sing,fem\n",
+    [
+      ...["Waber", "Luber"].map((word) => ({
+        lang_code: "de",
+        word,
+        pos: "noun",
+        forms: [{ form: `${word}in`, tags: ["rare", "feminine"] }],
+      })),
+    ],
+  );
+  assert.deepEqual(lookup("Waberin").headwords, ["Waberin"]);
+  assert.deepEqual(lookup("Waberin").uncertainty, []);
+  const alone = lookup("Luberin");
+  assert.deepEqual(alone.headwords, []);
+  assert.equal(alone.analysed, false);
+  assert.equal(alone.inclusive.status, "provisional");
+});
+
+test("explicit imperatives and Roman numerals exclude variants in both entries and tables", (t) => {
+  const { lookup } = compare(t, ["bimm", "bimmt", "XIII", "XXIV"], "", [
+    {
+      lang_code: "de",
+      word: "bimm",
+      pos: "verb",
+      senses: [{ tags: ["imperative"], alt_of: [{ word: "bimmen" }] }],
+      forms: [{ form: "bimmt", tags: ["imperative", "variant"] }],
+    },
+    {
+      lang_code: "de",
+      word: "XIII",
+      pos: "num",
+      tags: ["roman-numeral", "alternative"],
+      forms: [{ form: "XXIV", tags: ["roman-numeral", "variant"] }],
+    },
+  ]);
+  for (const word of ["bimm", "bimmt", "XIII", "XXIV"]) {
+    const { inclusive, stricter } = lookup(word);
+    assert.equal(inclusive.status, "excluded", word);
+    assert.deepEqual(inclusive.excluded, [
+      word.startsWith("b") ? "conjugation" : "romanNumeral",
+    ]);
+    assert.deepEqual(stricter, inclusive);
+  }
+});
+
+test("an independent preposition governs a case even when its spelling is also a conjugation", (t) => {
+  const { lookup } = compare(t, ["trutz"], "trutz\ntrutzen V,imp\n", [
+    {
+      lang_code: "de",
+      word: "trutz",
+      pos: "prep",
+      tags: ["archaic", "dative"],
+    },
+  ]);
+  const { inclusive, stricter } = lookup("trutz");
+  assert.deepEqual(inclusive.accepted, ["otherLexical"]);
+  assert.deepEqual(inclusive.excluded, ["conjugation"]);
+  assert.equal(inclusive.status, "accepted");
+  assert.deepEqual(stricter, inclusive);
+});

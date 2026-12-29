@@ -1,11 +1,12 @@
 import type { Board } from "../../rules/daily.ts";
-import { targetScore } from "../../rules/round.ts";
+import { compareAnswers, targetScore } from "../../rules/round.ts";
 import {
   type Corpus,
   type PuzzleStudy,
   pairKey,
   type Solution,
 } from "./puzzles.ts";
+import { rateFor } from "./rate.ts";
 
 function form({ points, isogram, interpretations }: Solution) {
   const heads = new Set<string>();
@@ -48,10 +49,6 @@ function singleHeadword(forms: Form[], minimum: number) {
   }
   if (wins(false)) return "demonstrated";
   return wins(true) ? "uncertain" : "impossible";
-}
-
-function rank(a: Form, b: Form) {
-  return b.points - a.points || Number(b.isogram) - Number(a.isogram);
 }
 
 function couldExceedTwo(forms: Form[]) {
@@ -98,7 +95,7 @@ function possibleVariety(forms: Form[], minimum: number) {
   let used = 0;
   for (const form of forms) {
     // A skipped answer can only be replaced by an exact tie.
-    if (rank(form, forms[used]) !== 0) break;
+    if (compareAnswers(form, forms[used]) !== 0) break;
     if (place(form, new Set()) && ++used === minimum) return true;
   }
   return false;
@@ -128,7 +125,7 @@ function variedOptimum(forms: Form[], minimum: number) {
   const cutoff = forms[minimum - 1];
   // Every better answer is mandatory. Only answers tied with the last
   // on both points and isogram status can replace one another.
-  const mandatory = forms.filter((form) => rank(form, cutoff) < 0);
+  const mandatory = forms.filter((form) => compareAnswers(form, cutoff) < 0);
 
   if (couldExceedTwo(mandatory) || canFallShort(forms, minimum))
     return "uncertain";
@@ -136,14 +133,14 @@ function variedOptimum(forms: Form[], minimum: number) {
 }
 
 function analyze(forms: Form[]) {
-  forms.sort(rank);
+  forms.sort(compareAnswers);
   let score = 0;
   let minimum = 0;
   while (score < targetScore) score += forms[minimum++].points;
   const cutoff = forms[minimum - 1];
   // A lower-scoring form would fall short even with the best other answers.
   const threshold = targetScore - (score - cutoff.points);
-  const candidates = forms.filter((f) => rank(f, cutoff) <= 0);
+  const candidates = forms.filter((f) => compareAnswers(f, cutoff) <= 0);
   return {
     singleHeadword: singleHeadword(
       forms.filter((f) => f.points >= threshold),
@@ -204,14 +201,7 @@ export function families(study: PuzzleStudy) {
 
   function summary(rows: Assessment[]) {
     const denominator = rows.length;
-    function rate(count: number) {
-      return {
-        count,
-        percent: denominator
-          ? Number(((100 * count) / denominator).toFixed(2))
-          : null,
-      };
-    }
+    const rate = rateFor(denominator);
     function outcomes(metric: Question) {
       return {
         demonstrated: rate(

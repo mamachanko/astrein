@@ -271,3 +271,44 @@ test("regeneration checks both original archives before writing a snapshot", (t)
     writeFileSync(path, original);
   }
 });
+
+test("grammatical evidence qualifies a variant or form reference while a link or register alone does not", (t) => {
+  const { report } = example(t, "", [
+    {
+      lang_code: "de",
+      word: "Tan",
+      pos: "noun",
+      forms: [
+        { form: "Tann", tags: ["variant", "nominative", "plural"] },
+        { form: "Klee", tags: ["variant"] },
+      ],
+    },
+    {
+      lang_code: "de",
+      word: "Moos",
+      pos: "noun",
+      senses: [{ tags: ["archaic", "form-of"], form_of: [{ word: "Mos" }] }],
+    },
+  ]);
+  assert.equal(report("--lookup", "Tann").lookup.analysed, true);
+  for (const word of ["Moos", "Klee"])
+    assert.equal(report("--lookup", word).lookup.analysed, false);
+  assert.equal(report().coverage.partition.unresolvedOnly.count, 2);
+});
+
+test("subjunctive I and II of the same verb are distinct readings", (t) => {
+  const { report } = example(t, "", [
+    {
+      lang_code: "de",
+      word: "tannen",
+      pos: "verb",
+      forms: [
+        { form: "Tann", tags: ["subjunctive-i"] },
+        { form: "Tann", tags: ["subjunctive-ii"] },
+      ],
+    },
+  ]);
+  const { lookup } = report("--lookup", "Tann");
+  assert.deepEqual(lookup.uncertainty, ["multipleReadings"]);
+  assert.deepEqual(lookup.headwords, ["tannen"]);
+});

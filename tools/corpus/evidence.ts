@@ -6,7 +6,7 @@ import { createInterface } from "node:readline";
 import { pipeline } from "node:stream/promises";
 import { createGunzip, createGzip } from "node:zlib";
 import { corpusSpelling } from "../../rules/spelling.ts";
-import { evidenceHeader, type Reading } from "./linguistic.ts";
+import { evidenceHeader, hasGrammar, type Reading } from "./linguistic.ts";
 import { CorpusInputError, resolveCorpus, verify } from "./resolve.ts";
 
 const parts: Record<string, string> = {
@@ -147,6 +147,24 @@ function morphology({ directory, identity, spellings, add }: DictionaryInput) {
   }
 }
 
+function tableKind(
+  pos: string,
+  features: string[],
+  form: string,
+  word: string,
+) {
+  if (features.includes("variant") || features.includes("alternative"))
+    return "variant";
+  if (
+    (pos === "noun" || pos === "name") &&
+    form !== word &&
+    (features.includes("feminine") || features.includes("masculine")) &&
+    !hasGrammar(features)
+  )
+    return "counterpart";
+  return "paradigm";
+}
+
 async function wiktionary({
   directory,
   identity,
@@ -204,14 +222,12 @@ async function wiktionary({
         form.startsWith("am ");
       const match = corpusSpelling(am ? form.slice(3) : form);
       if (!match || !spellings.has(match)) continue;
+      const kind = tableKind(pos, features, form, word);
       add(match, {
         source: "wiktionary",
-        kind:
-          features.includes("variant") || features.includes("alternative")
-            ? "variant"
-            : "paradigm",
+        kind,
         surface: form,
-        headword: word,
+        headword: kind === "counterpart" ? null : word,
         partOfSpeech: pos,
         features: grammar(am ? ["am-superlative", ...features] : features),
         pages: source ? [word, source] : [word],

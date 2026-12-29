@@ -15,7 +15,7 @@ function pins(): {
 export function evidenceHeader(corpus: ResolvedCorpus, manifest = pins()) {
   const { morphologyZipSha256, morphologySha256, wiktionarySha256 } = manifest;
   return {
-    schema: 1,
+    schema: 2,
     corpusSha256: corpus.inputs.corpusSha256,
     morphologyZipSha256,
     morphologySha256,
@@ -26,7 +26,13 @@ export function evidenceHeader(corpus: ResolvedCorpus, manifest = pins()) {
 export type Reading = {
   source: "morphology" | "wiktionary";
   pages?: string[];
-  kind: "generated" | "lexical" | "inflection" | "paradigm" | "variant";
+  kind:
+    | "generated"
+    | "lexical"
+    | "inflection"
+    | "paradigm"
+    | "variant"
+    | "counterpart";
   surface: string;
   headword: string | null;
   partOfSpeech: string;
@@ -45,6 +51,8 @@ const distinctions = new Set([
   "past-participle",
   "imperative",
   "subjunctive",
+  "subjunctive-i",
+  "subjunctive-ii",
   "indicative",
   "first-person",
   "second-person",
@@ -57,6 +65,27 @@ const distinctions = new Set([
   "am-superlative",
 ]);
 
+const grammaticalTags = new Set([
+  ...distinctions,
+  "perfect",
+  "participle",
+  "active",
+  "passive",
+  "weak",
+  "strong",
+  "mixed",
+  "attributive",
+  "predicative",
+  "adverbial",
+  "vocative",
+  "ablative",
+  "roman-numeral",
+]);
+
+export function hasGrammar(features: string[]) {
+  return features.some((tag) => grammaticalTags.has(tag));
+}
+
 function interpretation({ headword, partOfSpeech, features }: Reading) {
   return JSON.stringify([
     headword,
@@ -65,13 +94,11 @@ function interpretation({ headword, partOfSpeech, features }: Reading) {
   ]);
 }
 
-function informative(reading: Reading) {
-  return (
-    reading.partOfSpeech !== "unknown" &&
-    reading.kind !== "variant" &&
-    (reading.kind !== "inflection" ||
-      reading.features.some((tag) => tag !== "form-of"))
-  );
+function informative({ partOfSpeech, kind, features, headword }: Reading) {
+  if (partOfSpeech === "unknown") return false;
+  if (kind === "counterpart") return headword !== null;
+  if (kind === "inflection" || kind === "variant") return hasGrammar(features);
+  return true;
 }
 
 function describe(
@@ -79,13 +106,28 @@ function describe(
   readings: Reading[],
   corpus: ResolvedCorpus,
 ) {
+  // A counterpart link names a related entry, not an inflection of its
+  // source article. Only independent evidence can establish its headword.
+  for (const link of readings) {
+    if (link.kind !== "counterpart") continue;
+    if (
+      readings.some(
+        (r) =>
+          (r.kind === "lexical" || r.kind === "generated") &&
+          r.partOfSpeech === link.partOfSpeech &&
+          r.headword === link.surface,
+      )
+    )
+      link.headword = link.surface;
+  }
   const headwords = [
     ...new Set(readings.flatMap((r) => (r.headword ? [r.headword] : []))),
   ].sort();
   const uncertainty = [];
   if (!readings.length) uncertainty.push("missingEvidence");
   if (!readings.every(informative)) uncertainty.push("unresolvedReading");
-  if (new Set(readings.map(interpretation)).size > 1)
+  const analyses = readings.filter((r) => r.kind !== "counterpart");
+  if (new Set(analyses.map(interpretation)).size > 1)
     uncertainty.push("multipleReadings");
   if (headwords.length > 1) uncertainty.push("multipleHeadwords");
   if (!headwords.length || readings.some((r) => !r.headword))

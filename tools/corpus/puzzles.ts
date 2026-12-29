@@ -118,8 +118,8 @@ export function puzzleStudy(
   eligibility: Eligibility,
 ) {
   const index = solutionIndex();
-  const inclusive = new Set<string>();
-  const stricter = new Set<string>();
+  const inclusiveWords = new Set<string>();
+  const stricterWords = new Set<string>();
   const supported = new Set<string>();
 
   function add(word: string, decisions: Decisions) {
@@ -133,33 +133,40 @@ export function puzzleStudy(
       )
     )
       supported.add(letters);
-    if (decisions.inclusive.status !== "excluded") inclusive.add(word);
-    if (decisions.stricter.status !== "excluded") stricter.add(word);
+    if (decisions.inclusive.status !== "excluded") inclusiveWords.add(word);
+    if (decisions.stricter.status !== "excluded") stricterWords.add(word);
   }
 
   function finish(): PuzzleStudy {
     const [base, baseTrial] = scenarios("baseline", baseline, supported);
-    const [first, firstTrial] = scenarios(
+    const [inclusive, inclusiveTrial] = scenarios(
       "inclusive",
-      eligiblePairs(inclusive, eligibility),
+      eligiblePairs(inclusiveWords, eligibility),
       supported,
     );
-    const [second, secondTrial] = scenarios(
+    const [stricter, stricterTrial] = scenarios(
       "stricter",
-      eligiblePairs(stricter, eligibility),
+      eligiblePairs(stricterWords, eligibility),
       supported,
     );
-    const pools = [base, first, second, baseTrial, firstTrial, secondTrial];
+    const pools = [
+      base,
+      inclusive,
+      stricter,
+      baseTrial,
+      inclusiveTrial,
+      stricterTrial,
+    ];
     const comparisons = [
-      compare(base, first),
-      compare(base, second),
-      compare(first, second),
-      compare(baseTrial, firstTrial),
-      compare(baseTrial, secondTrial),
-      compare(firstTrial, secondTrial),
+      compare(base, inclusive),
+      compare(base, stricter),
+      compare(inclusive, stricter),
+      compare(baseTrial, inclusiveTrial),
+      compare(baseTrial, stricterTrial),
+      compare(inclusiveTrial, stricterTrial),
       compare(base, baseTrial),
-      compare(first, firstTrial),
-      compare(second, secondTrial),
+      compare(inclusive, inclusiveTrial),
+      compare(stricter, stricterTrial),
     ];
     return {
       pools,

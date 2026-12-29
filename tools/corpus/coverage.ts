@@ -1,4 +1,5 @@
 import type { SpellingEvidence } from "./linguistic.ts";
+import { rateFor } from "./rate.ts";
 
 export function coverage(entries: Iterable<SpellingEvidence>) {
   let denominator = 0;
@@ -25,14 +26,7 @@ export function coverage(entries: Iterable<SpellingEvidence>) {
     if (dictionary) wiktionary++;
     if (generated && dictionary) both++;
   }
-  function rate(count: number) {
-    return {
-      count,
-      percent: denominator
-        ? Number(((100 * count) / denominator).toFixed(2))
-        : null,
-    };
-  }
+  const rate = rateFor(denominator);
   return {
     denominator,
     partition: {

@@ -1,11 +1,12 @@
 import type { Board } from "../../rules/daily.ts";
-import { targetScore } from "../../rules/round.ts";
+import { compareAnswers, targetScore } from "../../rules/round.ts";
 import {
   type Corpus,
   type PuzzleStudy,
   pairKey,
   type Solution,
 } from "./puzzles.ts";
+import { rateFor } from "./rate.ts";
 
 type Trim = Exclude<Corpus, "baseline">;
 
@@ -39,23 +40,15 @@ function loss(best: Finish, remaining: Finish | undefined): Loss | undefined {
 }
 
 function dependence(losses: (Loss | undefined)[]) {
+  const rate = rateFor(losses.length);
   const count = (reason: Loss) =>
-    rate(losses.filter((item) => item === reason).length, losses.length);
+    rate(losses.filter((item) => item === reason).length);
   return {
-    worse: rate(losses.filter(Boolean).length, losses.length),
+    worse: rate(losses.filter(Boolean).length),
     unreachable: count("unreachable"),
     moreWords: count("moreWords"),
     lowerScore: count("lowerScore"),
     fewerIsograms: count("fewerIsograms"),
-  };
-}
-
-function rate(count: number, denominator: number) {
-  return {
-    count,
-    percent: denominator
-      ? Number(((100 * count) / denominator).toFixed(2))
-      : null,
   };
 }
 
@@ -69,11 +62,7 @@ export function finishes(study: PuzzleStudy) {
   function measure(pair: Board, corpus: Corpus) {
     // As in optimalSolution, the best prefix maximizes points, then
     // isograms. Spelling order only chooses an example among exact ties.
-    const ranked = study
-      .solutions(pair, corpus)
-      .sort(
-        (a, b) => b.points - a.points || Number(b.isogram) - Number(a.isogram),
-      );
+    const ranked = study.solutions(pair, corpus).sort(compareAnswers);
     const best = optimum(ranked);
     if (!best) throw new Error("Eligible puzzle cannot reach the target");
     const reliance = byTrim(corpus, (trim) => {
@@ -130,6 +119,7 @@ export function finishes(study: PuzzleStudy) {
 
   function changes(before: Result[], after: Result[]) {
     const denominator = before.length;
+    const rate = rateFor(denominator);
     function direction(key: keyof Finish) {
       let increased = 0;
       let decreased = 0;
@@ -139,9 +129,9 @@ export function finishes(study: PuzzleStudy) {
         if (delta < 0) decreased++;
       }
       return {
-        changed: rate(increased + decreased, denominator),
-        increased: rate(increased, denominator),
-        decreased: rate(decreased, denominator),
+        changed: rate(increased + decreased),
+        increased: rate(increased),
+        decreased: rate(decreased),
       };
     }
     const any = before.filter(({ best }, i) => {
@@ -154,7 +144,7 @@ export function finishes(study: PuzzleStudy) {
     }).length;
     return {
       denominator,
-      any: rate(any, denominator),
+      any: rate(any),
       minimumWords: direction("minimumWords"),
       score: direction("score"),
       isograms: direction("isograms"),
