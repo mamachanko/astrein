@@ -13,15 +13,17 @@ function example(
   t: TestContext,
   minimumCommonPoints = 160,
   minimumVeryCommonShortWords = 5,
+  additions = "",
+  familiarity = "",
 ) {
   const long = `${"AE".repeat(72)}A`;
   const corpus = fixture(
     t,
     `ÄBCDFG\nAEBCDFG\nAEEE\nAAEE\nAEAE\nEAEA\n${long}\nABC\nABCDEFGH\n`,
   );
-  corpus.write("additions.txt", "äbcdfg\nEEAA\n");
+  corpus.write("additions.txt", `äbcdfg\nEEAA\n${additions}`);
   corpus.refresh();
-  const snapshot = `AEBCDFG\n+AEEE\n+AAEE\n+AEAE\n+EAEA\n+EEAA\n${long}\n`;
+  const snapshot = `AEBCDFG\n+AEEE\n+AAEE\n+AEAE\n+EAEA\n+EEAA\n${long}\n${familiarity}`;
   corpus.write("familiarity.txt", snapshot);
   corpus.write(
     "eligibility.json",
@@ -147,4 +149,116 @@ test("a one-point or one-word shortfall leaves no eligible pairs even when all s
       eligiblePairs: 0,
     });
   }
+});
+
+test("the sole isogram supplies the last ten common points in both eligible centers until the stricter trim removes it", (t) => {
+  const corpus = example(t);
+  const { puzzles } = withEvidence(corpus, "ÄBCDFG\nabcden V,ppast\n").report();
+  const both = { eligibleLetterSets: 1, eligiblePairs: 2 };
+  assert.deepEqual(puzzles.pools.baseline, both);
+  assert.deepEqual(puzzles.pools.inclusive, both);
+  assert.deepEqual(puzzles.pools.stricter, {
+    eligibleLetterSets: 0,
+    eligiblePairs: 0,
+  });
+  const loss = puzzles.comparisons.find(
+    (c: { from: string; to: string }) =>
+      c.from === "inclusive" && c.to === "stricter",
+  );
+  assert.equal(loss.lost, 2);
+  assert.equal(loss.overlappingFailures.noIsogram, 2);
+  assert.equal(loss.overlappingFailures.insufficientCommonPoints, 2);
+});
+
+test("the trial needs positive support even in the baseline and keeps a provisional isogram's points beside a rare supported one", (t) => {
+  const alone = withEvidence(example(t), "ÄBCDFG\nabcden V,ppast\n").report();
+  const empty = { eligibleLetterSets: 0, eligiblePairs: 0 };
+  assert.deepEqual(alone.puzzles.pools.baselineTrial, empty);
+  assert.deepEqual(alone.puzzles.pools.inclusiveTrial, empty);
+
+  for (const reading of ["NN,nom,plu", "V,inf", "ADJ,pos,<pred>"]) {
+    const corpus = example(t, 160, 5, "GFDCBEA\n");
+    const { puzzles } = withEvidence(
+      corpus,
+      `ÄBCDFG\nabcden V,ppast\nGFDCBEA\nGFDCBEA ${reading}\n`,
+    ).report();
+    const both = { eligibleLetterSets: 1, eligiblePairs: 2 };
+    assert.deepEqual(puzzles.pools.baselineTrial, both);
+    assert.deepEqual(puzzles.pools.inclusiveTrial, both);
+    assert.deepEqual(puzzles.pools.stricterTrial, empty);
+  }
+});
+
+test("each comparison matches pairs by letters and center, keeping the set even when only one center survives", (t) => {
+  // Losing AEEE costs both centers a point and a short word. AAAA can
+  // replace both for A alone, and only while bare participles survive.
+  const corpus = example(t, 160, 5, "AAAA\n", "+AAAA\n");
+  const { puzzles } = withEvidence(
+    corpus,
+    "ÄBCDFG\nÄBCDFG NN,nom,sing\nAEEE\naeen V,imp\nAAAA\naaen V,ppast\n",
+  ).report();
+  assert.deepEqual(puzzles.pools.inclusiveTrial, {
+    eligibleLetterSets: 1,
+    eligiblePairs: 1,
+  });
+  assert.equal(puzzles.comparisons.length, 9);
+  for (const [from, to, retained, lost] of [
+    ["baseline", "inclusive", 1, 1],
+    ["baseline", "stricter", 0, 2],
+    ["inclusive", "stricter", 0, 1],
+    ["baselineTrial", "inclusiveTrial", 1, 1],
+    ["baselineTrial", "stricterTrial", 0, 2],
+    ["inclusiveTrial", "stricterTrial", 0, 1],
+    ["baseline", "baselineTrial", 2, 0],
+    ["inclusive", "inclusiveTrial", 1, 0],
+    ["stricter", "stricterTrial", 0, 0],
+  ] as const) {
+    const change = puzzles.comparisons.find(
+      (c: { from: string; to: string }) => c.from === from && c.to === to,
+    );
+    assert.equal(change.retained, retained);
+    assert.equal(change.lost, lost);
+    assert.equal(change.gained, 0);
+    assert.equal(change.overlappingFailures.insufficientCommonPoints, lost);
+    assert.equal(
+      change.overlappingFailures.insufficientVeryCommonShortWords,
+      lost,
+    );
+  }
+});
+
+test("failed checks overlap on lost pairs and the trial rejects accepted isograms outside its definition", (t) => {
+  const corpus = example(t);
+  const { puzzles } = withEvidence(
+    corpus,
+    `ÄBCDFG
+ÄBCDFG NNP
+ÄBCDFG ADV
+ÄBCDFG ADJ,comp
+AEEE
+aeen V,imp
+${"AE".repeat(72)}A
+aeen V,imp
+`,
+  ).report();
+  const losses = (to: string) =>
+    puzzles.comparisons.find(
+      (c: { from: string; to: string }) => c.from === "baseline" && c.to === to,
+    );
+  assert.equal(losses("inclusive").lost, 2);
+  assert.deepEqual(losses("inclusive").overlappingFailures, {
+    noIsogram: 0,
+    belowTarget: 2,
+    insufficientCommonPoints: 2,
+    insufficientVeryCommonShortWords: 2,
+    noSupportedIsogram: 0,
+  });
+  assert.equal(losses("baselineTrial").lost, 2);
+  assert.deepEqual(losses("baselineTrial").overlappingFailures, {
+    noIsogram: 0,
+    belowTarget: 0,
+    insufficientCommonPoints: 0,
+    insufficientVeryCommonShortWords: 0,
+    noSupportedIsogram: 2,
+  });
 });

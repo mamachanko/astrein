@@ -73,12 +73,16 @@ function tally() {
   return { add, report };
 }
 
-export function vocabulary(entries: Iterable<SpellingEvidence>) {
+export function vocabulary(
+  entries: Iterable<SpellingEvidence>,
+  onDecision: (word: string, decisions: ReturnType<typeof policy>) => void,
+) {
   const inclusive = tally();
   const stricter = tally();
   function* measured() {
     for (const entry of entries) {
       const decisions = policy(entry);
+      onDecision(entry.spelling, decisions);
       inclusive.add(entry, decisions.inclusive);
       stricter.add(entry, decisions.stricter);
       yield entry;

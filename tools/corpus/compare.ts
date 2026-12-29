@@ -5,6 +5,7 @@ import { minimumWordLength, targetScore } from "../../rules/round.ts";
 import { corpusSpelling } from "../../rules/spelling.ts";
 import { evidence } from "./linguistic.ts";
 import { policy } from "./policy.ts";
+import { poolTotals, puzzleStudy, supply } from "./puzzles.ts";
 import { CorpusInputError, resolveCorpus } from "./resolve.ts";
 import { vocabulary } from "./vocabulary.ts";
 
@@ -34,12 +35,20 @@ export function compareCorpus(path?: string, lookup?: string) {
         };
   }
   const pool = eligiblePairs(spellings, eligibility);
+  function measure() {
+    if (!linguistic) return;
+    const study = puzzleStudy(pool, eligibility);
+    const summary = vocabulary(linguistic.entries(), study.add);
+    const puzzles = study.finish();
+    return {
+      linguistic: linguistic.identity,
+      ...summary,
+      puzzles: supply(puzzles),
+    };
+  }
   return {
     inputs,
-    ...(linguistic && {
-      linguistic: linguistic.identity,
-      ...vocabulary(linguistic.entries()),
-    }),
+    ...measure(),
     settings: { targetScore, minimumWordLength, ...eligibility.settings },
     membership: {
       spellingsSha256: hash("sha256", JSON.stringify([...spellings].sort())),
@@ -47,8 +56,7 @@ export function compareCorpus(path?: string, lookup?: string) {
     },
     baseline: {
       spellings: spellings.size,
-      eligibleLetterSets: new Set(pool.map(({ letters }) => letters)).size,
-      eligiblePairs: pool.length,
+      ...poolTotals(pool),
     },
   };
 }

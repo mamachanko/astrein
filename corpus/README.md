@@ -123,6 +123,27 @@ because of the participle policy. Missing evidence and unresolved readings
 remain gaps in both trims. Each loss percentage uses the untrimmed size of
 its own group of common words, very common short words or isograms.
 
+### Compare puzzle supply
+
+With evidence, `puzzles.pools` counts eligible letter sets and pairs for
+the baseline and each trim. Each uses the game's eligibility calculation
+with the same frequency snapshot and settings. Only distinct solutions
+containing the center contribute to the 80-point target, 160 common points
+and five very common short words.
+
+The three `Trial` pools add one requirement. At least one isogram needs
+an accepted ordinary noun reading (singular or plural), infinitive or base
+adjective. It can be rare. Every playable isogram still earns ten points.
+The trial changes eligibility only in this comparison.
+
+Each row of `puzzles.comparisons` compares a source pool (`from`) with a
+destination (`to`). The pairs eligible in both count as `retained`. Add
+`lost` to recover the source size or `gained` to recover the destination
+size. For each lost pair, `overlappingFailures` counts every destination
+check it fails. A pair can lose its only isogram and fall below both
+familiarity minimums at once. Count it once in `lost`. Missing positive
+support matters only when the destination applies the trial.
+
 ## Refresh offline
 
 Run `npm run corpus:refresh` from the repository root. No download is needed.
