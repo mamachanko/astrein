@@ -5,6 +5,87 @@ The combined database and maintained additions are available under
 lists keep their own terms. The [MIT license](../LICENSE) covers the code.
 Read the [source review](SOURCES.md) before changing any inputs.
 
+## Prepare the inclusive selection
+
+The release candidate uses the inclusive trim with the supported-isogram
+requirement. Production still uses the untrimmed baseline until adoption.
+[Redistribution review](SOURCES.md#release-selection) covers the exact
+material to commit. Ordinary builds and integration checks need only the
+checkout and installed dependencies.
+
+Two files travel together.
+
+- [selection.json](selection.json) records the reviewed comparison's
+  `inclusiveSelection`. It pins the generated source union (including
+  additions), base and selection notices, frequency snapshot, minimums,
+  evidence manifest and policy. The manifest digest covers the parsed
+  [linguistic.json](linguistic.json) serialized with `JSON.stringify`. The
+  policy digest covers the JSON array of the LF-normalized source texts of
+  `linguistic.ts` and `policy.ts`, in that order. Even a formatting change
+  to those files requires review.
+- `selection.bin` contains two consecutive bit masks. The first selects
+  playable spellings in the verified union's A–Z order. The second selects
+  supported sets in order of first appearance among surviving isograms,
+  grouping anagrams by sorted letters. Each mask starts at the low bit of
+  a fresh byte. Unused high bits must be zero. No dictionary row, spelling,
+  individual isogram label or board is stored in this file.
+
+The [release resolver](../tools/corpus/selection.ts) checks both masks
+against the comparison's SHA-256 digests of the complete sorted spelling
+and supported-set arrays and the ordered eligible pairs. Each digest uses
+`JSON.stringify`. The comparison filters its inclusive pool for supported
+sets after qualification. The builder applies the support requirement
+during qualification. A mismatch stops resolution without printing examples.
+The initial candidate has 206,311 spellings, 3,395 supported sets before
+qualification and 9,121 eligible pairs across 1,848 sets.
+
+### Regenerate and review
+
+1. Review licenses and update the [source union](#refresh-offline) and
+   [frequency snapshot](#word-frequency) as needed. A changed union or
+   dictionary requires a [fresh private snapshot](#measure-linguistic-coverage).
+   Keep the old snapshot to reproduce the previous comparison.
+2. Run the following from the repository root with Node 24. Keep all
+   evidence local. The comparison prints aggregates and digests only.
+   The selection command replaces only `corpus/selection.bin`.
+
+```sh
+set -e
+cache="$HOME/.cache/astrein/linguistic-202612"
+out=$(mktemp -d)
+for run in first second; do
+  node --permission '--allow-fs-read=*' tools/corpus/compare.ts \
+    --evidence "$cache/readings-v2.gz" > "$out/$run.json"
+  npm run --silent corpus:select -- "$cache/readings-v2.gz"
+  cp corpus/selection.bin "$out/$run.bin"
+done
+cmp "$out/first.json" "$out/second.json"
+cmp "$out/first.bin" "$out/second.bin"
+node -p 'JSON.stringify(require(process.argv[1]).inclusiveSelection, null, 2)' \
+  "$out/first.json" > "$out/selection.json"
+diff -u corpus/selection.json "$out/selection.json"
+```
+
+3. A difference stops the script for review. Check provenance, policy,
+   coverage, losses, pool transitions and credits before accepting a change.
+   Keep the baseline and both trims available. For an approved revision,
+   copy the reviewed `$out/selection.json` into `corpus/` and update the
+   independent [game-data expectations](../tests/integration/selection.test.ts)
+   from the comparison. Never take expected digests from the candidate game.
+   Commit both selection files with the reviewed input changes.
+4. Run the [repository checks](../README.md#check-a-change). To verify the
+   candidate alone with no access to the private cache or network, run
+
+```sh
+node --permission --allow-fs-read=tools --allow-fs-read=rules \
+  --allow-fs-read=corpus --input-type=module <<'JS'
+import { gameData } from "./tools/site.ts";
+import { resolveRelease } from "./tools/corpus/selection.ts";
+const { corpus, pool } = gameData(resolveRelease());
+console.log(corpus.length, pool.length, new Set(pool.map(p => p.letters)).size);
+JS
+```
+
 ## Compare the current corpus offline
 
 Start with the [spoiler-free findings](../docs/corpus-impact.md) or
@@ -207,8 +288,11 @@ console.log("Both memberships match.");
 JS
 ```
 
-Both runs matched byte for byte, with report SHA-256
+At that revision both runs matched byte for byte, with report SHA-256
 `b186e52d760976d19bc534b4c4693ffba5c44ea7fce17885035bc40033b03441`.
+The current evidence report adds `inclusiveSelection`. Removing that field
+and writing the JSON with two-space indentation and a final LF reproduces
+the original digest on the same inputs.
 Both baseline arrays matched the build, and the inputs and game data were
 unchanged. This checksum identifies one run configuration. After an update,
 compare the input digests and settings before interpreting new counts.

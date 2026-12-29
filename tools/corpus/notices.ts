@@ -41,3 +41,42 @@ CC0 1.0
 https://creativecommons.org/publicdomain/zero/1.0/
 `;
 }
+
+export const selectionCredits: Record<string, Credit> = {
+  morphology: {
+    name: "German Morphological Dictionaries",
+    url: "https://github.com/DuyguA/german-morph-dictionaries/tree/1780890c0fd25a989201c96000af323cd201fa5c",
+    notice:
+      "von Duygu Altinok (CC BY-SA 4.0). Astrein prüft damit Wortformen und die Auswahl häufiger Wörter.",
+  },
+  wiktionary: {
+    name: "Deutschsprachiges Wiktionary",
+    url: "https://de.wiktionary.org/",
+    notice:
+      "von den Mitwirkenden des Wiktionarys (CC BY-SA 4.0), ausgewertet mit Wiktextract von Tatu Ylonen und Mitwirkenden über Kaikki.org. Astrein nutzt grammatische Angaben zur Wortauswahl.",
+  },
+  wordfreq: {
+    name: "wordfreq 3.1.1",
+    url: "https://github.com/rspeer/wordfreq#license",
+    notice:
+      "von Robyn Speer (Daten unter CC BY-SA 4.0). Für die Rätselauswahl nutzt Astrein Häufigkeitsstufen. Quellen sind die frei verfügbaren SUBTLEX-Daten von Marc Brysbaert und anderen, OpenSubtitles, Google Books Ngrams, Wikipedia, University of Leeds Centre for Translation Studies und ParaCrawl.",
+  },
+};
+
+export const selectionNotices = `
+Wort- und Rätselauswahl
+
+Astrein streicht eine Schreibweise nur, wenn alle Belege gegen sie sprechen. Bei unklarer Beleglage und bei einfachen Partizipien bleiben sie erhalten. Für jedes Rätsel muss mindestens ein Isogramm als gewöhnliches Substantiv im Nominativ, Infinitiv oder Adjektiv in der Grundform belegt sein. Die Wörter stammen ausschließlich aus der zusammengeführten Liste. Die Auswahl steht unter CC BY-SA 4.0, ohne Gewähr.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+${Object.values(selectionCredits)
+  .map(({ name, url, notice }) => `${name}\n${notice}\n${url}`)
+  .join("\n\n")}
+
+Wiktionary-Datenstand vom 1. Dezember 2026, Wiktextract 859b685
+https://kaikki.org/dewiktionary/rawdata.html
+https://github.com/tatuylonen/wiktextract/commit/859b68591078534f3e7b198e80e770f53e023709
+https://books.google.com/ngrams
+https://www.opensubtitles.org/
+http://crr.ugent.be/programs-data/subtitle-frequencies
+`;

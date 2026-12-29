@@ -153,3 +153,42 @@ shasum -a 256 /tmp/astrein-familiarity.txt
 For an intentional update, review the differences, replace the snapshot
 and set `familiaritySha256` in [eligibility.json](eligibility.json) to
 the new digest. Changing either puzzle minimum leaves the digest alone.
+
+## Release selection
+
+Review of 29 December 2026 for the [inclusive release inputs](README.md#prepare-the-inclusive-selection).
+Distribute the selection and selected database under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode.en#s3).
+Retain the original dedications, attribution, changes and warranty notices
+in [CREDITS.txt](CREDITS.txt) together with the
+[selection credits and notices](../tools/corpus/notices.ts). The resolver
+combines both for the game. The downloadable notices include the license
+URL and identify the selection process. The display credits also identify
+the linguistic and frequency sources.
+
+- Every spelling comes from the independently licensed [published
+  inputs](#included) or Astrein's additions. The first mask selects from
+  that existing list after all alternative readings have been considered.
+  The second records whether any surviving anagram supports a set. It
+  does not say which word, source or reading supplied that support.
+  The review file contains settings and digests. The game receives the
+  surviving spellings, eligible pairs and notices. No new forms are imported.
+- Treat the selection as a database adaptation. [Sections 3 and 4 of
+  CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode.en#s4)
+  cover attribution, ShareAlike and database rights. Use the same license
+  for the combined result, including the contribution from Duygu Altinok's
+  [pinned morphology dataset](#german-morphological-dictionaries).
+  Preserve the [wordfreq and upstream credits](#puzzle-eligibility),
+  including OpenSubtitles and the freely available SUBTLEX data.
+- Credit German Wiktionary contributors and the extraction by Tatu Ylonen
+  and Wiktextract contributors via [Kaikki](https://kaikki.org/dewiktionary/)
+  for the grammatical checks. The two masks express Astrein's decisions
+  over independently supplied spellings and sets. They convey no article
+  text, tables, links, literal tags or dictionary entries. This review
+  relies on that distinction. [Wikimedia's reuse terms](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use/en#7._Licensing_of_Content)
+  for article text include contributor attribution and additional notices
+  on imported material. General project credit cannot replace those notices
+  for copied text. The [earlier exclusion](#german-wiktionary-via-kaikki)
+  still applies to direct imports. Keep archives, readings, page mappings
+  and individual lookups private. Revisit permissions before changing the
+  output to include any source material.

@@ -10,6 +10,7 @@
   "scripts": {
     "corpus:refresh": "node tools/corpus/refresh.ts",
     "corpus:evidence": "node tools/corpus/evidence.ts",
+    "corpus:select": "node tools/corpus/select.ts",
     "corpus:compare": "node tools/corpus/compare.ts",
     "dev": "vite",
     "lint": "biome lint .",

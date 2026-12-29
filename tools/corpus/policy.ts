@@ -4,6 +4,14 @@ import {
   type SpellingEvidence,
 } from "./linguistic.ts";
 
+export const trialReadings = ["ordinaryNoun", "infinitive", "baseAdjective"];
+
+export function hasSupportedReading({
+  accepted,
+}: ReturnType<typeof policy>["inclusive"]) {
+  return accepted.some((reason) => trialReadings.includes(reason));
+}
+
 type Status = "accepted" | "provisional" | "excluded";
 type Classification = { category: Status | "participle"; reason: string };
 
