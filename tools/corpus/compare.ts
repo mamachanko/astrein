@@ -4,6 +4,7 @@ import { eligiblePairs } from "../../rules/daily.ts";
 import { minimumWordLength, targetScore } from "../../rules/round.ts";
 import { corpusSpelling } from "../../rules/spelling.ts";
 import { families } from "./families.ts";
+import { finishes } from "./finishes.ts";
 import { evidence } from "./linguistic.ts";
 import { policy } from "./policy.ts";
 import { poolTotals, puzzleStudy, supply } from "./puzzles.ts";
@@ -45,6 +46,7 @@ export function compareCorpus(path?: string, lookup?: string) {
       linguistic: linguistic.identity,
       ...summary,
       puzzles: supply(puzzles),
+      finishes: finishes(puzzles),
       families: families(puzzles),
     };
   }
