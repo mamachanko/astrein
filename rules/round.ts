@@ -85,16 +85,24 @@ export class Round {
   }
 }
 
+type RankedAnswer = Pick<ResultAnswer, "points" | "isogram">;
+
+export function compareAnswers(a: RankedAnswer, b: RankedAnswer) {
+  return b.points - a.points || Number(b.isogram) - Number(a.isogram);
+}
+
 export function optimalSolution(puzzle: Puzzle) {
   // At every length the highest-scoring prefix earns the most possible
   // points. Stable sorting keeps solutionWords' A–Z order for equal choices.
-  const ranked = solutionWords(puzzle).sort(
-    (a, b) =>
-      answerPoints(b) - answerPoints(a) ||
-      Number(isIsogram(b)) - Number(isIsogram(a)),
-  );
+  const ranked = solutionWords(puzzle)
+    .map((word) => ({
+      word,
+      points: answerPoints(word),
+      isogram: isIsogram(word),
+    }))
+    .sort(compareAnswers);
   const example = new Round(puzzle);
-  for (const word of ranked) {
+  for (const { word } of ranked) {
     example.submit(word);
     if (example.finished) return resultAnswers(example);
   }

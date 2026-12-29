@@ -41,7 +41,7 @@ function counts() {
   return { points: 0, commonPoints: 0, veryCommonShortWords: 0 };
 }
 
-export function buildPool(
+export function eligiblePairs(
   corpus: ReadonlySet<string>,
   eligibility?: Eligibility,
 ) {
@@ -89,6 +89,14 @@ export function buildPool(
       pool.push({ letters, center: letters[i] });
     }
   }
+  return pool;
+}
+
+export function buildPool(
+  corpus: ReadonlySet<string>,
+  eligibility?: Eligibility,
+) {
+  const pool = eligiblePairs(corpus, eligibility);
   if (!pool.length) throw new Error("No eligible puzzles in corpus");
   return pool;
 }

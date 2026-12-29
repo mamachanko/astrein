@@ -1,5 +1,4 @@
-import type { Board } from "../rules/daily.ts";
-import type { Source } from "../tools/corpus/notices.ts";
+import type { GameData } from "../rules/game-data.ts";
 import { openDaily } from "./round/daily-game.ts";
 import { nativePromptOpen } from "./round/sharing.ts";
 import { refreshed, refreshOnOpening } from "./round/version.ts";
@@ -14,12 +13,7 @@ async function download() {
     },
   );
   if (!response.ok) throw new Error("Missing game data");
-  const data: {
-    pool: Board[];
-    corpus: string[];
-    sources: Record<string, Source>;
-    notices: string;
-  } = await response.json();
+  const data: GameData = await response.json();
   // Keep the loading message until the new page replaces this one.
   if (await refreshOnOpening()) await new Promise(() => {});
   const game = openDaily(
