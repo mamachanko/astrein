@@ -33,7 +33,7 @@ for (const puzzle of dailyExamples.slice(0, 2)) {
     const played = page.getByRole("region", { name: "Du" });
     const best = page.getByRole("region", { name: "Optimum" });
     await expect(played).toContainText(`${puzzle.points} Punkte`);
-    await expect(best).toContainText(/12\s*Wörter\s*80 Punkte\s*✦/);
+    await expect(best).toContainText(/12\s*Wörter\s*80 Punkte/);
     for (const [width, height, size] of [
       [320, 400, 100],
       [320, 480, 200],

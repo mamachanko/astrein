@@ -132,7 +132,12 @@
   color: #c63925;
 }
 
-.disclosure sup::before {
-  content: "✦";
-  margin-left: 0.25em;
+/* The negative margins let the board stand taller than its row. */
+.isogram {
+  display: inline-block;
+  height: 1.35em;
+  aspect-ratio: 332 / 372;
+  margin: -0.285em 0 -0.285em 0.35em;
+  vertical-align: -0.035em;
+  background: url("./isogram.svg") center / contain no-repeat;
 }

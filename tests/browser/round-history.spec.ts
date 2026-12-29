@@ -68,7 +68,7 @@ test("review the complete result offline without disturbing today's draft", asyn
   ).toBeVisible();
   for (const name of ["Du", "Optimum"])
     await expect(result.getByRole("region", { name })).toContainText(
-      /12\s*Wörter\s*80 Punkte\s*✦$/,
+      /12\s*Wörter\s*80 Punkte$/,
     );
   await expect(result.getByRole("list")).toHaveCount(0);
   const comparison = result.getByRole("button", {
@@ -371,9 +371,9 @@ test("keep a completed day from before the update when the corpus changes", asyn
   await expect(result.getByRole("list")).toHaveCount(0);
   await expect(result.getByRole("heading", { name: "Astrein!" })).toBeVisible();
   const player = result.getByRole("region", { name: "Du" });
-  await expect(player).toContainText(/13\s*Wörter\s*81 Punkte\s*✦$/);
+  await expect(player).toContainText(/13\s*Wörter\s*81 Punkte$/);
   await expect(result.getByRole("region", { name: "Optimum" })).toContainText(
-    /12\s*Wörter\s*80 Punkte\s*✦$/,
+    /12\s*Wörter\s*80 Punkte$/,
   );
   await own.press("Enter");
   expect((await rowInk(first)).accentedLetters).toBe("E");
@@ -410,7 +410,7 @@ test("keep a completed day from before the update when the corpus changes", asyn
 
   await date.selectOption("10.04.2026");
   await expect(result.getByRole("list")).toHaveCount(0);
-  await expect(player).toContainText(/12\s*Wörter\s*80 Punkte\s*✦$/);
+  await expect(player).toContainText(/12\s*Wörter\s*80 Punkte$/);
   await expect(
     result.getByRole("heading", { name: "Perfekt gespielt!" }),
   ).toBeInViewport({ ratio: 1 });
@@ -512,7 +512,7 @@ test("ignore damaged and unfinished results without losing a new finish", async 
   const result = await openHistory(page);
   await expect(result.getByRole("option")).toHaveText(["10.04.2026"]);
   await expect(result.getByRole("region", { name: "Du" })).toContainText(
-    /12\s*Wörter\s*80 Punkte\s*✦$/,
+    /12\s*Wörter\s*80 Punkte$/,
   );
 });
 

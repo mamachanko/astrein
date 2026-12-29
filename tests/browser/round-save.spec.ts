@@ -115,7 +115,7 @@ test("share a finish missing from history and recover it from the saved round on
   const history = await openHistory(page);
   for (const name of ["Du", "Optimum"])
     await expect(history.getByRole("region", { name })).toContainText(
-      /12\s*Wörter\s*80 Punkte\s*✦$/,
+      /12\s*Wörter\s*80 Punkte$/,
     );
 });
 
@@ -258,6 +258,7 @@ test("save the board, answers and qualifying events in play order", async ({
     center,
     answers: ["WASSER", ...solutions.filter((word) => word !== "WASSER")],
     optimal: wartensOptimal,
+    isograms: ["WARTENS"],
     details: { minutes: 1, events: "MRAMDMMAAAAAAAAAAA" },
   });
 });

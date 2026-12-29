@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   compareFinishes,
+  isogramsOf,
   optimalSolution,
   Round,
   resultAnswers,
@@ -189,5 +190,12 @@ test("an older set needs eight words when the longest word is unavailable", () =
       "STERNWARTE",
       "STRESSTEST",
     ],
+  );
+});
+
+test("a puzzle lists every isogram from A to Z", () => {
+  assert.deepEqual(
+    isogramsOf(puzzleWith([...longWords, "WARTENS", "WASSERN", "WARNEST"])),
+    ["WARNEST", "WARTENS"],
   );
 });
