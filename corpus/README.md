@@ -77,6 +77,52 @@ output private. Lookups never select a puzzle.
 npm run --silent corpus:compare -- --evidence "$cache/readings.gz" --lookup "$spelling"
 ```
 
+### Compare vocabulary under both trims
+
+The same comparison with `--evidence` reports `vocabulary`. Both trims start
+from the verified spellings. Neither generates forms or changes the game.
+The only difference is the treatment of bare verbal participles. The
+inclusive trim keeps those readings provisional. The stricter trim excludes
+them. A lookup shows both decisions, the reasons on each side and the
+headwords behind them in `interpretations`.
+
+Each partition uses the untrimmed spelling count as its denominator. One
+accepted reading wins across all original forms and dictionaries. Without
+one, any remaining uncertainty keeps the spelling provisional. Only
+spellings with exclusively excluded readings are lost.
+
+- Keep nominative nouns, including plurals and established substantivised
+  forms, infinitives, base adjectives, comparatives, the superlative with
+  *am* and independent adverbs. Names, abbreviations, spelling variants and
+  other lexical entries can qualify regardless of register or frequency.
+- Exclude oblique cases, finite verbs, declined adjectives and participles,
+  and explicitly identified Roman numerals. Letter patterns and endings
+  alone establish nothing. A declined participle labelled only as an
+  adjective contributes to the declined adjective count.
+- For the pinned morphology, a lone superlative degree marks the *am*
+  form. Predicative and adverbial superlative stems alone do not. Dictionary
+  tables can supply the tagged *am* construction directly.
+- The morphology routinely supplies positive adjective readings and
+  neuter singular nouns for bare participles. The comparison discounts
+  these same-surface copies. It also discounts generated noun readings
+  mirroring an adjective's grammatical features in a weak or strong
+  declension, unless independently corroborated. A weak label by itself
+  never disqualifies a noun. These are evidence judgments and can miss
+  genuine homographs. Independent dictionary entries still count.
+- A bare variant link in a table supplies no independent grammatical
+  reading. A tense-only form reference can repeat a tagged participle of
+  the same verb. The lookup preserves the raw evidence even when such a
+  reference contributes no separate interpretation.
+
+`savedByAlternative` counts accepted spellings with at least one excluded
+reading, including nouns whose nominative coincides with another case.
+`excludedByReason` and `provisionalByReason` count only spellings in the
+corresponding partition, once per reason present. Reasons overlap.
+`deliberatelyProvisional` counts only spellings kept provisionally solely
+because of the participle policy. Missing evidence and unresolved readings
+remain gaps in both trims. Each loss percentage uses the untrimmed size of
+its own group of common words, very common short words or isograms.
+
 ## Refresh offline
 
 Run `npm run corpus:refresh` from the repository root. No download is needed.

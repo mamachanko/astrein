@@ -3,9 +3,10 @@ import { parseArgs } from "node:util";
 import { eligiblePairs } from "../../rules/daily.ts";
 import { minimumWordLength, targetScore } from "../../rules/round.ts";
 import { corpusSpelling } from "../../rules/spelling.ts";
-import { coverage } from "./coverage.ts";
 import { evidence } from "./linguistic.ts";
+import { policy } from "./policy.ts";
 import { CorpusInputError, resolveCorpus } from "./resolve.ts";
+import { vocabulary } from "./vocabulary.ts";
 
 export function compareCorpus(path?: string, lookup?: string) {
   const wanted = lookup === undefined ? undefined : corpusSpelling(lookup);
@@ -29,7 +30,7 @@ export function compareCorpus(path?: string, lookup?: string) {
         return {
           inputs,
           linguistic: linguistic.identity,
-          lookup: { ...entry, forms },
+          lookup: { ...entry, forms, ...policy(entry) },
         };
   }
   const pool = eligiblePairs(spellings, eligibility);
@@ -37,7 +38,7 @@ export function compareCorpus(path?: string, lookup?: string) {
     inputs,
     ...(linguistic && {
       linguistic: linguistic.identity,
-      coverage: coverage(linguistic.entries()),
+      ...vocabulary(linguistic.entries()),
     }),
     settings: { targetScore, minimumWordLength, ...eligibility.settings },
     membership: {
