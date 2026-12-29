@@ -288,8 +288,11 @@ node - "$out/first.json" <<'JS'
 const {hash} = require("node:crypto");
 const {inclusiveSelection, ...original} = require(process.argv[2]);
 const {corpus, pool} = require("./dist/game.json");
+const community = new Set(require("node:fs").readFileSync("corpus/community.txt", "utf8").split("\n").filter(Boolean));
+const reviewed = corpus.filter(word => !community.has(word));
 const digest = value => hash("sha256", JSON.stringify(value));
-if (digest(corpus) !== inclusiveSelection.spellingsSha256 ||
+if (digest(reviewed) !== inclusiveSelection.spellingsSha256 ||
+    corpus.length !== reviewed.length + community.size ||
     digest(pool) !== inclusiveSelection.eligiblePairsSha256)
   throw Error("Inclusive selection differs from the build.");
 console.log("Both memberships match.");
@@ -389,6 +392,30 @@ See [the source notes](SOURCES.md#puzzle-eligibility) for provenance and
 regeneration.
 
 ## Add a word
+
+1. Check that the spelling can be published under CC BY-SA 4.0. Include
+   only the spelling. Keep personal details and private messages out of
+   the file and pull request.
+2. Append one line to [community.txt](community.txt). Use uppercase A–Z,
+   spelling Ä, Ö, Ü and ß as AE, OE, UE and SS. Use at least four letters
+   and at most seven distinct letters. End each line with LF. The file
+   can be empty. Blank lines, comments and duplicates fail the build.
+3. Run `npm run build` and `npm run test:integration`. Submit just
+   `corpus/community.txt`. This path needs no dictionary snapshot or refresh.
+
+The build verifies the reviewed selection and puzzle pool first. It then
+adds community words to the sorted playable list and credits them in
+`game.json`. A spelling excluded by the linguistic filter can be added here.
+A spelling already in the game cannot. If a later selection includes a
+community word, remove its redundant line in that selection update.
+
+Community words count on matching boards, including for scoring and the
+optimum. They never qualify a board or center. Started rounds retain their
+original solutions.
+
+## Change the source union
+
+Use this path when a spelling should go through linguistic selection.
 
 1. Check that the suggestion can be published under CC BY-SA 4.0. Add the
    spelling to `additions.txt`, one word per line in UTF-8 with LF endings.

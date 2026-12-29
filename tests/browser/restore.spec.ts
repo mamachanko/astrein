@@ -241,6 +241,7 @@ test("a failed build leaves the served revision intact and recovery clears a pub
     }),
   );
   writeFileSync(join(cwd, "corpus/additions.txt"), snapshot);
+  writeFileSync(join(cwd, "corpus/community.txt"), "");
 
   const good =
     '<head><meta name="revision" content="verified"><meta name="robots" content="noindex"></head>';

@@ -17,10 +17,12 @@ Playwright unpack that same artifact. They check the finished bytes,
 [PNG sharing](#check-sharing-before-deployment), offline updates and a
 local restore. The workflow needs only read access to repository contents.
 
-For a corpus change, [regenerate and review](../corpus/README.md#regenerate-and-review)
+For [community words](../corpus/README.md#add-a-word), the build validates
+the list and adds the spellings after the puzzle pool is fixed.
+For changes to the underlying sources, [regenerate and review](../corpus/README.md#regenerate-and-review)
 the release inputs offline before opening the PR. Compare aggregate totals
-and digests without drawing a puzzle. Integration checks verify every sorted
-spelling and ordered pair in the download against the reviewed comparison.
+and digests without drawing a puzzle. Integration checks verify the reviewed
+spellings and ordered pairs separately from the community additions.
 The untrimmed baseline has its own check. CI needs no private evidence.
 
 Only a passing run on `main` can publish. Runs on `main` queue through

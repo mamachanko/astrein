@@ -6,11 +6,17 @@ import test from "node:test";
 import type { Board } from "../../rules/daily.ts";
 import type { Credit } from "../../rules/game-data.ts";
 import {
+  communityNotice,
   selectionCredits,
   selectionNotices,
 } from "../../tools/corpus/notices.ts";
 import { checkNoindex } from "../indexing.ts";
 import { builtPages, expectedRevision } from "../pages.ts";
+
+function communityWords() {
+  const text = readFileSync("corpus/community.txt", "utf8");
+  return new Set(text.split("\n").filter(Boolean));
+}
 
 test("every page in the Pages artifact opts out of indexing", () => {
   for (const page of builtPages()) {
@@ -76,24 +82,31 @@ test("the site identifies the selected build and new builds ship the latest revi
   }
   assert.equal(
     data.notices,
-    readFileSync("corpus/CREDITS.txt", "utf8") + selectionNotices,
+    readFileSync("corpus/CREDITS.txt", "utf8") +
+      selectionNotices +
+      (communityWords().size ? communityNotice : ""),
   );
 });
 
 // Captured independently from the reviewed comparison at 2f228294.
-test("the game download reproduces every inclusive spelling and ordered supported pair", () => {
+test("the download contains exactly the reviewed selection plus community words and the original ordered pool", () => {
   if (process.env.ASTREIN_RESTORE) return;
   const game = JSON.parse(readFileSync("dist/game.json", "utf8"));
   const digest = (array: unknown) => hash("sha256", JSON.stringify(array));
+  const community = communityWords();
+  const words: string[] = game.corpus;
+  assert.ok(words.every((word, i) => !i || word > words[i - 1]));
+  const reviewed = words.filter((word) => !community.has(word));
   assert.equal(
-    digest(game.corpus),
+    digest(reviewed),
     "d3b3746f9e589e6fd102ca247c4a95d61695f22159205c3d38c06953596558ee",
   );
   assert.equal(
     digest(game.pool),
     "bf28f78746543552e03386d5e13e8f2612c00066c0589a887a4341bd0a644c08",
   );
-  assert.equal(game.corpus.length, 206_311);
+  assert.equal(reviewed.length, 206_311);
+  assert.equal(words.length, reviewed.length + community.size);
   assert.equal(game.pool.length, 9_121);
   assert.equal(
     new Set(game.pool.map(({ letters }: Board) => letters)).size,
