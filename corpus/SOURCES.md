@@ -3,7 +3,8 @@
 Review of 23 December 2026. All SHA-256 values refer to the named file
 before local compression. [sources.json](sources.json) pins the three
 published inputs and [CREDITS.txt](CREDITS.txt) records their authors,
-terms, modifications and digests for reuse.
+terms, modifications and digests for reuse. The [release selection](#release-selection)
+adds the linguistic and frequency credits required for the game.
 
 ## Included
 
@@ -35,9 +36,9 @@ Keep all source IDs after deduplication and supply the notices with the data.
 
 ## Excluded after review
 
-The three verified lists and maintained additions give **325,660**
-spellings. Applying the same spelling rules to all six public candidates
-would give 416,630. The counts below compare each candidate individually
+At the December 23 review the three verified lists and maintained additions
+gave **325,660** spellings. Applying the same spelling rules to all six
+public candidates would give 416,630. The counts below compare each candidate individually
 with the verified set. They overlap, leaving 90,970 distinct spellings out.
 No rows from these candidates are included.
 
@@ -126,7 +127,7 @@ It adds no spellings to the corpus. The initial snapshot contains 17,842
 common words, including 1,188 very common short words. The client receives
 only the resulting pool alongside its usual corpus and credits.
 
-The snapshot uses [Astrein's corpus](CREDITS.txt) and Robyn Speer's
+The snapshot uses the [source union](README.md#refresh-offline) and Robyn Speer's
 [wordfreq 3.1.1](https://pypi.org/project/wordfreq/3.1.1/) German frequency
 estimates. Credit the [freely available SUBTLEX data](http://crr.ugent.be/programs-data/subtitle-frequencies)
 by Marc Brysbaert and colleagues, [OpenSubtitles](https://www.opensubtitles.org/),
@@ -153,6 +154,7 @@ shasum -a 256 /tmp/astrein-familiarity.txt
 For an intentional update, review the differences, replace the snapshot
 and set `familiaritySha256` in [eligibility.json](eligibility.json) to
 the new digest. Changing either puzzle minimum leaves the digest alone.
+Both kinds of change require a [new selection review](README.md#regenerate-and-review).
 
 ## Release selection
 

@@ -11,7 +11,7 @@ const generate = resolve("tools/corpus/evidence.ts");
 const digest = (data: string | Buffer) => hash("sha256", data);
 
 export function withEvidence(
-  corpus: ReturnType<typeof fixture>,
+  corpus: Pick<ReturnType<typeof fixture>, "cwd" | "write">,
   morphology: string,
   entries: unknown[] = [],
 ) {
@@ -48,7 +48,11 @@ export function withEvidence(
         "evidence.gz",
         ...args,
       ],
-      { cwd, encoding: "utf8" },
+      {
+        cwd,
+        encoding: "utf8",
+        env: { ...process.env, FORCE_COLOR: undefined },
+      },
     );
   }
   function report(...args: string[]) {
@@ -57,5 +61,13 @@ export function withEvidence(
     assert.equal(result.stderr, "");
     return JSON.parse(result.stdout);
   }
-  return { cwd, run, report };
+  function prepareSelection() {
+    corpus.write("selection.json", JSON.stringify(report().inclusiveSelection));
+    execFileSync(
+      process.execPath,
+      [resolve("tools/corpus/select.ts"), "evidence.gz"],
+      { cwd, stdio: "pipe" },
+    );
+  }
+  return { cwd, run, report, prepareSelection };
 }

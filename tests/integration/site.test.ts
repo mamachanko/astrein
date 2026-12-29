@@ -4,6 +4,10 @@ import { globSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import test from "node:test";
 import type { Board } from "../../rules/daily.ts";
+import {
+  selectionCredits,
+  selectionNotices,
+} from "../../tools/corpus/notices.ts";
 import { checkNoindex } from "../indexing.ts";
 import { builtPages, expectedRevision } from "../pages.ts";
 
@@ -51,14 +55,38 @@ test("the site identifies the selected build and new builds ship the latest revi
     "pool",
     "sources",
   ]);
-  const keys = data.pool.map(({ letters, center }: Board) => letters + center);
-  assert.ok(keys.length > 0);
-  assert.deepEqual(keys, [...new Set(keys)].sort());
-  const { words } = JSON.parse(readFileSync("corpus/generated.json", "utf8"));
-  assert.deepEqual(data.corpus, Object.keys(words));
-  assert.deepEqual(
-    data.sources,
-    JSON.parse(readFileSync("corpus/sources.json", "utf8")),
+  const keys: string[] = data.pool.map(
+    ({ letters, center }: Board) => letters + center,
   );
-  assert.equal(data.notices, readFileSync("corpus/CREDITS.txt", "utf8"));
+  assert.ok(keys.length > 0);
+  assert.ok(keys.every((key, index) => !index || key > keys[index - 1]));
+  assert.deepEqual(data.sources, {
+    ...JSON.parse(readFileSync("corpus/sources.json", "utf8")),
+    ...selectionCredits,
+  });
+  assert.equal(
+    data.notices,
+    readFileSync("corpus/CREDITS.txt", "utf8") + selectionNotices,
+  );
+});
+
+// Captured independently from the reviewed comparison at 2f228294.
+test("the game download reproduces every inclusive spelling and ordered supported pair", () => {
+  if (process.env.ASTREIN_RESTORE) return;
+  const game = JSON.parse(readFileSync("dist/game.json", "utf8"));
+  const digest = (array: unknown) => hash("sha256", JSON.stringify(array));
+  assert.equal(
+    digest(game.corpus),
+    "d3b3746f9e589e6fd102ca247c4a95d61695f22159205c3d38c06953596558ee",
+  );
+  assert.equal(
+    digest(game.pool),
+    "bf28f78746543552e03386d5e13e8f2612c00066c0589a887a4341bd0a644c08",
+  );
+  assert.equal(game.corpus.length, 206_311);
+  assert.equal(game.pool.length, 9_121);
+  assert.equal(
+    new Set(game.pool.map(({ letters }: Board) => letters)).size,
+    1_848,
+  );
 });

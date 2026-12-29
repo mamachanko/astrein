@@ -3,7 +3,8 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { buildPool } from "../rules/daily.ts";
 import type { GameData } from "../rules/game-data.ts";
-import { resolveCorpus, type ResolvedCorpus } from "./corpus/resolve.ts";
+import type { ResolvedCorpus } from "./corpus/resolve.ts";
+import { resolveRelease } from "./corpus/selection.ts";
 
 export function gameData({
   spellings,
@@ -12,8 +13,9 @@ export function gameData({
   credits,
   notices,
 }: Omit<ResolvedCorpus, "inputs"> & {
-  readonly supportedIsogramSets?: ReadonlySet<string>;
+  readonly supportedIsogramSets: ReadonlySet<string>;
 }): GameData {
+  if (!supportedIsogramSets) throw new Error("Missing isogram support");
   return {
     corpus: [...spellings].sort(),
     pool: buildPool(spellings, eligibility, supportedIsogramSets),
@@ -23,7 +25,7 @@ export function gameData({
 }
 
 export function verifiedGame() {
-  return JSON.stringify(gameData(resolveCorpus()));
+  return JSON.stringify(gameData(resolveRelease()));
 }
 
 export function writeManifest(directory: string) {

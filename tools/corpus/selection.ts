@@ -101,8 +101,12 @@ export function resolveRelease() {
       credits: { ...corpus.credits, ...selectionCredits },
       notices: corpus.notices + selectionNotices,
     };
-  } catch {
+  } catch (error) {
     // File and parser errors can carry private paths, spellings or boards.
-    throw new CorpusInputError("Cannot verify corpus selection.");
+    throw new CorpusInputError(
+      error instanceof CorpusInputError
+        ? error.message
+        : "Cannot verify corpus selection.",
+    );
   }
 }

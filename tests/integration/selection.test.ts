@@ -4,8 +4,6 @@ import { hash } from "node:crypto";
 import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { type TestContext, test } from "node:test";
-import { resolveRelease } from "../../tools/corpus/selection.ts";
-import { gameData } from "../../tools/site.ts";
 import { fixture } from "../corpus-fixture.ts";
 import { withEvidence } from "../evidence-fixture.ts";
 
@@ -38,16 +36,7 @@ aeen V,ppast
     [{ lang_code: "de", word: "EAEA", pos: "unknown" }],
   );
   const { cwd } = corpus;
-  corpus.write(
-    "selection.json",
-    JSON.stringify(comparison.report().inclusiveSelection),
-  );
-  const prepared = spawnSync(
-    process.execPath,
-    [resolve("tools/corpus/select.ts"), "evidence.gz"],
-    { cwd, encoding: "utf8" },
-  );
-  assert.equal(prepared.status, 0, prepared.stderr);
+  comparison.prepareSelection();
   function build() {
     return spawnSync(
       process.execPath,
@@ -59,9 +48,8 @@ aeen V,ppast
         "--input-type=module",
         "-e",
         `
-        import { gameData } from "${resolve("tools/site.ts")}";
-        import { resolveRelease } from "${resolve("tools/corpus/selection.ts")}";
-        console.log(JSON.stringify(gameData(resolveRelease())));
+        import { verifiedGame } from "${resolve("tools/site.ts")}";
+        console.log(verifiedGame());
       `,
       ],
       { cwd, encoding: "utf8" },
@@ -140,19 +128,5 @@ test("the selected game credits its lists, linguistic checks and familiarity dat
   assert.doesNotMatch(
     result.stdout,
     /aeen|evidence.gz|partOfSpeech|headword|supportedIsogramSets|AAEE/,
-  );
-});
-
-// Captured independently from the reviewed comparison at 2f228294.
-test("the release candidate reproduces every inclusive spelling and ordered supported pair", () => {
-  const game = gameData(resolveRelease());
-  const digest = (array: unknown) => hash("sha256", JSON.stringify(array));
-  assert.equal(
-    digest(game.corpus),
-    "d3b3746f9e589e6fd102ca247c4a95d61695f22159205c3d38c06953596558ee",
-  );
-  assert.equal(
-    digest(game.pool),
-    "bf28f78746543552e03386d5e13e8f2612c00066c0589a887a4341bd0a644c08",
   );
 });

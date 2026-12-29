@@ -1,5 +1,10 @@
 # What would players lose by trimming word forms?
 
+**Release decision.** New draws use the **Inclusive trial** row below.
+The [daily draw](daily-draw.md) combines the inclusive trim with a supported
+isogram. On these inputs that leaves 206,311 spellings and 9,121 eligible
+puzzles across 1,848 sets. The baseline is the untrimmed source union.
+
 **If the aim is fewer finishes built from one word, prefer the inclusive
 trim.** It keeps bare verbal participles playable. On 15,787 puzzles shared
 with the untrimmed baseline, it cuts proven wins with one headword from
@@ -8,16 +13,15 @@ forms of one headword, players could match the new optimum with at most two.
 
 Players would lose 3,819 common spellings, and 3,526 of those
 15,787 puzzles take more words to finish. If keeping familiar answers matters
-more, keep the current corpus. **Excluding bare participles too** removes
+more, keep the untrimmed corpus. **Excluding bare participles too** removes
 another 882 common spellings for just three more clear gains in variety
 on 14,286 shared puzzles.
 
-**Require a supported isogram only if evidence for an ordinary noun,
-infinitive or base adjective is worth losing over half the pool.** This costs
-13,963 of 24,714 puzzles. It changes no answer or optimum on the puzzles
-that remain. The evidence measures what players *can* do. It cannot tell
-us how people play or which answers they find fair. No rule or draw has
-changed.
+**Requiring a supported isogram** costs 13,963 of 24,714 puzzles in the
+untrimmed baseline and 6,666 of 15,787 after the inclusive trim. It changes
+no answer or optimum on the puzzles that remain. The evidence measures
+what players *can* do. It cannot tell us how people play or which answers
+they find fair. The comparison itself draws no puzzles.
 
 ## What stays playable?
 

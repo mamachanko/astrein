@@ -39,6 +39,7 @@ test("the candidate keeps every spelling but counts overlapping forms only once"
   const candidate = (minimumCommonPoints: number) =>
     gameData({
       spellings,
+      supportedIsogramSets: new Set(["AEHMRST"]),
       credits: {},
       notices: "",
       eligibility: eligibility({ ...settings, minimumCommonPoints }, snapshot),
@@ -48,6 +49,25 @@ test("the candidate keeps every spelling but counts overlapping forms only once"
   assert.deepEqual(data.pool, [{ letters: "AEHMRST", center: "M" }]);
   assert.deepEqual(data.corpus, [...spellings].sort());
   assert.throws(() => candidate(6), /no eligible puzzles/i);
+});
+
+test("a build without isogram support cannot fall back to the old pool", () => {
+  const snapshot = "ABCDEFG\n";
+  const baseline = {
+    spellings: new Set(["ABCDEFG", "A".repeat(70)]),
+    eligibility: eligibility(
+      {
+        minimumCommonPoints: 10,
+        minimumVeryCommonShortWords: 0,
+        familiaritySha256: hash("sha256", snapshot),
+      },
+      snapshot,
+    ),
+    credits: {},
+    notices: "",
+  };
+  // @ts-expect-error Node also runs the build without type checking.
+  assert.throws(() => gameData(baseline), /missing isogram support/i);
 });
 
 test("a rare supported isogram qualifies its set and leaves every other isogram playable", () => {
