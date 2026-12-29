@@ -5,6 +5,26 @@ The combined database and maintained additions are available under
 lists keep their own terms. The [MIT license](../LICENSE) covers the code.
 Read the [source review](SOURCES.md) before changing any inputs.
 
+## Compare the current corpus offline
+
+Run `npm run --silent corpus:compare` from the repository root for a JSON
+baseline. It verifies the same sources, additions, generated spellings,
+credits and frequency snapshot as the game build. It reads local files
+without refreshing them, drawing a puzzle or writing game data. Missing
+or inconsistent inputs stop the run.
+
+The baseline counts distinct playable spellings, seven-letter sets with
+at least one eligible center, and eligible pairs of letters and center.
+A set with two qualifying centers counts once in the second total and
+twice in the third.
+
+The report records the settings and SHA-256 digests of `generated.json`
+(which includes each source and additions digest), `CREDITS.txt` and
+`familiarity.txt`. The two membership digests cover the complete sorted
+`corpus` and `pool` arrays, each encoded with `JSON.stringify`. The
+integration test checks them against the built game without printing
+spellings or boards.
+
 ## Refresh offline
 
 Run `npm run corpus:refresh` from the repository root. No download is needed.

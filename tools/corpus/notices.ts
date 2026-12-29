@@ -1,9 +1,6 @@
-export type Source = {
-  name: string;
-  sha256: string;
-  notice: string;
-  url: string;
-};
+import type { Credit } from "../../rules/game-data.ts";
+
+export type Source = Credit & { sha256: string };
 
 export function notices(
   sources: Record<string, Source>,
