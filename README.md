@@ -179,6 +179,10 @@ protection, domain setup and recovery.
 
 ## Tune daily puzzle eligibility
 
+Read the [spoiler-free comparison of two word-list trims](docs/corpus-impact.md)
+to see how many puzzles and optimal finishes would change. You can
+[repeat the comparison offline](corpus/README.md#reproduce-the-impact-report).
+
 Edit [the two minimums](corpus/eligibility.json) and run `npm run build`.
 The defaults require 160 points from common words and five very common
 short words for the chosen center. Leave the snapshot checksum alone.

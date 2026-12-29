@@ -7,6 +7,9 @@ Read the [source review](SOURCES.md) before changing any inputs.
 
 ## Compare the current corpus offline
 
+Start with the [spoiler-free findings](../docs/corpus-impact.md) or
+[repeat the full comparison](#reproduce-the-impact-report).
+
 Run `npm run --silent corpus:compare` from the repository root for a JSON
 baseline. It verifies the same sources, additions, generated spellings,
 credits and frequency snapshot as the game build. It reads local files
@@ -143,6 +146,85 @@ size. For each lost pair, `overlappingFailures` counts every destination
 check it fails. A pair can lose its only isogram and fall below both
 familiarity minimums at once. Count it once in `lost`. Missing positive
 support matters only when the destination applies the trial.
+
+### Reproduce the impact report
+
+The [published measurements](../docs/corpus-impact.md) used the comparison
+at `ce262063cdb5664efe21e398a2ab45d1833520cb`, Node 24.24.0 and npm 11.21.3.
+Use that revision's [source pins](sources.json), maintained additions,
+[frequency settings](eligibility.json) and [evidence pins](linguistic.json).
+The evidence combines German Morphological Dictionaries `1780890` with
+Kaikki's December 2026 German Wiktionary export (Wiktextract `859b685`).
+The report records full digests in `inputs` and `linguistic`, the scoring
+and eligibility minimums in `settings`, both participle choices in
+`vocabulary` and the isogram definition in `puzzles.trial`.
+
+Install dependencies once with `npm ci`. Use the verified private snapshot
+or [generate it from the pinned archives](#measure-linguistic-coverage).
+Keep the archives, readings and any individual lookups outside the checkout.
+Historical Wortagon material stays private and is never needed.
+From the repository root, run offline in a shell with `shasum` and `cmp`.
+
+```sh
+set -e
+cache="$HOME/.cache/astrein/linguistic-202612"
+out=$(mktemp -d)
+npm run build
+shasum -a 256 dist/game.json corpus/*.json corpus/*.txt corpus/inputs/* \
+  "$cache/readings.gz" > "$out/before.sha"
+for run in first second; do
+  node --permission '--allow-fs-read=*' tools/corpus/compare.ts \
+    --evidence "$cache/readings.gz" > "$out/$run.json"
+done
+cmp "$out/first.json" "$out/second.json"
+shasum -a 256 -c "$out/before.sha"
+shasum -a 256 "$out/first.json"
+node - "$out/first.json" <<'JS'
+const {hash} = require("node:crypto");
+const {membership} = require(process.argv[2]);
+const {corpus, pool} = require("./dist/game.json");
+const digest = value => hash("sha256", JSON.stringify(value));
+if (digest(corpus) !== membership.spellingsSha256 ||
+    digest(pool) !== membership.eligiblePairsSha256)
+  throw Error("Baseline membership differs from the build.");
+console.log("Both memberships match.");
+JS
+```
+
+Both runs matched byte for byte, with report SHA-256
+`5cccd091e05102846eb16444571e2b8b711432dd7320edbca493e38d3333b2b4`.
+Both baseline arrays matched the build, and the inputs and game data were
+unchanged. This checksum identifies one run configuration. After an update,
+compare the input digests and settings before interpreting new counts.
+The [integration checks](../README.md#check-a-change) exercise normal output,
+failure diagnostics and ties with invented evidence. They need `zip` and
+`unzip` but no private data.
+
+### Read the detailed results
+
+`finishes.pools` and `families.pools` cover entire pools. Each
+`comparisons` entry measures both sides on the same retained pairs.
+Percentages use the enclosing denominator and round to two decimals.
+Empty comparisons have zero counts and unavailable (`null`) rates and means.
+All nine intersections here were nonempty.
+
+- `finishes` gives totals, means and changes in both directions. Dependence
+  counts the first loss after removing one category of answers. Failing to
+  reach 80 comes first, then needing more words, scoring less or using fewer
+  isograms. An equal replacement always suffices.
+- `families` keeps every possible original headword for a surviving spelling,
+  even from a competing reading. A missing headword remains open.
+  `optimalCandidates` restricts ambiguity and gap counts to answers that
+  could appear in some optimum, including exact ties at the cutoff.
+- `singleHeadword` requires one identifiable headword whose unambiguous forms
+  suffice. It is impossible if even assigning all compatible and unknown
+  forms to one headword falls short. `variedOptimum` is demonstrated if
+  every assignment allows some tied optimum with at most two answers per
+  headword. It is impossible if none do, even allowing each gap a separate
+  headword. All other outcomes are uncertain. Neither test affects selection.
+- Read `families.comparisons[].transitions` by question, then outcome before,
+  then outcome after. Each cell counts shared puzzles. The row and column
+  totals recover the corresponding before and after counts.
 
 ## Refresh offline
 
