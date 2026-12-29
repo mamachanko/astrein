@@ -110,7 +110,9 @@ Append each URL-encoded title (spaces as underscores) to
 The [generator](../tools/corpus/evidence.ts) joins original surfaces to
 existing playable spellings and translates grammatical labels. It preserves
 distinct generated analyses, lexical entries, sense-specific inflections,
-variant links and paradigm forms. An explicitly tagged superlative with
+variant links, gender counterpart links and paradigm forms. A counterpart
+keeps the linking article in `pages`. It supplies no inflection of that
+article's headword. An explicitly tagged superlative with
 *am* also supplies evidence for the part entered without *am*. Headwords
 remain in their original spelling even outside the playable vocabulary.
 Identical evidence with the same provenance is stored once. No definitions,

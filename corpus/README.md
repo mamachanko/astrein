@@ -39,8 +39,8 @@ with Node 24 and `unzip` installed, run the following offline.
 
 ```sh
 cache="$HOME/.cache/astrein/linguistic-202612"
-npm run --silent corpus:evidence -- "$cache" "$cache/readings.gz"
-npm run --silent corpus:compare -- --evidence "$cache/readings.gz"
+npm run --silent corpus:evidence -- "$cache" "$cache/readings-v2.gz"
+npm run --silent corpus:compare -- --evidence "$cache/readings-v2.gz"
 ```
 
 The first command verifies the two archives, the morphology member and the
@@ -57,19 +57,30 @@ Each rate uses all distinct input spellings as its denominator and rounds
 to two decimal places. A zero denominator gives `null`. The partition counts
 each spelling once.
 
-- **Analysed** means at least one identified part of speech with more
-  evidence than a variant link or an unqualified form-of reference.
-  This measures evidence availability. It does not decide playability.
+- **Analysed** means at least one identified part of speech backed by a
+  lexical entry, generated analysis, paradigm or grammatically qualified
+  link. A nominative plural counts even on a variant. A bare variant or
+  form-of link with only a register label is inconclusive. This measures
+  evidence availability. It does not decide playability.
 - **Unresolved only** means every match is inconclusive on that definition.
 - **Missing** means neither dictionary supplied a reading.
 
 The overlapping counts include raw matches from each dictionary and their
 intersection. Multiple readings means different headwords, parts of speech,
-cases, numbers, verb forms or degrees of comparison. Register and provenance
-alone do not distinguish readings. Several readings can share a headword.
+cases, numbers, verb forms (including subjunctive I and II) or degrees of
+comparison. Register and provenance alone do not distinguish readings.
+Several readings can share a headword.
 Missing headword includes any unidentified headword and all missing entries.
 Unresolved reading counts spellings with any inconclusive match, even beside
 an informative reading. Silence from one dictionary adds no reading.
+
+In a noun or name table, a different form marked masculine or feminine
+without inflection tags can link to a gender counterpart. The lookup
+keeps the article and source pages. If a lexical entry or generated
+analysis identifies that exact headword and part of speech, the link adds
+no competing family or extra reading. Otherwise the headword stays open.
+This is a heuristic. Incomplete tags can hide genuine inflections.
+Forms with explicit case or number keep the table's headword.
 
 For a deliberate local lookup, supply a single spelling you already know.
 The output includes each contributing form and corpus source ID, familiarity,
@@ -77,7 +88,7 @@ readings, headword candidates, article titles and uncertainties. Keep the
 output private. Lookups never select a puzzle.
 
 ```sh
-npm run --silent corpus:compare -- --evidence "$cache/readings.gz" --lookup "$spelling"
+npm run --silent corpus:compare -- --evidence "$cache/readings-v2.gz" --lookup "$spelling"
 ```
 
 ### Compare vocabulary under both trims
@@ -99,9 +110,10 @@ spellings with exclusively excluded readings are lost.
   *am* and independent adverbs. Names, abbreviations, spelling variants and
   other lexical entries can qualify regardless of register or frequency.
 - Exclude oblique cases, finite verbs, declined adjectives and participles,
-  and explicitly identified Roman numerals. Letter patterns and endings
-  alone establish nothing. A declined participle labelled only as an
-  adjective contributes to the declined adjective count.
+  and explicitly identified Roman numerals. A case governed by a preposition
+  describes its complement. Letter patterns and endings alone establish
+  nothing. A declined participle labelled only as an adjective contributes
+  to the declined adjective count.
 - For the pinned morphology, a lone superlative degree marks the *am*
   form. Predicative and adverbial superlative stems alone do not. Dictionary
   tables can supply the tagged *am* construction directly.
@@ -113,7 +125,9 @@ spellings with exclusively excluded readings are lost.
   never disqualifies a noun. These are evidence judgments and can miss
   genuine homographs. Independent dictionary entries still count.
 - A bare variant link in a table supplies no independent grammatical
-  reading. A tense-only form reference can repeat a tagged participle of
+  reading. An independent spelling variant can qualify on its own, but
+  explicit grammar still applies to variants in entries and tables.
+  A tense-only form reference can repeat a tagged participle of
   the same verb. The lookup preserves the raw evidence even when such a
   reference contributes no separate interpretation.
 
@@ -136,8 +150,10 @@ and five very common short words.
 
 The three `Trial` pools add one requirement. At least one isogram needs
 an accepted ordinary noun reading (singular or plural), infinitive or base
-adjective. It can be rare. Every playable isogram still earns ten points.
-The trial changes eligibility only in this comparison.
+adjective. It can be rare. A noun tagged `name` or `proper-noun` counts
+as a name and cannot supply that support on its own. Every playable
+isogram still earns ten points. The trial changes eligibility only in
+this comparison.
 
 Each row of `puzzles.comparisons` compares a source pool (`from`) with a
 destination (`to`). The pairs eligible in both count as `retained`. Add
@@ -150,7 +166,7 @@ support matters only when the destination applies the trial.
 ### Reproduce the impact report
 
 The [published measurements](../docs/corpus-impact.md) used the comparison
-at `ce262063cdb5664efe21e398a2ab45d1833520cb`, Node 24.24.0 and npm 11.21.3.
+at `dc5b00af8d95d296f1167142cdcefdb653cd24a7`, Node 24.24.0 and npm 11.21.3.
 Use that revision's [source pins](sources.json), maintained additions,
 [frequency settings](eligibility.json) and [evidence pins](linguistic.json).
 The evidence combines German Morphological Dictionaries `1780890` with
@@ -171,10 +187,10 @@ cache="$HOME/.cache/astrein/linguistic-202612"
 out=$(mktemp -d)
 npm run build
 shasum -a 256 dist/game.json corpus/*.json corpus/*.txt corpus/inputs/* \
-  "$cache/readings.gz" > "$out/before.sha"
+  "$cache/readings-v2.gz" > "$out/before.sha"
 for run in first second; do
   node --permission '--allow-fs-read=*' tools/corpus/compare.ts \
-    --evidence "$cache/readings.gz" > "$out/$run.json"
+    --evidence "$cache/readings-v2.gz" > "$out/$run.json"
 done
 cmp "$out/first.json" "$out/second.json"
 shasum -a 256 -c "$out/before.sha"
@@ -192,7 +208,7 @@ JS
 ```
 
 Both runs matched byte for byte, with report SHA-256
-`5cccd091e05102846eb16444571e2b8b711432dd7320edbca493e38d3333b2b4`.
+`b186e52d760976d19bc534b4c4693ffba5c44ea7fce17885035bc40033b03441`.
 Both baseline arrays matched the build, and the inputs and game data were
 unchanged. This checksum identifies one run configuration. After an update,
 compare the input digests and settings before interpreting new counts.

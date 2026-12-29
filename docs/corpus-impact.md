@@ -3,7 +3,7 @@
 **If the aim is fewer finishes built from one word, prefer the inclusive
 trim.** It keeps bare verbal participles playable. On 15,787 puzzles shared
 with the untrimmed baseline, it cuts proven wins with one headword from
-657 to 11. On 1,300 puzzles where every optimal finish needs at least three
+657 to 11. On 1,302 puzzles where every optimal finish needs at least three
 forms of one headword, players could match the new optimum with at most two.
 
 Players would lose 3,819 common spellings, and 3,526 of those
@@ -12,8 +12,8 @@ more, keep the current corpus. **Excluding bare participles too** removes
 another 882 common spellings for just three more clear gains in variety
 on 14,286 shared puzzles.
 
-**Require a supported isogram only if a guaranteed noun, infinitive or base
-adjective is worth losing over half the pool.** That guarantee alone costs
+**Require a supported isogram only if evidence for an ordinary noun,
+infinitive or base adjective is worth losing over half the pool.** This costs
 13,963 of 24,714 puzzles. It changes no answer or optimum on the puzzles
 that remain. The evidence measures what players *can* do. It cannot tell
 us how people play or which answers they find fair. No rule or draw has
@@ -29,16 +29,16 @@ exclusions. Other accepted or unresolved readings can still save them.
 
 | Decision out of 325,662 | Inclusive | Stricter |
 |---|---:|---:|
-| Accepted | 144,820 (44.47%) | 144,820 (44.47%) |
+| Accepted | 144,821 (44.47%) | 144,821 (44.47%) |
 | Provisional | 61,490 (18.88%) | 53,327 (16.37%) |
-| Excluded | 119,352 (36.65%) | 127,515 (39.16%) |
-| **Still playable** | **206,310** | **198,147** |
+| Excluded | 119,351 (36.65%) | 127,514 (39.16%) |
+| **Still playable** | **206,311** | **198,148** |
 
-An accepted reading coexists with an excluded one for 135,511 inclusive
-and 135,936 stricter spellings. These are already in the accepted row.
+An accepted reading coexists with an excluded one for 135,480 inclusive
+and 135,906 stricter spellings. These are already in the accepted row.
 
-The dictionaries analyse 275,777 spellings, offer only inconclusive matches
-for 802 and miss 49,083. Even an analysed form can leave the policy undecided.
+The dictionaries analyse 275,629 spellings, offer only inconclusive matches
+for 950 and miss 49,083. Even an analysed form can leave the policy undecided.
 Both trims keep the 49,083 gaps and 4,244 unresolved spellings provisionally.
 The inclusive trim keeps **8,163 more** solely because of participles,
 including 882 common words, one very common short word and 546 isograms.
@@ -50,9 +50,9 @@ overlapping with unresolved evidence.
 | Common, out of 17,842 | 3,819 | 4,701 |
 | Very common short, out of 1,188 | 181 | 182 |
 | Isograms, out of 11,070 | 3,500 | 4,046 |
-| Conjugated verb | 52,842 | 54,957 |
+| Conjugated verb | 52,841 | 54,956 |
 | Declined adjective | 39,081 | 39,088 |
-| Oblique case | 34,383 | 34,394 |
+| Oblique case | 34,382 | 34,393 |
 | Declined participle | 0 | 1 |
 | Bare present participle | 0 | 3,542 |
 | Bare past participle | 0 | 4,621 |
@@ -69,9 +69,9 @@ can still hide an ordinary plural or a regional use. See the
 Each puzzle pairs a seven-letter set with one qualifying center. Only
 solutions containing that center count. Keep the four-letter minimum,
 80-point target, an isogram, 160 common points and five very common short
-words. The **trial** also requires an isogram supported as a nominative
-noun (singular or plural), infinitive or base adjective. It may be rare.
-Every playable isogram still scores ten.
+words. The **trial** also requires an isogram supported as an ordinary
+nominative noun (singular or plural), infinitive or base adjective. It may
+be rare. A name alone cannot qualify. Every playable isogram still scores ten.
 
 Whole pools differ in composition. These means describe each pool's
 optimal finishes, with one observation per puzzle.
@@ -138,12 +138,14 @@ Every puzzle still reached 80 in these tests.
 A **single-headword win** reaches 80 in the minimum word count, even for
 fewer points. A **varied optimum** matches all three criteria with at most
 two answers per headword. These questions are independent. Masculine and
-feminine headwords stay distinct. “Proven” means the result holds despite
-gaps and ambiguity in the available headword evidence.
+feminine headwords stay distinct. A link to a gender counterpart alone
+leaves its headword open. Case-marked forms still belong to the headword
+whose table lists them. “Proven” means the result holds despite gaps and
+ambiguity in the available headword evidence.
 
-Across all 24,714 baseline puzzles, 912 have a proven single-headword win
-and 16,416 have a proven varied optimum. Among the 10,751 baseline trial
-puzzles those counts are 457 and 7,342. The trial alone leaves every
+Across all 24,714 baseline puzzles, 918 have a proven single-headword win
+and 16,425 have a proven varied optimum. Among the 10,751 baseline trial
+puzzles those counts are 457 and 7,346. The trial alone leaves every
 retained puzzle's family outcomes and reliance on provisional words intact.
 
 Counts below show before → after on the same puzzles. Baselines use the
@@ -152,27 +154,27 @@ that category, so a fall in dependence need not mean better evidence.
 
 | Change | Shared | Need provisional | Proven single-headword win | Proven varied optimum | Variety uncertain |
 |---|---:|---:|---:|---:|---:|
-| Baseline → inclusive | 15,787 | 4,535 → 7,549 | 657 → 11 | 10,681 → 11,608 | 3,388 → 4,151 |
-| Baseline → stricter | 14,286 | 3,793 → 6,150 | 641 → 11 | 9,616 → 10,399 | 3,105 → 3,863 |
-| Inclusive → stricter | 14,286 | 6,745 → 6,150 | 11 → 11 | 10,456 → 10,399 | 3,802 → 3,863 |
-| Trial baseline → inclusive | 9,121 | 2,382 → 3,869 | 433 → 10 | 6,298 → 6,950 | 1,843 → 2,151 |
-| Trial baseline → stricter | 8,945 | 2,133 → 3,406 | 432 → 10 | 6,182 → 6,786 | 1,807 → 2,143 |
-| Trial inclusive → stricter | 8,945 | 3,768 → 3,406 | 10 → 10 | 6,822 → 6,786 | 2,103 → 2,143 |
+| Baseline → inclusive | 15,787 | 4,535 → 7,549 | 657 → 11 | 10,684 → 11,607 | 3,373 → 4,152 |
+| Baseline → stricter | 14,286 | 3,793 → 6,150 | 641 → 11 | 9,619 → 10,398 | 3,090 → 3,864 |
+| Inclusive → stricter | 14,286 | 6,745 → 6,150 | 11 → 11 | 10,455 → 10,398 | 3,803 → 3,864 |
+| Trial baseline → inclusive | 9,121 | 2,382 → 3,869 | 433 → 10 | 6,301 → 6,949 | 1,833 → 2,152 |
+| Trial baseline → stricter | 8,945 | 2,133 → 3,406 | 432 → 10 | 6,185 → 6,785 | 1,797 → 2,144 |
+| Trial inclusive → stricter | 8,945 | 3,768 → 3,406 | 10 → 10 | 6,821 → 6,785 | 2,104 → 2,144 |
 
 The inclusive trim makes **more optima depend on provisional words**.
 It also leaves 5,153 of 15,787 single-headword outcomes unresolved. Of
-657 proven single-headword wins, 402 become impossible, 246 become
+657 proven single-headword wins, 401 become impossible, 247 become
 uncertain and nine remain proven. Two new ones appear.
 
-Of 1,718 puzzles where variety was impossible, 1,300 become demonstrably
-varied, 390 become uncertain and 28 remain impossible. The stricter step
+Of 1,730 puzzles where variety was impossible, 1,302 become demonstrably
+varied, 400 become uncertain and 28 remain impossible. The stricter step
 converts just three of those 28 to proven variety. It resolves another
 19 uncertain cases in favour of variety but makes 79 previously proven
 cases uncertain. With the trial, the stricter step again yields three
 clear gains and makes 51 proven cases uncertain.
 
 All pools have ambiguous and missing headwords somewhere on every puzzle.
-Even among answers that can feature in a tied optimum, 17,792 of 24,714
-baseline puzzles have ambiguity and 11,542 have gaps. These overlap.
+Even among answers that can feature in a tied optimum, 17,368 of 24,714
+baseline puzzles have ambiguity and 11,549 have gaps. These overlap.
 [How to reproduce the measurements](../corpus/README.md#reproduce-the-impact-report)
 explains how the comparison handles uncertainty.
