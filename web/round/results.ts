@@ -1,4 +1,5 @@
 import {
+  isogramsOf,
   optimalSolution,
   type Round,
   resultAnswers,
@@ -14,16 +15,32 @@ export type Result = {
   score: number;
   answers: ReturnType<typeof resultAnswers>;
   optimal?: ReturnType<typeof optimalSolution>;
+  // Results saved before Astrein kept them have none.
+  isograms?: readonly string[];
 };
 
 const prefix = "astrein.result.";
 
+// Saved beside the record, so a shared Spielzettel stays as small as before.
+function savedIsograms({ isograms }: { isograms?: unknown }, letters: string) {
+  if (
+    Array.isArray(isograms) &&
+    isograms.every(
+      (word) =>
+        typeof word === "string" && [...word].sort().join("") === letters,
+    )
+  )
+    return isograms;
+}
+
 export function readResult(date: string): Result | undefined {
   try {
-    const result = validateSpielzettel(
-      JSON.parse(localStorage.getItem(prefix + date) ?? "null"),
-    );
-    if (result && result.record.date === date) return { ...result, date };
+    const saved = JSON.parse(localStorage.getItem(prefix + date) ?? "null");
+    const result = validateSpielzettel(saved);
+    if (result && result.record.date === date) {
+      const isograms = savedIsograms(saved, result.record.letters);
+      return { ...result, date, isograms };
+    }
   } catch {
     // An unreadable day should not hide the rest of the history.
   }
@@ -38,6 +55,7 @@ export function saveResult(
   if (saved) return { result: saved, saved: true };
   const answers = resultAnswers(round);
   const optimal = optimalSolution(round.puzzle);
+  const isograms = isogramsOf(round.puzzle);
   const record: Spielzettel = {
     date,
     letters: [...round.puzzle.letters].sort().join(""),
@@ -56,9 +74,13 @@ export function saveResult(
     score: round.score,
     answers,
     optimal,
+    isograms,
   };
   try {
-    localStorage.setItem(prefix + date, JSON.stringify(record));
+    localStorage.setItem(
+      prefix + date,
+      JSON.stringify({ ...record, isograms }),
+    );
   } catch {
     return { result, saved: false };
   }

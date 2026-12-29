@@ -22,7 +22,7 @@ test.skip(
 );
 test.use({ hasTouch: true, reducedMotion: "reduce", serviceWorkers: "block" });
 
-const hiddenOptimum = /7\s*Wörter|81 Punkte|2 Isogramme|✦✦|STRASSENRENNEN/;
+const hiddenOptimum = /7\s*Wörter|81 Punkte|2 Isogramme|STRASSENRENNEN/;
 
 async function sendPicture(
   page: Page,
@@ -75,7 +75,7 @@ async function sendPicture(
 async function revealExample(page: Page) {
   await button(page, "Optimale Lösung").tap();
   const optimum = page.getByRole("region", { name: "Optimum" });
-  await expect(optimum).toContainText(/7\s*Wörter\s*81 Punkte\s*✦✦/);
+  await expect(optimum).toContainText(/7\s*Wörter\s*81 Punkte/);
   const example = page.getByRole("list", { name: "Optimale Lösung" });
   await expect(example.getByRole("listitem")).toHaveText(optimalRows);
 }
@@ -149,7 +149,7 @@ test("a family member scans the shared PNG and an offline reshare preserves the 
   for (const total of [
     "30.03.2026",
     "12 Wörter",
-    "80 Punkte ✦",
+    "80 Punkte",
     "Spielverlauf · 7 Min.",
   ])
     await expect(main).toContainText(total, { useInnerText: true });
@@ -209,7 +209,7 @@ test("a family member scans the shared PNG and an offline reshare preserves the 
   expect(await page.evaluate(() => navigator.onLine)).toBe(false);
   const history = await openHistory(page);
   await expect(history.getByRole("region", { name: "Du" })).toContainText(
-    /12\s*Wörter\s*80 Punkte\s*✦$/,
+    /12\s*Wörter\s*80 Punkte$/,
   );
   await history
     .getByRole("button", { name: "Du und Optimum vergleichen" })

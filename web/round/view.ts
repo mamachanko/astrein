@@ -24,12 +24,13 @@ export function germanDate(date: string) {
   return date.split("-").reverse().join(".");
 }
 
-export function findRow(answer: Answer, center: string, markIsogram = false) {
-  const row = document.createElement("li");
-  const points = document.createElement("span");
-  points.textContent = `+${answer.points}`;
+export function spelledWord(
+  word: string,
+  center: string,
+  markIsogram: boolean,
+) {
   const spelling = document.createElement("div");
-  const parts = answer.word.split(new RegExp(`(${center}+)`));
+  const parts = word.split(new RegExp(`(${center}+)`));
   for (const part of parts) {
     if (part.startsWith(center)) {
       const accent = document.createElement("span");
@@ -39,12 +40,20 @@ export function findRow(answer: Answer, center: string, markIsogram = false) {
     } else spelling.append(part);
   }
   if (markIsogram) {
-    const star = document.createElement("sup");
-    star.setAttribute("role", "img");
-    star.setAttribute("aria-label", "Isogramm");
-    spelling.append(star);
+    const mark = document.createElement("span");
+    mark.className = "isogram";
+    mark.setAttribute("role", "img");
+    mark.setAttribute("aria-label", "Isogramm");
+    spelling.append(mark);
   }
-  row.append(spelling, points);
+  return spelling;
+}
+
+export function findRow(answer: Answer, center: string, markIsogram = false) {
+  const row = document.createElement("li");
+  const points = document.createElement("span");
+  points.textContent = `+${answer.points}`;
+  row.append(spelledWord(answer.word, center, markIsogram), points);
   return row;
 }
 

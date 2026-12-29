@@ -1,17 +1,26 @@
 import {
+  answerPoints,
   compareFinishes,
   type ResultAnswer,
   totalScore,
 } from "../../rules/round.ts";
 import { type Spielzettel, roundEvent } from "../../rules/spielzettel.ts";
 import { finishColumn } from "./comparison.ts";
-import { element, eventSummary, findRow, moveNames } from "./view.ts";
+import {
+  element,
+  eventSummary,
+  findRow,
+  isogramLabel,
+  moveNames,
+  spelledWord,
+} from "./view.ts";
 
 import "./finish-result.css";
 
 type PlayerResult = {
   answers: readonly ResultAnswer[];
   optimal?: readonly ResultAnswer[];
+  isograms?: readonly string[];
   record: Pick<Spielzettel, "center" | "details">;
 };
 
@@ -35,7 +44,7 @@ export function showSavedFinish(result: PlayerResult) {
 }
 
 function showPlayerResult(
-  { answers, optimal, record: { center, details } }: PlayerResult,
+  { answers, optimal, isograms, record: { center, details } }: PlayerResult,
   {
     heading,
     body,
@@ -66,8 +75,22 @@ function showPlayerResult(
   player.append(played);
   if (details) showPlayingTime(player, played, details, columns.id);
   columns.append(player);
-  if (optimal)
-    columns.append(scoreList("Optimale Lösung", optimal, center, scale));
+  if (optimal) {
+    const best = document.createElement("div");
+    best.append(scoreList("Optimale Lösung", optimal, center, scale));
+    const others = isograms?.filter(
+      (isogram) => !optimal.some(({ word }) => word === isogram),
+    );
+    if (others?.length)
+      best.append(
+        otherIsograms(
+          others,
+          center,
+          optimal.some(({ isogram }) => isogram),
+        ),
+      );
+    columns.append(best);
+  }
 
   const toggle = document.createElement("button");
   toggle.type = "button";
@@ -127,6 +150,33 @@ function scoreList(
     list.append(row);
   }
   return list;
+}
+
+// An optimum can leave out some isograms or all of them. List those below it.
+function otherIsograms(
+  words: readonly string[],
+  center: string,
+  optimumHasSome: boolean,
+) {
+  const single = words.length === 1;
+  const more = optimumHasSome ? (single ? "Weiteres " : "Weitere ") : "";
+  const label = more + isogramLabel(words.length);
+  const section = document.createElement("div");
+  section.className = "other-isograms";
+  const heading = document.createElement("p");
+  const points = document.createElement("span");
+  points.textContent = `${single ? "" : "je\u00a0"}+${answerPoints(words[0])}`;
+  heading.append(label, " ", points);
+  const list = document.createElement("ol");
+  list.setAttribute("role", "list");
+  list.ariaLabel = label;
+  for (const word of words) {
+    const row = document.createElement("li");
+    row.append(spelledWord(word, center, true));
+    list.append(row);
+  }
+  section.append(heading, list);
+  return section;
 }
 
 const moves = {

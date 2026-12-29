@@ -124,7 +124,7 @@ test("a scan shows the played totals without disclosing either list or the optim
   ).toBeVisible();
   await expect(main).toContainText("Spielzettel · 30.03.2026");
   const played = page.getByRole("region", { name: "Gespielt", exact: true });
-  for (const text of ["12 Wörter", "80 Punkte ✦"])
+  for (const text of ["12 Wörter", "80 Punkte"])
     await expect(played).toContainText(text, { useInnerText: true });
   await button(page, "Spielverlauf · 7 Min.").click();
   await expect(main).toContainText("6× gemischt · 3× doppelt · 3× abgelehnt");
@@ -132,7 +132,7 @@ test("a scan shows the played totals without disclosing either list or the optim
   await expect(optimum).toContainText("?");
   await expect(optimum).toContainText("Erst nach dem Aufdecken");
   const spoilers =
-    /Perfekt gespielt|7\s*Wörter|81 Punkte|2 Isogramme|✦✦|WASSER|STRASSENRENNEN/;
+    /Perfekt gespielt|7\s*Wörter|81 Punkte|2 Isogramme|WASSER|STRASSENRENNEN/;
   await expect(main).not.toContainText(spoilers);
   expect(await main.ariaSnapshot()).not.toMatch(spoilers);
   await expect(page.getByRole("list")).toHaveCount(0);
@@ -159,8 +159,11 @@ test("keyboard users can read played words first and cover the example without c
   );
   await expect(played.getByRole("listitem")).toHaveCount(12);
   await expect(played.getByRole("listitem").first()).toContainText("WASSER+6");
-  await expect(played.getByRole("listitem").last()).toContainText("WARTENS");
-  const spoilers = /STRASSENRENNEN|7\s*Wörter|81 Punkte|2 Isogramme|✦✦/;
+  const last = played.getByRole("listitem").last();
+  await expect(last).toContainText("WARTENS");
+  await expect(last.getByLabel("Isogramm")).toBeVisible();
+  await expect(played.getByLabel("Isogramm")).toHaveCount(1);
+  const spoilers = /STRASSENRENNEN|7\s*Wörter|81 Punkte|2 Isogramme/;
   expect(await main.ariaSnapshot()).not.toMatch(spoilers);
   await expect(optimal).toHaveCount(0);
   // On macOS, Option-Tab includes buttons in WebKit’s keyboard navigation.
@@ -176,7 +179,7 @@ test("keyboard users can read played words first and cover the example without c
     "true",
   );
   const column = page.getByRole("region", { name: "Optimum" });
-  for (const text of ["7 Wörter", "81 Punkte ✦✦"])
+  for (const text of ["7 Wörter", "81 Punkte"])
     await expect(column).toContainText(text, { useInnerText: true });
   await expect(column).not.toContainText("?");
   await expect(played).toBeVisible();
