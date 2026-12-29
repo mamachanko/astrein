@@ -268,7 +268,7 @@ test("a failed build leaves the served revision intact and recovery clears a pub
   await expect(revision).toHaveAttribute("content", "verified");
   const failed = deploy();
   expect(failed.status).toBe(1);
-  expect(failed.stderr).toMatch(/generated.json is stale/);
+  expect(failed.stderr).toContain("Cannot verify corpus/generated.json.");
   await publicCheck();
   await expect(revision).toHaveAttribute("content", "verified");
 
