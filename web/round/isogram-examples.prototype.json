@@ -1,0 +1,188 @@
+[
+  {
+    "name": "Today · 6, none in optimum",
+    "date": "2026-12-29",
+    "letters": "ABEGNST",
+    "center": "T",
+    "played": [
+      "STAATSGAESTE",
+      "STAATSGAST",
+      "TAGESGAESTE",
+      "GAESTEBETTEN",
+      "GASTSTAETTEN",
+      "GASTSTAETTE",
+      "ATTENTATE",
+      "GESTAENGE"
+    ],
+    "optimal": [
+      "ENTGEGENGEGANGENEN",
+      "ENTGEGENGEGANGENES",
+      "ENTGEGENGEGANGENE",
+      "ENTGEGENBANGTEST",
+      "ENTGEGENGEGANGEN"
+    ],
+    "isograms": [
+      "ABSENGT",
+      "BANGEST",
+      "BANGSTE",
+      "BENAGST",
+      "BESANGT",
+      "GEBANST"
+    ]
+  },
+  {
+    "name": "1 · not in optimum",
+    "date": "2026-12-28",
+    "letters": "EILNOST",
+    "center": "L",
+    "played": [
+      "ESSENTIELL",
+      "LEITLINIEN",
+      "LEITSTELLE",
+      "SELTENSTEN",
+      "TITELSEITE",
+      "EINLEITEN",
+      "EINLOESEN",
+      "EINSTELLT",
+      "EINTEILEN"
+    ],
+    "optimal": [
+      "ESSENTIELLSTEN",
+      "ESSENTIELLSTES",
+      "INESSENTIELLEN",
+      "INESSENTIELLES",
+      "INNENTOILETTEN",
+      "SEITENSTOLLENS"
+    ],
+    "isograms": ["NOTSEIL"]
+  },
+  {
+    "name": "1 · in optimum",
+    "date": "2026-12-26",
+    "letters": "AIORSTU",
+    "center": "S",
+    "played": [
+      "TASTATUR",
+      "ASSISTS",
+      "SAUTOIR",
+      "RASSIST",
+      "STRAUSS",
+      "TATTOOS",
+      "TOURIST",
+      "ARTIST",
+      "ASSIST",
+      "AUTORS",
+      "SIRIUS",
+      "STAATS"
+    ],
+    "optimal": [
+      "AUSTRITTSORT",
+      "AUTOTOURIST",
+      "SAUTOIR",
+      "AUSTRITTST",
+      "AUTOSTARTS",
+      "ORTSSTATUT",
+      "RATSSTATUT",
+      "STAATSRATS"
+    ],
+    "isograms": ["SAUTOIR"]
+  },
+  {
+    "name": "Some in optimum",
+    "date": "2026-01-01",
+    "letters": "ABEFHLT",
+    "center": "L",
+    "played": [
+      "FABELHAFT",
+      "ABFAELLE",
+      "LEBHAFT",
+      "ABFAELLT",
+      "LEBHAFTE",
+      "TABLETTE",
+      "ABHAELT",
+      "BALLETT",
+      "BEFEHLE",
+      "BEHAELT",
+      "BEHALTE"
+    ],
+    "optimal": [
+      "BLATTHAELFTE",
+      "HALTEBEFEHLE",
+      "ABBETTELTET",
+      "BLATTBEFALL",
+      "BLATTFAELLE",
+      "HAFTBEFEHLE",
+      "HALTEBEFEHL",
+      "ABHELFT"
+    ],
+    "isograms": ["ABHELFT", "BEFAHLT", "BEHALFT", "LEBHAFT"]
+  },
+  {
+    "name": "All in optimum",
+    "date": "2026-12-10",
+    "letters": "EISTUWZ",
+    "center": "E",
+    "played": [
+      "ZEITWEISE",
+      "STUETZTE",
+      "ZUWIEST",
+      "WUSSTEST",
+      "EISZEIT",
+      "STUETZE",
+      "STUETZT",
+      "WUESSTE",
+      "WUSSTET",
+      "ZWEITES",
+      "EISTEE"
+    ],
+    "optimal": [
+      "STUETZWEITE",
+      "ZWEITSITZES",
+      "ZUWEIST",
+      "ZUWIEST",
+      "EISZEITSEE",
+      "STUETZTEST",
+      "SUESSESTES",
+      "TESTWEISES"
+    ],
+    "isograms": ["ZUWEIST", "ZUWIEST"]
+  },
+  {
+    "name": "Many · none in optimum",
+    "date": "2026-10-16",
+    "letters": "AEGNRST",
+    "center": "T",
+    "played": [
+      "ANGESTRENGT",
+      "ATTENTAETER",
+      "TRAGENS",
+      "TANGERS",
+      "GASTSTAETTE",
+      "RASTSTAETTE",
+      "ANGETRETEN",
+      "ANSTRENGEN"
+    ],
+    "optimal": [
+      "STRASSENGASTSTAETTEN",
+      "STRASSENGASTSTAETTE",
+      "ENTGEGENGEGANGENEN",
+      "ENTGEGENGEGANGENER",
+      "ENTGEGENGEGANGENES"
+    ],
+    "isograms": [
+      "ANGSTER",
+      "ANREGST",
+      "GANTERS",
+      "GARSTEN",
+      "GARTENS",
+      "GRASTEN",
+      "RAENGST",
+      "SARGTEN",
+      "STRAENG",
+      "STRANGE",
+      "TAGNERS",
+      "TANGERS",
+      "TRAGENS"
+    ]
+  }
+]

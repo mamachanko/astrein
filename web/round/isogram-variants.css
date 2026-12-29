@@ -1,0 +1,93 @@
+/* PROTOTYPE */
+.comparison-columns > .optimum-column {
+  background: #e8ebfa;
+}
+.player-comparison .isogram {
+  font-weight: 600;
+}
+.player-comparison .isogram .accent {
+  color: #c63925;
+}
+.player-comparison .isogram-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 0.4em;
+  margin: 24px 0 0;
+  font-size: 0.75rem;
+  font-weight: 650;
+  text-align: left;
+}
+.isogram-heading .isogram-points {
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+.player-comparison .isogram-words > li:not([hidden]) {
+  display: flex;
+  flex: none;
+  min-height: 0;
+  max-height: none;
+  padding: 3px 0;
+  border: 0;
+}
+.isogram-words {
+  margin-top: 5px;
+}
+/* The mark sits beside the word without making its row taller. */
+.player-comparison .isogram sup {
+  font-size: inherit;
+  line-height: 0;
+  vertical-align: baseline;
+}
+.player-comparison .isogram sup::before {
+  content: none;
+}
+.isogram sup svg {
+  display: inline-block;
+  width: auto;
+  height: 19px;
+  margin: -4px 0 -4px 5px;
+  /* Counted from the margin edge, 4px above the drawing's own. */
+  vertical-align: -0.5px;
+}
+[data-variant="5"] .isogram sup svg {
+  height: 17px;
+  vertical-align: 0.5px;
+}
+
+/* Switcher. Not part of the design. */
+#prototype-bar {
+  position: fixed;
+  z-index: 9;
+  inset: auto 0 calc(10px + env(safe-area-inset-bottom)) 0;
+  box-sizing: border-box;
+  width: min(94%, 25rem);
+  margin: auto;
+  padding: 6px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  border-radius: 16px;
+  background: #111;
+}
+#prototype-bar button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  padding: 8px 2px;
+  border: 3px solid transparent;
+  border-radius: 11px;
+  background: #e8ebfa;
+  color: #193898;
+  font: 600 10.5px system-ui;
+}
+#prototype-bar button[aria-pressed="true"] {
+  border-color: #fa5e40;
+}
+#prototype-bar svg {
+  display: block;
+  width: auto;
+  height: 44px;
+}

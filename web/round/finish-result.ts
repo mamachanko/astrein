@@ -7,12 +7,15 @@ import { type Spielzettel, roundEvent } from "../../rules/spielzettel.ts";
 import { finishColumn } from "./comparison.ts";
 import { element, eventSummary, findRow, moveNames } from "./view.ts";
 
+import { showIsograms, type Variant } from "./isogram-variants.ts";
+
 import "./finish-result.css";
 
 type PlayerResult = {
   answers: readonly ResultAnswer[];
   optimal?: readonly ResultAnswer[];
   record: Pick<Spielzettel, "center" | "details">;
+  prototype?: { variant: Variant; isograms: readonly string[] };
 };
 
 export function showFinish(result: PlayerResult) {
@@ -35,7 +38,7 @@ export function showSavedFinish(result: PlayerResult) {
 }
 
 function showPlayerResult(
-  { answers, optimal, record: { center, details } }: PlayerResult,
+  { answers, optimal, record: { center, details }, prototype }: PlayerResult,
   {
     heading,
     body,
@@ -82,6 +85,14 @@ function showPlayerResult(
   };
   header.append(toggle);
   card.append(header, columns);
+  if (prototype && optimal)
+    showIsograms(prototype.variant, {
+      isograms: prototype.isograms,
+      optimal: optimal.map(({ word }) => word),
+      center,
+      card,
+      columns,
+    });
   body.replaceChildren(card, ...sharing);
 }
 
