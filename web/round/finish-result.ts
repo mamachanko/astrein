@@ -152,7 +152,7 @@ function scoreList(
   return list;
 }
 
-// The optimum often has only longer words. Show the isograms it leaves out.
+// An optimum can leave out some isograms or all of them. List those below it.
 function otherIsograms(
   words: readonly string[],
   center: string,

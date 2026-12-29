@@ -24,7 +24,11 @@ export function germanDate(date: string) {
   return date.split("-").reverse().join(".");
 }
 
-export function spelledWord(word: string, center: string, markIsogram = false) {
+export function spelledWord(
+  word: string,
+  center: string,
+  markIsogram: boolean,
+) {
   const spelling = document.createElement("div");
   const parts = word.split(new RegExp(`(${center}+)`));
   for (const part of parts) {

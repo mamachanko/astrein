@@ -1,5 +1,4 @@
 import {
-  isIsogram,
   isogramsOf,
   optimalSolution,
   type Round,
@@ -28,9 +27,7 @@ function savedIsograms({ isograms }: { isograms?: unknown }, letters: string) {
     Array.isArray(isograms) &&
     isograms.every(
       (word) =>
-        typeof word === "string" &&
-        isIsogram(word) &&
-        [...word].sort().join("") === letters,
+        typeof word === "string" && [...word].sort().join("") === letters,
     )
   )
     return isograms;

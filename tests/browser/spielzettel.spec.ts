@@ -159,7 +159,10 @@ test("keyboard users can read played words first and cover the example without c
   );
   await expect(played.getByRole("listitem")).toHaveCount(12);
   await expect(played.getByRole("listitem").first()).toContainText("WASSER+6");
-  await expect(played.getByRole("listitem").last()).toContainText("WARTENS");
+  const last = played.getByRole("listitem").last();
+  await expect(last).toContainText("WARTENS");
+  await expect(last.getByLabel("Isogramm")).toBeVisible();
+  await expect(played.getByLabel("Isogramm")).toHaveCount(1);
   const spoilers = /STRASSENRENNEN|7\s*Wörter|81 Punkte|2 Isogramme/;
   expect(await main.ariaSnapshot()).not.toMatch(spoilers);
   await expect(optimal).toHaveCount(0);

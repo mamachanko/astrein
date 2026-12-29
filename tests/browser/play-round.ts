@@ -40,9 +40,7 @@ export async function comparisonLines(column: Locator, count: string) {
         if (!rect.width) continue;
         if (rect.left < box.left || rect.right > box.right)
           throw new Error(`Text overflows: ${node.textContent}`);
-        // Stars and the text beside them can have different tops on one line.
-        if (!centers.some((y) => rect.top <= y && y <= rect.bottom))
-          centers.push(rect.top + rect.height / 2);
+        centers.push(rect.top + rect.height / 2);
       }
       return centers;
     });

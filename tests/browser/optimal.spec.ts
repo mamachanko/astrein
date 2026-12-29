@@ -59,6 +59,8 @@ test("finish against the original dictionary after a download and Berlin midnigh
   await expect(solution.getByRole("listitem")).toHaveText(
     optimalRows.map((row, i) => row + [14, 27, 39, 51, 61, 71, 81][i]),
   );
+  // It holds both isograms, so none are left to list.
+  await expect(page.getByRole("list", { name: /Isogramm/ })).toHaveCount(0);
 });
 
 test("compare both word lists after missing the optimum by one point", async ({
@@ -185,6 +187,11 @@ test("isograms missing from the optimum follow it and stay with the saved result
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(320);
+    // The card clips what does not fit, so the page alone cannot tell.
+    const card = page.locator(".comparison");
+    expect(await card.evaluate((node) => node.scrollWidth)).toBe(
+      await card.evaluate((node) => node.clientWidth),
+    );
   }
   await button(page, comparison).tap();
   await expect(others).toBeHidden();
@@ -221,24 +228,34 @@ test("isograms missing from the optimum follow it and stay with the saved result
   }
 });
 
-for (const { isograms, label, points } of [
-  { isograms: ["WARTENS"], label: "Isogramm", points: "+10" },
-  { isograms: ["WARNEST", "WARTENS"], label: "Isogramme", points: "je +10" },
+const long = [15, 16, 17, 18, 19].map((length) => "S".repeat(length));
+
+for (const { optimum, isograms, label, points } of [
+  { optimum: long, isograms: ["WARTENS"], label: "Isogramm", points: "+10" },
+  {
+    optimum: long,
+    isograms: ["WARNEST", "WARTENS"],
+    label: "Isogramme",
+    points: "je +10",
+  },
+  {
+    optimum: [...high, "STRAWEN", "WARNEST", "WARTENS"],
+    isograms: ["WENSTAR"],
+    label: "Weiteres Isogramm",
+    points: "+10",
+  },
 ])
-  test(`an optimum of longer words is followed by ${isograms.length} of ${label}`, async ({
-    page,
-  }) => {
-    const long = [15, 16, 17, 18, 19].map((length) => "S".repeat(length));
+  test(`the optimum is followed by ${label} ${points}`, async ({ page }) => {
     await page.route("**/game.json", (route) =>
       route.fulfill({
         json: {
           ...exampleGame(dailyExamples[1]),
-          corpus: [...long, ...isograms],
+          corpus: [...optimum, ...isograms],
         },
       }),
     );
     await page.goto("/");
-    for (const word of long) await submit(page, word);
+    for (const word of optimum) await submit(page, word);
     await button(page, "Du und Optimum vergleichen").tap();
     await expect(
       page

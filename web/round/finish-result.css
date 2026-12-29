@@ -131,7 +131,8 @@
   font-size: 0.78em;
 }
 
-.comparison-word .accent {
+.comparison-word .accent,
+.other-isograms .accent {
   color: #c63925;
 }
 
@@ -290,8 +291,4 @@ button.comparison-time[aria-expanded="true"]::after {
   padding: 3px 0;
   border: none;
   font-weight: 600;
-}
-
-.other-isograms .accent {
-  color: #c63925;
 }
