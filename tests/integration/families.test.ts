@@ -203,3 +203,38 @@ test("matched pools score each corpus on just the retained center and mark empty
     assert.equal(empty.after.singleHeadword.impossible.percent, null);
   }
 });
+
+test("a proven gain in variety stays separate from a newly uncertain finish on another retained center", (t) => {
+  // Both centers lose a third 27-point case form. Only one replacement
+  // has a known, distinct headword. A third center loses eligibility.
+  const { comparisons } = report(
+    t,
+    {
+      AAAA: "Short NN,nom",
+      BBBB: "Short NN,nom",
+      CCCC: "Lost NN,dat",
+      ABCDEFG: "Other NN,nom",
+      [`${"AB".repeat(13)}A`]: "Root NN,nom,sing",
+      [`${"AB".repeat(13)}B`]: "Root NN,nom,plu",
+      [`${"AB".repeat(13)}C`]: "Root NN,gen",
+      ["A".repeat(26)]: "Else NN,nom",
+      ["B".repeat(26)]: "",
+      ["C".repeat(70)]: "Another NN,nom",
+    },
+    "+AAAA\n+BBBB\n+CCCC\n",
+  );
+  const { transitions } = comparisons.find(
+    (row: { from: string; to: string }) =>
+      row.from === "baseline" && row.to === "inclusive",
+  );
+  assert.deepEqual(transitions.variedOptimum.impossible, {
+    demonstrated: 1,
+    impossible: 0,
+    uncertain: 1,
+  });
+  assert.deepEqual(transitions.singleHeadword.demonstrated, {
+    demonstrated: 0,
+    impossible: 1,
+    uncertain: 1,
+  });
+});

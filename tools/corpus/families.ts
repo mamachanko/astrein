@@ -156,7 +156,26 @@ function analyze(forms: Form[]) {
     },
     ambiguousHeadword: forms.some((f) => f.heads.length > 1),
     missingHeadword: forms.some((f) => f.missing),
+  } as const;
+}
+
+type Assessment = ReturnType<typeof analyze>;
+type Question = "singleHeadword" | "variedOptimum";
+
+function transitions(
+  before: Assessment[],
+  after: Assessment[],
+  question: Question,
+) {
+  const counts = () => ({ demonstrated: 0, impossible: 0, uncertain: 0 });
+  const table = {
+    demonstrated: counts(),
+    impossible: counts(),
+    uncertain: counts(),
   };
+  for (const [i, row] of before.entries())
+    table[row[question]][after[i][question]]++;
+  return table;
 }
 
 export function families(study: PuzzleStudy) {
@@ -170,9 +189,9 @@ export function families(study: PuzzleStudy) {
     return result;
   }
 
-  const cache = new Map<string, ReturnType<typeof analyze>>();
-  function summary(pairs: readonly Board[], corpus: Corpus) {
-    const rows = pairs.map((pair) => {
+  const cache = new Map<string, Assessment>();
+  function resultsFor(pairs: readonly Board[], corpus: Corpus) {
+    return pairs.map((pair) => {
       const key = corpus + pairKey(pair);
       let row = cache.get(key);
       if (!row) {
@@ -181,6 +200,9 @@ export function families(study: PuzzleStudy) {
       }
       return row;
     });
+  }
+
+  function summary(rows: Assessment[]) {
     const denominator = rows.length;
     function rate(count: number) {
       return {
@@ -190,7 +212,7 @@ export function families(study: PuzzleStudy) {
           : null,
       };
     }
-    function outcomes(metric: "singleHeadword" | "variedOptimum") {
+    function outcomes(metric: Question) {
       return {
         demonstrated: rate(
           rows.filter((row) => row[metric] === "demonstrated").length,
@@ -225,14 +247,22 @@ export function families(study: PuzzleStudy) {
     pools: Object.fromEntries(
       study.pools.map(({ name, pairs, corpus }) => [
         name,
-        summary(pairs, corpus),
+        summary(resultsFor(pairs, corpus)),
       ]),
     ),
-    comparisons: study.comparisons.map(({ from, to, matched }) => ({
-      from: from.name,
-      to: to.name,
-      before: summary(matched, from.corpus),
-      after: summary(matched, to.corpus),
-    })),
+    comparisons: study.comparisons.map(({ from, to, matched }) => {
+      const before = resultsFor(matched, from.corpus);
+      const after = resultsFor(matched, to.corpus);
+      return {
+        from: from.name,
+        to: to.name,
+        before: summary(before),
+        after: summary(after),
+        transitions: {
+          singleHeadword: transitions(before, after, "singleHeadword"),
+          variedOptimum: transitions(before, after, "variedOptimum"),
+        },
+      };
+    }),
   };
 }
