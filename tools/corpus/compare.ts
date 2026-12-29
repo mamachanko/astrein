@@ -45,12 +45,11 @@ export function compareCorpus(path?: string, lookup?: string) {
     const puzzles = study.finish();
     return {
       linguistic: linguistic.identity,
-      inclusiveSelection: selectionReview(
-        corpus,
-        puzzles.inclusive.spellings,
-        puzzles.supported,
-        puzzles.inclusive.pairs,
-      ),
+      inclusiveSelection: selectionReview(corpus, {
+        spellings: puzzles.inclusive.spellings,
+        supportedIsogramSets: puzzles.supported,
+        pairs: puzzles.inclusive.pairs,
+      }),
       ...summary,
       puzzles: supply(puzzles),
       finishes: finishes(puzzles),

@@ -4,6 +4,7 @@ import { globSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import test from "node:test";
 import type { Board } from "../../rules/daily.ts";
+import type { Credit } from "../../rules/game-data.ts";
 import {
   selectionCredits,
   selectionNotices,
@@ -60,10 +61,19 @@ test("the site identifies the selected build and new builds ship the latest revi
   );
   assert.ok(keys.length > 0);
   assert.ok(keys.every((key, index) => !index || key > keys[index - 1]));
-  assert.deepEqual(data.sources, {
+  const expected: Record<string, Credit> = {
     ...JSON.parse(readFileSync("corpus/sources.json", "utf8")),
     ...selectionCredits,
-  });
+  };
+  assert.deepEqual(
+    Object.keys(data.sources).sort(),
+    Object.keys(expected).sort(),
+  );
+  for (const [id, { name, url, notice }] of Object.entries(expected)) {
+    const credit = data.sources[id];
+    assert.deepEqual(Object.keys(credit).sort(), ["name", "notice", "url"]);
+    assert.deepEqual(credit, { name, url, notice });
+  }
   assert.equal(
     data.notices,
     readFileSync("corpus/CREDITS.txt", "utf8") + selectionNotices,

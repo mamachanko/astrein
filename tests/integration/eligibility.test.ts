@@ -70,6 +70,43 @@ test("a build without isogram support cannot fall back to the old pool", () => {
   assert.throws(() => gameData(baseline), /missing isogram support/i);
 });
 
+test("the builder rejects malformed public credits without echoing their contents", () => {
+  const credit = {
+    name: "Example",
+    url: "https://example.org/",
+    notice: "CC0",
+  };
+  for (const change of [
+    { name: "  " },
+    { notice: "" },
+    { url: "https:// " },
+    { url: "http://example.org/" },
+    { name: { readings: ["private-example"] } },
+    { notice: ["private-example"] },
+    { url: ["https://example.org/"] },
+  ]) {
+    assert.throws(
+      () =>
+        gameData({
+          spellings: new Set(["ABCDEFG", "A".repeat(70)]),
+          supportedIsogramSets: new Set(["ABCDEFG"]),
+          eligibility: {
+            settings: {
+              minimumCommonPoints: 0,
+              minimumVeryCommonShortWords: 0,
+            },
+            common: new Set(),
+            veryCommonShort: new Set(),
+          },
+          // @ts-expect-error Source metadata comes from JSON.
+          credits: { example: { ...credit, ...change } },
+          notices: "",
+        }),
+      { message: "Invalid source credit." },
+    );
+  }
+});
+
 test("a rare supported isogram qualifies its set and leaves every other isogram playable", () => {
   const provisional = "GFEDCBA";
   const name = "BCDEFGA";

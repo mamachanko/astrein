@@ -84,6 +84,8 @@ test("the game build rejects missing, changed or stale selection inputs without 
     bytes.subarray(0, 1),
     Buffer.from([bytes[0] ^ 1, ...bytes.subarray(1)]),
     Buffer.from([bytes[0], bytes[1] ^ 1]),
+    Buffer.from([bytes[0] | 0x80, bytes[1]]),
+    Buffer.from([bytes[0], bytes[1] | 0x80]),
     Buffer.concat([bytes, Buffer.from([0])]),
   ]) {
     writeFileSync(file, damaged);
@@ -105,9 +107,20 @@ test("the game build rejects missing, changed or stale selection inputs without 
 });
 
 test("the selected game credits its lists, linguistic checks and familiarity data without publishing readings", (t) => {
-  const result = candidate(t).build();
+  const { corpus, build } = candidate(t);
+  const sources = JSON.parse(
+    readFileSync(resolve(corpus.cwd, "corpus/sources.json"), "utf8"),
+  );
+  sources["example.txt"].readings = [{ headword: "private-example" }];
+  corpus.write("sources.json", JSON.stringify(sources));
+  const result = build();
   assert.equal(result.status, 0, result.stderr);
   const game = JSON.parse(result.stdout);
+  assert.deepEqual(game.sources["example.txt"], {
+    name: "Example",
+    url: "https://example.org/",
+    notice: "Written for this test",
+  });
   const display = JSON.stringify(game.sources);
   for (const author of [
     "Example",
@@ -127,6 +140,6 @@ test("the selected game credits its lists, linguistic checks and familiarity dat
   );
   assert.doesNotMatch(
     result.stdout,
-    /aeen|evidence.gz|partOfSpeech|headword|supportedIsogramSets|AAEE/,
+    /aeen|evidence.gz|partOfSpeech|headword|private-example|supportedIsogramSets|AAEE/,
   );
 });

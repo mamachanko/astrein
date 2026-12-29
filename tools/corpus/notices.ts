@@ -2,16 +2,34 @@ import type { Credit } from "../../rules/game-data.ts";
 
 export type Source = Credit & { sha256: string };
 
+function validCredit(source: Credit) {
+  return (
+    typeof source?.name === "string" &&
+    source.name.trim() !== "" &&
+    typeof source.notice === "string" &&
+    source.notice.trim() !== "" &&
+    typeof source.url === "string" &&
+    /^https:\/\/\S+$/.test(source.url) &&
+    URL.canParse(source.url)
+  );
+}
+
+export function publicCredits(credits: Readonly<Record<string, Credit>>) {
+  return Object.fromEntries(
+    Object.entries(credits).map(([id, source]) => {
+      if (!validCredit(source)) throw new Error("Invalid source credit.");
+      const { name, url, notice } = source;
+      return [id, { name, url, notice }];
+    }),
+  );
+}
+
 export function notices(
   sources: Record<string, Source>,
   additionsHash: string,
 ) {
   const inputs = Object.entries(sources).map(([id, source]) => {
-    if (
-      !source.name?.trim() ||
-      !source.notice?.trim() ||
-      !source.url?.startsWith("https://")
-    ) {
+    if (!validCredit(source)) {
       throw new Error(
         `${id} must have a name, notice and source URL in corpus/sources.json.`,
       );

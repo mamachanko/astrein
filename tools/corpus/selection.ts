@@ -1,25 +1,20 @@
 import { hash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
-import { type Board, eligiblePairs } from "../../rules/daily.ts";
+import { type Board, buildPool } from "../../rules/daily.ts";
+import type { GameData } from "../../rules/game-data.ts";
+import { minimumWordLength, targetScore } from "../../rules/round.ts";
+import { decodeSelection, type Selection } from "./masks.ts";
 import {
-  isIsogram,
-  minimumWordLength,
-  targetScore,
-} from "../../rules/round.ts";
-import { selectionCredits, selectionNotices } from "./notices.ts";
+  publicCredits,
+  selectionCredits,
+  selectionNotices,
+} from "./notices.ts";
 import {
   CorpusInputError,
   type ResolvedCorpus,
   resolveCorpus,
 } from "./resolve.ts";
-
-export function isogramSets(spellings: ReadonlySet<string>) {
-  const keys = new Set<string>();
-  for (const word of spellings)
-    if (isIsogram(word)) keys.add([...word].sort().join(""));
-  return keys;
-}
 
 function digest(value: unknown) {
   return hash("sha256", JSON.stringify(value));
@@ -27,9 +22,11 @@ function digest(value: unknown) {
 
 export function selectionReview(
   corpus: ResolvedCorpus,
-  spellings: ReadonlySet<string>,
-  supported: ReadonlySet<string>,
-  pairs: readonly Board[],
+  {
+    spellings,
+    supportedIsogramSets,
+    pairs,
+  }: Selection & { pairs: readonly Board[] },
 ) {
   return {
     ...corpus.inputs,
@@ -51,56 +48,48 @@ export function selectionReview(
       ...corpus.eligibility.settings,
     },
     spellingsSha256: digest([...spellings].sort()),
-    supportedSetsSha256: digest([...supported].sort()),
+    supportedSetsSha256: digest([...supportedIsogramSets].sort()),
     eligiblePairsSha256: digest(pairs),
   };
 }
 
-function selected(values: ReadonlySet<string>, bits: Buffer) {
-  if (
-    bits.length !== Math.ceil(values.size / 8) ||
-    (values.size % 8 && bits[bits.length - 1] >> (values.size % 8))
-  )
-    throw new Error();
-  const result = new Set<string>();
-  let i = 0;
-  for (const value of values) {
-    if (bits[i >> 3] & (1 << (i % 8))) result.add(value);
-    i++;
-  }
-  return result;
+export function gameData({
+  spellings,
+  supportedIsogramSets,
+  eligibility,
+  credits,
+  notices,
+}: Selection &
+  Pick<ResolvedCorpus, "eligibility" | "credits" | "notices">): GameData {
+  if (!supportedIsogramSets) throw new Error("Missing isogram support");
+  return {
+    corpus: [...spellings].sort(),
+    pool: buildPool(spellings, eligibility, supportedIsogramSets),
+    notices,
+    sources: publicCredits(credits),
+  };
 }
 
 export function resolveRelease() {
   try {
     const corpus = resolveCorpus();
     const review = JSON.parse(readFileSync("corpus/selection.json", "utf8"));
-    const bytes = readFileSync("corpus/selection.bin");
-    const start = Math.ceil(corpus.spellings.size / 8);
-    const spellings = selected(corpus.spellings, bytes.subarray(0, start));
-    const supportedIsogramSets = selected(
-      isogramSets(spellings),
-      bytes.subarray(start),
+    const selection = decodeSelection(
+      corpus.spellings,
+      readFileSync("corpus/selection.bin"),
     );
-    const pairs = eligiblePairs(
-      spellings,
-      corpus.eligibility,
-      supportedIsogramSets,
-    );
-    if (
-      !isDeepStrictEqual(
-        review,
-        selectionReview(corpus, spellings, supportedIsogramSets, pairs),
-      )
-    )
-      throw new Error();
-    return {
+    const game = gameData({
       eligibility: corpus.eligibility,
-      spellings,
-      supportedIsogramSets,
+      ...selection,
       credits: { ...corpus.credits, ...selectionCredits },
       notices: corpus.notices + selectionNotices,
-    };
+    });
+    const actual = selectionReview(corpus, {
+      ...selection,
+      pairs: game.pool,
+    });
+    if (!isDeepStrictEqual(review, actual)) throw new Error();
+    return game;
   } catch (error) {
     // File and parser errors can carry private paths, spellings or boards.
     throw new CorpusInputError(
