@@ -195,11 +195,16 @@ each trim and the isogram requirement. To try different
 [repeat the comparison offline](corpus/README.md#regenerate-and-review).
 Changing the settings requires a new review before a build can succeed.
 
-## Refresh the German corpus
+## Add a word or refresh the German corpus
+
+For a single spelling, follow [Add a word](corpus/README.md#add-a-word).
+Community words count as answers on matching boards. The daily draw
+still uses the same reviewed puzzle pool.
 
 `npm run corpus:refresh` rebuilds the untrimmed source list and base credits
-offline. Follow [corpus maintenance](corpus/README.md) to add a word and
-regenerate the selection for release. Ordinary builds need no private data.
+offline. Changes to these sources require a
+[selection review](corpus/README.md#regenerate-and-review).
+Ordinary builds need no private data.
 
 The code is [MIT licensed](LICENSE). The selected database is available
 under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

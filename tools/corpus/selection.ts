@@ -1,11 +1,13 @@
 import { hash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { type Board, buildPool } from "../../rules/daily.ts";
 import type { GameData } from "../../rules/game-data.ts";
 import { minimumWordLength, targetScore } from "../../rules/round.ts";
+import { corpusSpelling } from "../../rules/spelling.ts";
 import { decodeSelection, type Selection } from "./masks.ts";
 import {
+  communityNotice,
   publicCredits,
   selectionCredits,
   selectionNotices,
@@ -14,6 +16,7 @@ import {
   CorpusInputError,
   type ResolvedCorpus,
   resolveCorpus,
+  verify,
 } from "./resolve.ts";
 
 function digest(value: unknown) {
@@ -70,6 +73,26 @@ export function gameData({
   };
 }
 
+function withCommunityWords(game: GameData): GameData {
+  const file = "corpus/community.txt";
+  return verify(file, () => {
+    if (!lstatSync(file).isFile()) throw new Error();
+    const text = readFileSync(file, "utf8");
+    if (!text) return game;
+    if (!text.endsWith("\n")) throw new Error();
+    const words = new Set(game.corpus);
+    for (const word of text.slice(0, -1).split("\n")) {
+      if (corpusSpelling(word) !== word || words.has(word)) throw new Error();
+      words.add(word);
+    }
+    return {
+      ...game,
+      corpus: [...words].sort(),
+      notices: game.notices + communityNotice,
+    };
+  });
+}
+
 export function resolveRelease() {
   try {
     const corpus = resolveCorpus();
@@ -89,7 +112,7 @@ export function resolveRelease() {
       pairs: game.pool,
     });
     if (!isDeepStrictEqual(review, actual)) throw new Error();
-    return game;
+    return withCommunityWords(game);
   } catch (error) {
     // File and parser errors can carry private paths, spellings or boards.
     throw new CorpusInputError(

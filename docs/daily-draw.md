@@ -7,6 +7,10 @@ candidate set of seven distinct A–Z letters. Check each possible center
 separately. Include each eligible pair once. Sort the letters within each
 set A–Z, then order the pairs by that string, breaking ties by center A–Z.
 
+The build adds [community words](../corpus/README.md#add-a-word) after
+verifying this pool. They can supply additional solutions to an existing
+board without changing the order or eligibility of the boards.
+
 ## Which puzzles qualify?
 
 Each pair needs at least 80 points from distinct solution words. The

@@ -4,6 +4,7 @@ import { hash } from "node:crypto";
 import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { type TestContext, test } from "node:test";
+import { drawPuzzle } from "../../rules/daily.ts";
 import { fixture } from "../corpus-fixture.ts";
 import { withEvidence } from "../evidence-fixture.ts";
 
@@ -37,6 +38,7 @@ aeen V,ppast
   );
   const { cwd } = corpus;
   comparison.prepareSelection();
+  corpus.write("community.txt", "");
   function build() {
     return spawnSync(
       process.execPath,
@@ -64,6 +66,59 @@ test("the offline game keeps an alternative nominative, bare participle and unre
   const game = JSON.parse(result.stdout);
   assert.deepEqual(game.corpus, [long, "AEBCDFG", "AEEE", "EAEA"]);
   assert.deepEqual(game.pool, [{ letters: "ABCDEFG", center: "A" }]);
+});
+
+test("community words extend solutions after selection without qualifying new puzzles", (t) => {
+  const { corpus, build } = candidate(t);
+  const original = JSON.parse(build().stdout);
+  // AAEE was filtered out. AABB is new. Counting the long word would qualify B.
+  const extra = "B".repeat(80);
+  corpus.write("community.txt", `${extra}\nAABB\nAAEE\n`);
+  const result = build();
+  assert.equal(result.status, 0, result.stderr);
+  const game = JSON.parse(result.stdout);
+  assert.deepEqual(game.pool, original.pool);
+  assert.deepEqual(
+    game.corpus,
+    [...original.corpus, extra, "AABB", "AAEE"].sort(),
+  );
+  const puzzle = drawPuzzle(
+    { pool: game.pool, corpus: new Set<string>(game.corpus) },
+    "2030-01-01",
+  );
+  assert.ok(puzzle.solutions.includes("AAEE"));
+  assert.ok(puzzle.solutions.includes("AABB"));
+  assert.ok(!puzzle.solutions.includes(extra));
+  assert.match(game.notices, /community\.txt.*CC BY-SA 4\.0/s);
+  assert.doesNotMatch(original.notices, /community\.txt/);
+});
+
+test("missing, malformed or duplicate community entries fail without printing their contents", (t) => {
+  const { corpus, build } = candidate(t);
+  unlinkSync(resolve(corpus.cwd, "corpus/community.txt"));
+  function rejects() {
+    const result = build();
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /Cannot verify corpus\/community\.txt/);
+    assert.doesNotMatch(result.stderr, /AABB|AEEE|ABCDEFGH/);
+  }
+  rejects();
+  for (const invalid of [
+    "AABB",
+    "AABB\r\n",
+    "AABB\n\n",
+    "AABB \n",
+    "aabb\n",
+    "AA1B\n",
+    "ABC\n",
+    "ABCDEFGH\n",
+    "AABB\nAABB\n",
+    "AEEE\n",
+  ]) {
+    corpus.write("community.txt", invalid);
+    rejects();
+  }
 });
 
 test("the game build rejects missing, changed or stale selection inputs without exposing excerpts", (t) => {
