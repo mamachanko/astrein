@@ -84,7 +84,7 @@ export const selectionCredits: Record<string, Credit> = {
 export const selectionNotices = `
 Wort- und Rätselauswahl
 
-Astrein streicht eine Schreibweise nur, wenn alle Belege gegen sie sprechen. Bei unklarer Beleglage und bei einfachen Partizipien bleiben sie erhalten. Für jedes Rätsel muss mindestens ein Isogramm als gewöhnliches Substantiv im Nominativ, Infinitiv oder Adjektiv in der Grundform belegt sein. Die Wörter stammen ausschließlich aus der zusammengeführten Liste. Die Auswahl steht unter CC BY-SA 4.0, ohne Gewähr.
+Astrein streicht eine Schreibweise nur, wenn alle Belege gegen sie sprechen. Bei unklarer Beleglage bleibt sie erhalten. Auch einfache Partizipien bleiben im Spiel. Jedes Rätsel enthält mindestens ein Isogramm, das als gewöhnliches Substantiv im Nominativ, als Infinitiv oder als Adjektiv in der Grundform belegt ist. Die Wörter stammen ausschließlich aus der zusammengeführten Liste. Die Auswahl steht unter CC BY-SA 4.0, ohne Gewähr.
 https://creativecommons.org/licenses/by-sa/4.0/
 
 ${Object.values(selectionCredits)
