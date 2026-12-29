@@ -7,13 +7,16 @@ import { resolveCorpus, type ResolvedCorpus } from "./corpus/resolve.ts";
 
 export function gameData({
   spellings,
+  supportedIsogramSets,
   eligibility,
   credits,
   notices,
-}: Omit<ResolvedCorpus, "inputs">): GameData {
+}: Omit<ResolvedCorpus, "inputs"> & {
+  readonly supportedIsogramSets?: ReadonlySet<string>;
+}): GameData {
   return {
     corpus: [...spellings].sort(),
-    pool: buildPool(spellings, eligibility),
+    pool: buildPool(spellings, eligibility, supportedIsogramSets),
     notices,
     sources: credits,
   };

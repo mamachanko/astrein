@@ -44,6 +44,7 @@ function counts() {
 export function eligiblePairs(
   corpus: ReadonlySet<string>,
   eligibility?: Eligibility,
+  supportedIsogramSets?: ReadonlySet<string>,
 ) {
   const minimums = eligibility?.settings;
   const sets = new Set<string>();
@@ -64,6 +65,7 @@ export function eligiblePairs(
   }
   const pool: Board[] = [];
   for (const letters of [...sets].sort()) {
+    if (supportedIsogramSets && !supportedIsogramSets.has(letters)) continue;
     // All spellings with the same distinct letters qualify together. Visit
     // the 127 nonempty subsets of this board instead of scanning the corpus.
     const board = letterMask(letters);
@@ -95,8 +97,9 @@ export function eligiblePairs(
 export function buildPool(
   corpus: ReadonlySet<string>,
   eligibility?: Eligibility,
+  supportedIsogramSets?: ReadonlySet<string>,
 ) {
-  const pool = eligiblePairs(corpus, eligibility);
+  const pool = eligiblePairs(corpus, eligibility, supportedIsogramSets);
   if (!pool.length) throw new Error("No eligible puzzles in corpus");
   return pool;
 }
