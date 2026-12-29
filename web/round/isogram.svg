@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-166 -176 332 372">
+  <title>Isogramm</title>
+  <!-- The board in miniature. Neighbors share one line, because separate outlines vanish at the size of a letter. -->
+  <defs>
+    <path id="hex" d="M32-44Q44-26 54-6Q57 0 54 6Q44 26 32 44Q28 49 22 49Q0 51-22 49Q-28 49-32 44Q-44 26-54 6Q-57 0-54-6Q-44-26-32-44Q-28-49-22-49Q0-51 22-49Q28-49 32-44Z"/>
+    <g id="outer">
+      <use href="#hex" x="0" y="-112"/>
+      <use href="#hex" x="-96" y="-56"/>
+      <use href="#hex" x="96" y="-56"/>
+      <use href="#hex" x="-96" y="56"/>
+      <use href="#hex" x="96" y="56"/>
+      <use href="#hex" x="0" y="112"/>
+    </g>
+  </defs>
+  <g fill="#193898" stroke="#193898" stroke-width="32">
+    <use href="#outer"/>
+    <use href="#outer" y="20"/>
+  </g>
+  <use href="#outer" fill="#fffef9"/>
+  <use href="#hex" fill="#fa5e40"/>
+</svg>

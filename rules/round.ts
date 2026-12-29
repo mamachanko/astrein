@@ -46,6 +46,10 @@ export function solutionWords(puzzle: Puzzle) {
   return words.sort();
 }
 
+export function isogramsOf(puzzle: Puzzle) {
+  return solutionWords(puzzle).filter(isIsogram);
+}
+
 export class Round {
   readonly puzzle: Puzzle;
   #answers: Answer[] = [];

@@ -28,6 +28,7 @@ downloads the file and shows it under the icon to save by hand.
 
 The finish can share the result from memory even if saving fails. History
 shares the stored record without consulting the current dictionary. The
+round’s full list of isograms stays in the browser and out of the QR. The
 picture, its description and the first view after a scan hide both lists
 and all optimal figures.
 **Gespielte Wörter** reveals the player’s answers alone.
