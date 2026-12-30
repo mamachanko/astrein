@@ -37,6 +37,20 @@ const drawDraft = setupDraft(draft, round.puzzle.center);
 const check = element<HTMLButtonElement>("#check");
 const drawCheck = setupCheck(check);
 const remove = element<HTMLButtonElement>("#delete");
+// PROTOTYPE: rehearsal only, never in the public build.
+const triple =
+  import.meta.env.MODE === "round"
+    ? (await import("./triple-clear.ts")).setupTripleClear(
+        remove,
+        draft,
+        () => word,
+        (value) => edit(value),
+      )
+    : undefined;
+function backspace() {
+  if (triple) triple.tap();
+  else edit(word.slice(0, -1));
+}
 const count = element<HTMLButtonElement>("#count");
 const progress = element<HTMLProgressElement>("progress");
 const score = setupScore(element("#score"), progress);
@@ -75,6 +89,7 @@ function edit(value: string, source: DraftSource = "input") {
   drawDraft(word, source);
   remove.disabled = !word;
   drawCheck(word.length, source);
+  triple?.edited();
 }
 
 function makeTile(letter: string) {
@@ -110,7 +125,8 @@ function cancelDelete() {
 }
 
 remove.onpointerdown = (event) => {
-  if (!event.isPrimary || event.button !== 0 || !word) return;
+  if (!event.isPrimary || event.button !== 0) return;
+  if (!word && !triple?.undoable()) return;
   remove.setPointerCapture(event.pointerId);
   holding = window.setTimeout(() => edit(""), 500);
 };
@@ -126,15 +142,17 @@ remove.onpointermove = (event) => {
     cancelDelete();
 };
 remove.onpointerup = (event) => {
-  if (holding !== undefined && remove.hasPointerCapture(event.pointerId))
-    edit(word.slice(0, -1));
+  if (holding !== undefined && remove.hasPointerCapture(event.pointerId)) {
+    cancelDelete();
+    backspace();
+  }
 };
 remove.onlostpointercapture = cancelDelete;
 remove.onpointercancel = cancelDelete;
 window.addEventListener("blur", cancelDelete);
 document.addEventListener("visibilitychange", cancelDelete);
 remove.onclick = (event) => {
-  if (event.detail === 0) edit(word.slice(0, -1));
+  if (event.detail === 0) backspace();
 };
 
 const shuffle = element<HTMLButtonElement>("#shuffle");

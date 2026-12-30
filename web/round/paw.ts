@@ -103,6 +103,52 @@ export function showReaction(
     : erasure.noticeFade.delay + erasure.noticeFade.duration;
 }
 
+/** PROTOTYPE: the rejection wipe without its shake, pause and notice. */
+export function wipeAway(svg: SVGSVGElement, speed: number) {
+  const radius = svg.getBBox().width / 2 + 11;
+  const layer = document.createElementNS(namespace, "g");
+  layer.append(...svg.children);
+  const template = element<HTMLTemplateElement>("#paw");
+  const paw = document.importNode(
+    element<SVGGElement>("g", template.content),
+    true,
+  );
+  svg.append(layer, paw);
+  const lead = (erasure.sweep.delay - erasure.paw.delay) / speed;
+  const sweep = {
+    delay: lead,
+    duration: erasure.sweep.duration / speed,
+    easing: smooth,
+    fill: "both",
+  } satisfies KeyframeAnimationOptions;
+  layer.animate(
+    ["-9px", "calc(100% + 13px)"].map((right) => ({
+      clipPath: `inset(-50px ${right} -50px -20px) fill-box`,
+    })),
+    sweep,
+  );
+  paw.animate(
+    Array.from({ length: 17 }, (_, i) => {
+      const x = 1 - i / 8;
+      return {
+        transform: `translate(${x * radius}px, ${14 * x * x - 4}px) rotate(-45deg) scale(1.07)`,
+      };
+    }),
+    sweep,
+  );
+  eraserDust(svg, radius, sweep);
+  const duration = erasure.paw.duration / speed;
+  return paw.animate(
+    [
+      { opacity: 0 },
+      { opacity: 1, offset: pawFade.enter / erasure.paw.duration },
+      { opacity: 1, offset: 1 - pawFade.exit / erasure.paw.duration },
+      { opacity: 0 },
+    ],
+    duration,
+  );
+}
+
 function flyPoints(label: HTMLElement, destination: Point) {
   const { x, y, width, height } = label.getBoundingClientRect();
   const dx = destination.x - (x + width / 2);
