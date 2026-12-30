@@ -6,6 +6,7 @@ import {
   Round,
   resultAnswers,
 } from "../../rules/round.ts";
+import { setupBackspace } from "./backspace.ts";
 import { setupCheck } from "./check.ts";
 import { offerToday } from "./daily-game.ts";
 import { canAnimateDraft, type DraftSource, setupDraft } from "./draft.ts";
@@ -14,7 +15,7 @@ import { showFinish, showSavedFinish } from "./finish-result.ts";
 import { glyphs, showFeedback } from "./lettering.ts";
 import { prepareOffline } from "./offline.ts";
 import { enablePaging } from "./paging.ts";
-import { showReaction } from "./paw.ts";
+import { showReaction, wipeDraft } from "./paw.ts";
 import { savedResults } from "./results.ts";
 import { setupRoswitha } from "./roswitha.ts";
 import { setupScore } from "./score.ts";
@@ -48,8 +49,7 @@ const warning = element("#save-warning");
 function showSaveStatus(notice = "") {
   warning.textContent = notice;
   element("#resume").textContent =
-    (notice || "Dein Spielstand bleibt in diesem Browser.") +
-    " Ab Mitternacht kannst du weiterspielen oder mit „Heute“ zum neuen Rätsel wechseln. Wenn du zurückkommst oder neu lädst, öffnet sich das aktuelle Rätsel.";
+    notice || "Dein Spielstand bleibt in diesem Browser.";
 }
 
 if (daily) showSaveStatus();
@@ -64,7 +64,7 @@ function setDraftLength(word: string) {
 }
 
 function edit(value: string, source: DraftSource = "input") {
-  cancelDelete();
+  resetBackspace();
   window.clearTimeout(dismissal);
   score.settle();
   message.className = "spoken";
@@ -103,39 +103,21 @@ const outerTiles = [...round.puzzle.letters]
 
 board.append(...outerTiles.toSpliced(outerTiles.length / 2, 0, centerTile));
 
-let holding: number | undefined;
-function cancelDelete() {
-  window.clearTimeout(holding);
-  holding = undefined;
-}
-
-remove.onpointerdown = (event) => {
-  if (!event.isPrimary || event.button !== 0 || !word) return;
-  remove.setPointerCapture(event.pointerId);
-  holding = window.setTimeout(() => edit(""), 500);
-};
-remove.onpointermove = (event) => {
-  if (!remove.hasPointerCapture(event.pointerId)) return;
-  const { left, right, top, bottom } = remove.getBoundingClientRect();
-  if (
-    event.clientX < left ||
-    event.clientX > right ||
-    event.clientY < top ||
-    event.clientY > bottom
-  )
-    cancelDelete();
-};
-remove.onpointerup = (event) => {
-  if (holding !== undefined && remove.hasPointerCapture(event.pointerId))
+const resetBackspace = setupBackspace(
+  remove,
+  element("#actions"),
+  () => {
     edit(word.slice(0, -1));
-};
-remove.onlostpointercapture = cancelDelete;
-remove.onpointercancel = cancelDelete;
-window.addEventListener("blur", cancelDelete);
-document.addEventListener("visibilitychange", cancelDelete);
-remove.onclick = (event) => {
-  if (event.detail === 0) edit(word.slice(0, -1));
-};
+    return word.length;
+  },
+  () => {
+    const ink = element<SVGSVGElement>("svg", draft);
+    edit("");
+    if (!canAnimateDraft(draft)) return;
+    const delay = wipeDraft(draft, ink);
+    dismissal = window.setTimeout(() => edit("", "restore"), delay);
+  },
+);
 
 const shuffle = element<HTMLButtonElement>("#shuffle");
 shuffle.disabled = false;

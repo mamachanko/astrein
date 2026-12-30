@@ -65,9 +65,13 @@
       </section>
       <fieldset id="board" aria-label="Buchstaben"></fieldset>
       <div id="actions">
-        <button type="button" id="delete" aria-label="Letzten Buchstaben löschen" aria-description="Gedrückt halten, um das ganze Wort zu löschen." disabled>
+        <button type="button" id="delete" aria-label="Letzten Buchstaben löschen" disabled>
           <svg aria-hidden="true" viewBox="-40 -40 80 80">
             <path d="M-16 0L-7 -11H12Q14 -11 14 -9V9Q14 11 12 11H-7ZM-2.5 -4L5.5 4M5.5 -4L-2.5 4" fill="none" stroke="currentColor" stroke-width="3.25" stroke-linecap="square" />
+          </svg>
+          <svg class="clear" aria-hidden="true" viewBox="-40 -40 80 80">
+            <circle r="32" fill="currentColor"/>
+            <path d="M-10 -10L10 10M10 -10L-10 10" stroke="#fffef9" stroke-width="5" stroke-linecap="square"/>
           </svg>
         </button>
         <button type="button" id="shuffle" disabled aria-label="Buchstaben mischen">
@@ -141,10 +145,8 @@
       <p id="daily" hidden></p>
       <p id="offline" hidden></p>
       <p>Erreiche 80 Punkte mit möglichst wenigen Wörtern. Ab 80 endet die Runde. Alle Punkte zählen.</p>
-      <p>Tippe mindestens vier Buchstaben an. <span id="required-letter"></span> Jeder Buchstabe darf mehrmals vorkommen.</p>
+      <p>Ein Wort braucht mindestens vier Buchstaben. <span id="required-letter"></span> Jeder Buchstabe darf mehrmals vorkommen.</p>
       <p>Schreibe Ä, Ö, Ü und ß als AE, OE, UE und SS.</p>
-      <p>Tippe links auf Löschen für einen Buchstaben. Halte die Taste eine halbe Sekunde gedrückt, um alles zu löschen. Die Pfeile mischen die äußeren Buchstaben. Der Haken prüft dein Wort.</p>
-      <p>Siehst du deine gefundenen Wörter nicht? Tippe auf die Wortanzahl. Mit dem gebogenen Pfeil oder der Wortanzahl kommst du zurück zum Spiel.</p>
       <p>Vier Buchstaben bringen einen Punkt. Sonst zählt jeder Buchstabe einen Punkt. Verwendest du alle sieben genau einmal, ist das ein Isogramm und bringt insgesamt zehn Punkte.</p>
       <p><span id="resume">Beim Neuladen beginnt sie von vorn.</span></p>
       <details id="credits" hidden>

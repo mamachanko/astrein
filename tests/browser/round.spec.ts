@@ -6,6 +6,7 @@ import {
   enter,
   firstTwelve,
   helpButton,
+  paintedWord,
   seekDraft,
   submit,
   tile,
@@ -29,58 +30,143 @@ test("tap reusable letters on the board without a text field", async ({
   await expect(button(page, "Wort prüfen")).toBeEnabled();
 });
 
-test("correct a draft, cancel by sliding off and hold for half a second to clear", async ({
+const erase = "Letzten Buchstaben löschen";
+const clear = "Ganzes Wort löschen";
+
+test("each unhurried tap deletes one letter, and sliding off deletes none", async ({
   page,
 }) => {
-  const remove = button(page, "Letzten Buchstaben löschen");
-  await enter(page, "STERR");
-  await remove.tap();
-  await expect(page.getByText("STER", { exact: true })).toBeVisible();
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1000);
+  const remove = button(page, erase);
+  const draft = page.locator("#draft");
+  await enter(page, "STERNE");
+  for (const left of ["STERN", "STER", "STE"]) {
+    await remove.tap();
+    await expect(draft).toHaveText(left);
+    await page.clock.runFor(351);
+    await expect(remove).toBeVisible();
+  }
 
-  await page.clock.install();
   await remove.hover();
   await page.mouse.down();
   await page.mouse.move(1, 1);
-  await page.clock.fastForward(501);
-  await remove.hover();
   await page.mouse.up();
-  await expect(page.getByText("STER", { exact: true })).toBeVisible();
+  await expect(draft).toHaveText("STE");
 
+  await remove.hover();
   await page.mouse.down();
-  await page.clock.fastForward(501);
-  await expect(remove).toBeDisabled();
-  await expect(page.locator("#draft")).toBeEmpty();
+  await page.clock.runFor(2000);
   await page.mouse.up();
-  await expect(button(page, "Wort prüfen")).toBeDisabled();
+  await expect(draft).toHaveText("ST");
 });
 
-test("rapid backspace taps stop at empty and the gap disallows double-tap zoom", async ({
+test("two rapid taps offer to clear the word until the offer lapses or a letter arrives", async ({
   page,
 }) => {
-  const remove = button(page, "Letzten Buchstaben löschen");
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1000);
   const draft = page.locator("#draft");
-  await enter(page, "ST");
-  await expect(remove).toBeEnabled();
-  const box = await remove.boundingBox();
-  const shuffle = await button(page, "Buchstaben mischen").boundingBox();
-  if (!box || !shuffle) throw new Error("Missing action buttons");
-  const x = box.x + box.width / 2;
-  const y = box.y + box.height / 2;
-  await page.touchscreen.tap(x, y);
-  await expect(page.getByText("S", { exact: true })).toBeVisible();
-  for (let tap = 0; tap < 2; tap++) {
-    await page.touchscreen.tap(x, y);
-    await expect(draft).toBeEmpty();
-    await expect(remove).toBeDisabled();
-  }
+  await enter(page, "STERNWARTE");
+  await button(page, erase).tap();
+  await expect(button(page, clear)).toHaveCount(0);
+  await button(page, erase).tap();
+  await expect(button(page, clear)).toBeVisible();
+  await page.clock.runFor(701);
+  await button(page, erase).tap();
+  await expect(draft).toHaveText("STERNWA");
 
-  const gap = { x: (box.x + box.width + shuffle.x) / 2, y };
-  const policy = await page.evaluate(({ x, y }) => {
-    const target = document.elementFromPoint(x, y);
-    if (!target || target.closest("button")) throw new Error("Missing gap");
-    return getComputedStyle(target).touchAction;
-  }, gap);
-  expect(policy).toBe("manipulation");
+  await button(page, erase).tap();
+  await expect(button(page, clear)).toBeVisible();
+  await tile(page, "N").tap();
+  await button(page, erase).tap();
+  await expect(draft).toHaveText("STERNW");
+});
+
+for (const input of ["touch", "keyboard"] as const)
+  test(`a third rapid press clears the word by ${input} while the paw wipes it away`, async ({
+    page,
+  }) => {
+    await page.clock.install({ time: 0 });
+    await page.clock.pauseAt(1000);
+    await enter(page, "STERNWARTE");
+    const press = (name: string) =>
+      input === "touch"
+        ? button(page, name).tap()
+        : button(page, name).press("Enter");
+    await press(erase);
+    await press(erase);
+    // Let the remaining letters finish closing the gap.
+    await seekDraft(page, 145);
+    const before = await draftInk(page);
+    await press(clear);
+    await expect(button(page, erase)).toBeDisabled();
+    await expect(button(page, "Wort prüfen")).toBeDisabled();
+
+    const start = await paintedWord(page, 60);
+    const wiping = await draftInk(page);
+    expect(wiping).toHaveLength(before.length);
+    for (const [i, letter] of wiping.entries())
+      expect(Math.abs(letter.left - before[i].left)).toBeLessThan(1);
+    const end = await paintedWord(page, 170);
+    expect(start.paw).toBeGreaterThan(start.middle);
+    expect(end.paw).toBeLessThan(end.middle);
+    expect(end.ink).toBeLessThan(start.ink);
+
+    await page.clock.runFor(251);
+    await expect(page.locator("#draft")).toBeEmpty();
+  });
+
+test("a new letter interrupts the wipe", async ({ page }) => {
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1000);
+  const draft = page.locator("#draft");
+  await enter(page, "WARTENS");
+  await button(page, erase).tap();
+  await button(page, erase).tap();
+  await button(page, clear).tap();
+  await expect(draft.locator(".reaction")).toHaveCount(1);
+  await tile(page, "N").tap();
+  await expect(draft.locator(".reaction")).toHaveCount(0);
+  await page.clock.runFor(1000);
+  await expect(draft).toHaveText("N");
+});
+
+test("clearing with reduced motion empties the draft at once", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1000);
+  await enter(page, "WARTENS");
+  await button(page, erase).tap();
+  await button(page, erase).tap();
+  await button(page, clear).tap();
+  await expect(page.locator("#draft")).toBeEmpty();
+});
+
+test("rapid taps that outlast the word never become a double tap to zoom", async ({
+  page,
+}) => {
+  await enter(page, "ST");
+  const box = await button(page, erase).boundingBox();
+  if (!box) throw new Error("Missing Backspace");
+  await page.evaluate(() => {
+    addEventListener("touchend", (event) => {
+      document.body.dataset.taps =
+        (document.body.dataset.taps ?? "") +
+        (event.defaultPrevented ? "x" : "o");
+    });
+  });
+  for (let tap = 0; tap < 4; tap++)
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page.locator("#draft")).toBeEmpty();
+  await expect(page.locator("body")).toHaveAttribute("data-taps", "xxxx");
+  expect(
+    await page.evaluate(
+      () => getComputedStyle(document.documentElement).touchAction,
+    ),
+  ).toBe("manipulation");
 });
 
 const outerPositions = (page: Page) =>
