@@ -1,6 +1,12 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { hash } from "node:crypto";
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  globSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join, resolve } from "node:path";
 import { expect, type Locator, test } from "@playwright/test";
 import { drawPuzzle } from "../../rules/daily.ts";
@@ -48,7 +54,7 @@ function winningRound(directory: string, date: string) {
 
 async function checkHistory(dialog: Locator, answers: string[]) {
   const comparison = dialog.getByRole("button", {
-    name: "Du und Optimum vergleichen",
+    name: /^(Du und Optimum|Wörter) vergleichen$/,
   });
   if (await comparison.isVisible()) {
     await comparison.tap();
@@ -101,6 +107,19 @@ test("a restored client reads a newer result offline and finishes its saved roun
       join(newer, "game.json"),
       JSON.stringify(exampleGame(dailyExamples[2])),
     );
+    // Name the comparison as builds did before its strip, so that this journey
+    // checks the history of a build with each name.
+    const named = globSync(join(newer, "assets/*.js")).filter((file) =>
+      readFileSync(file, "utf8").includes("Wörter vergleichen"),
+    );
+    expect(named).toHaveLength(1);
+    writeFileSync(
+      named[0],
+      readFileSync(named[0], "utf8").replace(
+        "Wörter vergleichen",
+        "Du und Optimum vergleichen",
+      ),
+    );
     writeManifest(newer);
   }
   function files(directory: string) {
@@ -134,6 +153,10 @@ test("a restored client reads a newer result offline and finishes its saved roun
   for (const word of previous.answers)
     await submit(page, word, previous.center);
   const completed = await openHistory(page);
+  if (!process.env.ASTREIN_RESTORE)
+    await expect(
+      completed.getByRole("button", { name: "Du und Optimum vergleichen" }),
+    ).toBeVisible();
   await checkHistory(completed, previous.answers);
 
   await page.clock.setFixedTime(new Date("2026-04-11T12:00:00Z"));
@@ -175,6 +198,10 @@ test("a restored client reads a newer result offline and finishes its saved roun
   await expect(page.getByText(draft, { exact: true })).toBeVisible();
   expect(await letterOrder()).toEqual(shuffled);
   const history = await openHistory(page);
+  if (!process.env.ASTREIN_RESTORE)
+    await expect(
+      history.getByRole("button", { name: "Wörter vergleichen", exact: true }),
+    ).toBeVisible();
   await checkHistory(history, previous.answers);
   await history.getByRole("button", { name: "Ergebnis teilen" }).tap();
   await expect(

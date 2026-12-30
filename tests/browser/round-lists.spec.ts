@@ -119,7 +119,7 @@ test("keep finds beside tablet play and read the inline result when text grows",
   await expect(button(page, "12 Wörter")).toBeDisabled();
   await submit(page, "WARTENS");
 
-  await button(page, "Du und Optimum vergleichen").tap();
+  await button(page, "Wörter vergleichen").tap();
   const finds = page
     .getByRole("list", { name: "Deine Wörter" })
     .getByRole("listitem");

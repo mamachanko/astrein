@@ -11,6 +11,12 @@
   border-radius: 50%;
 }
 
+@media (orientation: landscape) and (height < 510px) {
+  #share-finish:not([hidden]) {
+    width: 44px;
+  }
+}
+
 #share-help:not(:empty) {
   margin-bottom: 14px;
 }

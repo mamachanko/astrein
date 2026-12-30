@@ -43,7 +43,7 @@ test("finish against the original dictionary after a download and Berlin midnigh
   await page.reload();
   for (const word of [...high, "WARTENS"]) await submit(page, word);
   await expect(page.getByText("Optimum")).toHaveCount(0);
-  await expect(button(page, "Du und Optimum vergleichen")).toHaveCount(0);
+  await expect(button(page, "Wörter vergleichen")).toHaveCount(0);
   await page.clock.setFixedTime(new Date("2026-03-30T22:01:00Z"));
   await submit(page, "WARNEST");
   await expect(
@@ -54,7 +54,7 @@ test("finish against the original dictionary after a download and Berlin midnigh
     await expect(column).toContainText(/7\s*Wörter\s*81 Punkte/);
   }
   await expect(button(page, "Ergebnis teilen")).toBeVisible();
-  await button(page, "Du und Optimum vergleichen").tap();
+  await button(page, "Wörter vergleichen").tap();
   const solution = page.getByRole("list", { name: "Optimale Lösung" });
   await expect(solution.getByRole("listitem")).toHaveText(
     optimalRows.map((row, i) => row + [14, 27, 39, 51, 61, 71, 81][i]),
@@ -78,12 +78,20 @@ test("compare both word lists after missing the optimum by one point", async ({
   await expect(page.getByRole("region", { name: "Du" })).toContainText(
     /7\s*Wörter\s*80 Punkte/,
   );
-  const comparison = button(page, "Du und Optimum vergleichen");
+  const comparison = button(page, "Wörter vergleichen");
   const solution = page.getByRole("list", { name: "Optimale Lösung" });
   const played = page.getByRole("list", { name: "Deine Wörter" });
   await expect(comparison).toHaveAttribute("aria-expanded", "false");
   await expect(solution).toBeHidden();
   await expect(played).toBeHidden();
+  const label = page.getByText("Wörter vergleichen", { exact: true });
+  await expect(label).toBeVisible();
+  await label.tap();
+  await expect(played).toBeVisible();
+  await expect(solution).toBeVisible();
+  await label.tap();
+  await expect(comparison).toHaveAttribute("aria-expanded", "false");
+  await expect(solution).toBeHidden();
   const header = await comparison.boundingBox();
   if (!header) throw new Error("Missing score header");
   await comparison.tap({
@@ -172,7 +180,7 @@ test("isograms missing from the optimum follow it and stay with the saved result
   await page.goto("/");
   for (const word of [...high, "WRASTEN", "ENTERTASTE", "TESTSTART"])
     await submit(page, word);
-  const comparison = "Du und Optimum vergleichen";
+  const comparison = "Wörter vergleichen";
   await button(page, comparison).tap();
   const others = page.getByRole("list", { name: "Weitere Isogramme" });
   // The player found WRASTEN, but the optimum does without it.
@@ -256,7 +264,7 @@ for (const { optimum, isograms, label, points } of [
     );
     await page.goto("/");
     for (const word of optimum) await submit(page, word);
-    await button(page, "Du und Optimum vergleichen").tap();
+    await button(page, "Wörter vergleichen").tap();
     await expect(
       page
         .getByRole("list", { name: label, exact: true })

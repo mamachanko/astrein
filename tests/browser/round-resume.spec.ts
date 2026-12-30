@@ -84,7 +84,7 @@ test("reopen a completed daily puzzle at its result without replay", async ({
   await expect(page.getByRole("region", { name: "Du" })).toContainText(
     "80 Punkte",
   );
-  await button(page, "Du und Optimum vergleichen").tap();
+  await button(page, "Wörter vergleichen").tap();
   await expect(
     page
       .getByRole("list", { name: "Deine Wörter" })

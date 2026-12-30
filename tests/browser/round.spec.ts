@@ -340,7 +340,7 @@ for (const [last, points, total, reducedMotion] of [
     await expect(played).toContainText(`${total} Punkte`);
     await expect(played).toContainText(/13\s*Wörter/);
     await expect(finds).toHaveCount(0);
-    await button(page, "Du und Optimum vergleichen").tap();
+    await button(page, "Wörter vergleichen").tap();
     const playedWords = page
       .getByRole("list", { name: "Deine Wörter" })
       .getByRole("listitem");

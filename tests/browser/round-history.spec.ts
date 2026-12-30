@@ -72,7 +72,7 @@ test("review the complete result offline without disturbing today's draft", asyn
     );
   await expect(result.getByRole("list")).toHaveCount(0);
   const comparison = result.getByRole("button", {
-    name: "Du und Optimum vergleichen",
+    name: "Wörter vergleichen",
   });
   await expect(comparison).toHaveAttribute("aria-expanded", "false");
   await comparison.press("Enter");
@@ -145,9 +145,7 @@ test("review the complete result offline without disturbing today's draft", asyn
   await page.reload();
   await enter(page, "WE", "E");
   const history = await openHistory(page);
-  await history
-    .getByRole("button", { name: "Du und Optimum vergleichen" })
-    .tap();
+  await history.getByRole("button", { name: "Wörter vergleichen" }).tap();
   const water = await rowInk(history.getByRole("listitem").first());
   expect(water.accentedLetters).toBe("SS");
 });
@@ -189,9 +187,7 @@ test("history fits both scores, long words and many shuffles at 200% text", asyn
   expect(played.stats).toHaveLength(1);
   expect(await comparisonLines(best, "7")).toEqual(played);
 
-  await history
-    .getByRole("button", { name: "Du und Optimum vergleichen" })
-    .tap();
+  await history.getByRole("button", { name: "Wörter vergleichen" }).tap();
   const optimum = history.getByRole("list", { name: "Optimale Lösung" });
   const firstWord = optimum.getByRole("listitem").first();
   const duration = history.getByRole("button", {
@@ -224,9 +220,7 @@ test("history fits both scores, long words and many shuffles at 200% text", asyn
   }
   await history.getByRole("combobox").selectOption("29.03.2026");
   await expect(optimum).toBeHidden();
-  await history
-    .getByRole("button", { name: "Du und Optimum vergleichen" })
-    .tap();
+  await history.getByRole("button", { name: "Wörter vergleichen" }).tap();
   await expect(firstWord).toHaveText("WASSERSTRASSE+1313");
   await expect(
     history.getByRole("button", { name: /Spielverlauf/ }),
@@ -267,7 +261,7 @@ test("a saved finish takes precedence over a stale draft when storage fills up",
   await expect(page.getByRole("region", { name: "Du" })).toContainText(
     "80 Punkte",
   );
-  await button(page, "Du und Optimum vergleichen").tap();
+  await button(page, "Wörter vergleichen").tap();
   await expect(
     page
       .getByRole("list", { name: "Deine Wörter" })
@@ -328,7 +322,7 @@ test("returning to a finished date keeps the original board and the newer draft"
   await expect(page.getByRole("region", { name: "Du" })).toContainText(
     "81 Punkte",
   );
-  await button(page, "Du und Optimum vergleichen").tap();
+  await button(page, "Wörter vergleichen").tap();
   expect(
     (
       await rowInk(
@@ -360,7 +354,7 @@ test("keep a completed day from before the update when the corpus changes", asyn
     "29.03.2026",
   ]);
   const own = result.getByRole("button", {
-    name: "Du und Optimum vergleichen",
+    name: "Wörter vergleichen",
   });
   await own.tap();
   const first = result.getByRole("listitem").first();
@@ -415,23 +409,27 @@ test("keep a completed day from before the update when the corpus changes", asyn
     result.getByRole("heading", { name: "Perfekt gespielt!" }),
   ).toBeInViewport({ ratio: 1 });
 
-  async function tapComparisonChevron() {
-    const { x, y, touchAreaIsClear } = await own.evaluate((button) => {
-      button.scrollIntoView({ block: "center", behavior: "instant" });
-      const bounds = button.getBoundingClientRect();
-      const marker = getComputedStyle(button, "::before");
-      const x = bounds.left + parseFloat(marker.left);
-      const y = bounds.top + parseFloat(marker.top);
-      // Hit-test a 44px square around the chevron through the scrollport.
-      const offsets = [-22, 0, 22];
+  const label = own.getByText("Wörter vergleichen");
+  async function tapComparisonLabel() {
+    const { x, y, touchAreaIsClear } = await label.evaluate((node) => {
+      node.scrollIntoView({ block: "center", behavior: "instant" });
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const text = range.getBoundingClientRect();
+      const x = text.left + text.width / 2;
+      const y = text.top + text.height / 2;
+      // Hit-test a 44px square around the text, just inside its edges.
+      const offsets = [-21.9, 0, 21.9];
+      const button = node.closest("button");
       const touchAreaIsClear = offsets.every((dx) =>
         offsets.every((dy) =>
-          button.contains(document.elementFromPoint(x + dx, y + dy)),
+          button?.contains(document.elementFromPoint(x + dx, y + dy)),
         ),
       );
       return { x, y, touchAreaIsClear };
     });
-    expect(touchAreaIsClear, "44px touch area around the chevron").toBe(true);
+    expect(touchAreaIsClear, "44px touch area around the label").toBe(true);
+    await expect(label).toBeInViewport({ ratio: 1 });
     await page.touchscreen.tap(x, y);
   }
 
@@ -454,9 +452,9 @@ test("keep a completed day from before the update when the corpus changes", asyn
       result.getByRole("button", { name: "Schließen" }),
     ).toBeInViewport({ ratio: 1 });
     await expect(date).toBeInViewport({ ratio: 1 });
-    await tapComparisonChevron();
+    await tapComparisonLabel();
     await expect(first).toHaveText("ERNST+55");
-    await tapComparisonChevron();
+    await tapComparisonLabel();
     await expect(first).toBeHidden();
     expect(await result.evaluate((node) => node.scrollWidth)).toBe(
       await result.evaluate((node) => node.clientWidth),
@@ -545,7 +543,10 @@ test("an older result keeps its words and share action without inventing an opti
     await expect(
       view.getByRole("button", { name: /Optimale Lösung/ }),
     ).toHaveCount(0);
-    await view.getByRole("button", { name: "Deine Wörter" }).tap();
+    await view
+      .getByRole("button", { name: "Deine Wörter", exact: true })
+      .getByText("Deine Wörter", { exact: true })
+      .tap();
     await expect(view.getByRole("listitem").last()).toHaveText("WARTENS+1080");
     const duration = view.getByRole("button", {
       name: "Spielverlauf, 7 Minuten",
