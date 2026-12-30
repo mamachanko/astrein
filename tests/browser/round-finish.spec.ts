@@ -39,7 +39,7 @@ async function expectResult(page: Page) {
     /13\s*Wörter\s*85 Punkte/,
   );
   await expect(page.getByRole("list")).toHaveCount(0);
-  const comparison = button(page, "Du und Optimum vergleichen");
+  const comparison = button(page, "Wörter vergleichen");
   await expect(comparison).toHaveAttribute("aria-expanded", "false");
   await comparison.tap();
   await expect(
@@ -196,7 +196,7 @@ test("hidden lists ignore keyboard and touch until the finish is cancelled", asy
   page,
 }) => {
   await finishAt(page, 0.25, 1560);
-  const own = button(page, "Du und Optimum vergleichen");
+  const own = button(page, "Wörter vergleichen");
   await own.press("Enter");
   await expect(page.getByRole("heading", { name: "Astrein!" })).toBeFocused();
   await page.keyboard.press("Tab");
@@ -208,7 +208,7 @@ test("hidden lists ignore keyboard and touch until the finish is cancelled", asy
   });
   await expect(tile(page, "S")).toBeHidden();
   await own.press("Enter");
-  await expect(button(page, "Du und Optimum vergleichen")).toBeFocused();
+  await expect(button(page, "Wörter vergleichen")).toBeFocused();
   await expect(
     page.getByRole("list", { name: "Deine Wörter" }).getByRole("listitem"),
   ).toHaveCount(13);

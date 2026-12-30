@@ -95,7 +95,9 @@ function showPlayerResult(
   const toggle = document.createElement("button");
   toggle.type = "button";
   toggle.className = "comparison-toggle";
-  toggle.ariaLabel = optimal ? "Du und Optimum vergleichen" : "Deine Wörter";
+  const label = document.createElement("span");
+  label.textContent = optimal ? "Wörter vergleichen" : "Deine Wörter";
+  toggle.append(label);
   toggle.setAttribute("aria-controls", columns.id);
   setExpanded(toggle, false, columns);
   toggle.onclick = () => {

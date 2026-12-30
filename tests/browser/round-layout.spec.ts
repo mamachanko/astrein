@@ -56,7 +56,7 @@ for (const puzzle of dailyExamples.slice(0, 2)) {
           return range.getClientRects().length;
         }),
       ).toBe(1);
-      await button(page, "Du und Optimum vergleichen").tap();
+      await button(page, "Wörter vergleichen").tap();
       const last = page
         .getByRole("list", { name: "Deine Wörter" })
         .getByRole("listitem")
@@ -71,10 +71,15 @@ for (const puzzle of dailyExamples.slice(0, 2)) {
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBe(width);
+      // The card clips what does not fit, so the page alone cannot tell.
+      const card = page.locator(".comparison");
+      expect(await card.evaluate((node) => node.scrollWidth)).toBe(
+        await card.evaluate((node) => node.clientWidth),
+      );
       const share = button(page, "Ergebnis teilen");
       await share.scrollIntoViewIfNeeded();
       await expect(share).toBeInViewport({ ratio: 1 });
-      await button(page, "Du und Optimum vergleichen").tap();
+      await button(page, "Wörter vergleichen").tap();
     }
   });
 }
@@ -194,7 +199,7 @@ test("keep the play row through review and the check button's size for sharing",
     for (const letter of word) await tile(page, letter).press("Enter");
     await button(page, "Wort prüfen").press("Enter");
   }
-  await expect(button(page, "Du und Optimum vergleichen")).toBeVisible();
+  await expect(button(page, "Wörter vergleichen")).toBeVisible();
   const share = await button(page, "Ergebnis teilen").boundingBox();
   expect(share?.width).toBeCloseTo(check.width);
   expect(share?.height).toBeCloseTo(check.height);
@@ -216,4 +221,29 @@ test("the 17-letter draft uses the short phone's width without shifting the boar
   await button(page, "Buchstaben mischen").tap();
   expect(await draftInk(page)).toEqual(ink);
   expect(await board.boundingBox()).toEqual(before);
+});
+
+test("a phone in landscape shows the scores, the strip and sharing together", async ({
+  page,
+}) => {
+  const puzzle = dailyExamples[1];
+  await page.clock.setFixedTime(new Date(puzzle.instant));
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/?daily");
+  for (const word of puzzle.solutions) await submit(page, word);
+  await expect(
+    page.getByRole("heading", { name: "Perfekt gespielt!" }),
+  ).toBeInViewport({ ratio: 1 });
+  for (const name of ["Du", "Optimum"])
+    await expect(page.getByRole("region", { name })).toBeInViewport({
+      ratio: 1,
+    });
+  await expect(
+    page.getByText("Wörter vergleichen", { exact: true }),
+  ).toBeInViewport({ ratio: 1 });
+  const share = button(page, "Ergebnis teilen");
+  await expect(share).toBeInViewport({ ratio: 1 });
+  const box = await share.boundingBox();
+  expect(box?.width).toBeGreaterThanOrEqual(44);
+  expect(box?.height).toBeGreaterThanOrEqual(44);
 });

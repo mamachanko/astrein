@@ -225,7 +225,7 @@ test("after a late deployment and interrupted retry an offline player finishes t
   );
   await expect(button(page, "Ergebnis teilen")).toBeVisible();
   const old = await openHistory(page);
-  await old.getByRole("button", { name: "Du und Optimum vergleichen" }).tap();
+  await old.getByRole("button", { name: "Wörter vergleichen" }).tap();
   await expect(old.getByRole("listitem").first()).toHaveText("ERNST+55");
 
   server.online = false;
@@ -238,17 +238,13 @@ test("after a late deployment and interrupted retry an offline player finishes t
   await expect(
     history.getByRole("button", { name: "Ergebnis teilen" }),
   ).toBeVisible();
-  await history
-    .getByRole("button", { name: "Du und Optimum vergleichen" })
-    .tap();
+  await history.getByRole("button", { name: "Wörter vergleichen" }).tap();
   await expect(history.getByRole("listitem").first()).toHaveText("HAERTER+77");
   await history.getByRole("combobox").selectOption("31.03.2026");
   await expect(
     history.getByRole("list", { name: "Deine Wörter" }),
   ).toBeHidden();
-  await history
-    .getByRole("button", { name: "Du und Optimum vergleichen" })
-    .tap();
+  await history.getByRole("button", { name: "Wörter vergleichen" }).tap();
   await expect(
     history
       .getByRole("list", { name: "Optimale Lösung" })

@@ -211,9 +211,7 @@ test("a family member scans the shared PNG and an offline reshare preserves the 
   await expect(history.getByRole("region", { name: "Du" })).toContainText(
     /12\s*Wörter\s*80 Punkte$/,
   );
-  await history
-    .getByRole("button", { name: "Du und Optimum vergleichen" })
-    .tap();
+  await history.getByRole("button", { name: "Wörter vergleichen" }).tap();
   await expect(
     history.getByRole("list", { name: "Deine Wörter" }),
   ).toContainText("WASSER");

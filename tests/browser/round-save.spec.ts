@@ -88,7 +88,7 @@ test("share a finish missing from history and recover it from the saved round on
   const warning = page.getByRole("alert");
   await expect(warning).toContainText("Ergebnis fehlt");
   await expect(warning).toContainText("Teile");
-  await button(page, "Du und Optimum vergleichen").tap();
+  await button(page, "Wörter vergleichen").tap();
   await expect(
     page
       .getByRole("list", { name: "Optimale Lösung" })
@@ -172,7 +172,7 @@ test("keep tiles separate and the final answer readable above a save warning", a
   await expect(page.getByRole("region", { name: "Optimum" })).toContainText(
     "80 Punkte",
   );
-  await button(page, "Du und Optimum vergleichen").tap();
+  await button(page, "Wörter vergleichen").tap();
   const last = page
     .getByRole("list", { name: "Deine Wörter" })
     .getByRole("listitem")
@@ -203,7 +203,7 @@ test("save the board, answers and qualifying events in play order", async ({
   await button(page, "Buchstaben mischen").tap();
   await button(page, "Buchstaben mischen").tap();
   for (const word of solutions) if (word !== "WASSER") await submit(page, word);
-  await button(page, "Du und Optimum vergleichen").tap();
+  await button(page, "Wörter vergleichen").tap();
   const duration = button(page, "Spielverlauf, 1 Minute");
   await expect(duration).toHaveAttribute("aria-expanded", "false");
   const own = page.getByRole("list", { name: "Deine Wörter" });
