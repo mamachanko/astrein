@@ -63,6 +63,9 @@ https://creativecommons.org/publicdomain/zero/1.0/
 export const communityNotice =
   "\ncommunity.txt\nZusätzliche Spielwörter der Mitwirkenden von Astrein, CC BY-SA 4.0. Diese Ergänzungen zählen nur als Lösungen und ändern die Rätselauswahl nicht.\n";
 
+export const unwantedNotice =
+  "\nunwanted.txt\nDiese Wörter nimmt Astrein aus dem Spiel, zum Beispiel herabwürdigende Bezeichnungen. Die Rätselauswahl ändert sich dadurch nicht.\n";
+
 export const selectionCredits: Record<string, Credit> = {
   morphology: {
     name: "German Morphological Dictionaries",

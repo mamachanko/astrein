@@ -10,6 +10,10 @@ set A–Z, then order the pairs by that string, breaking ties by center A–Z.
 The build adds [community words](../corpus/README.md#add-a-word) after
 verifying this pool. They can supply additional solutions to an existing
 board without changing the order or eligibility of the boards.
+It then takes out [unwanted words](../corpus/README.md#remove-a-word).
+Every board stays in the pool, even if a removal leaves it just below the
+familiarity minimums. The build fails if a board would lose its last isogram
+or fall below 80 points.
 
 ## Which puzzles qualify?
 

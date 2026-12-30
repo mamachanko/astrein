@@ -9,12 +9,13 @@ import {
   communityNotice,
   selectionCredits,
   selectionNotices,
+  unwantedNotice,
 } from "../../tools/corpus/notices.ts";
 import { checkNoindex } from "../indexing.ts";
 import { builtPages, expectedRevision } from "../pages.ts";
 
-function communityWords() {
-  const text = readFileSync("corpus/community.txt", "utf8");
+function wordList(file: "community.txt" | "unwanted.txt") {
+  const text = readFileSync(`corpus/${file}`, "utf8");
   return new Set(text.split("\n").filter(Boolean));
 }
 
@@ -84,19 +85,25 @@ test("the site identifies the selected build and new builds ship the latest revi
     data.notices,
     readFileSync("corpus/CREDITS.txt", "utf8") +
       selectionNotices +
-      (communityWords().size ? communityNotice : ""),
+      (wordList("community.txt").size ? communityNotice : "") +
+      (wordList("unwanted.txt").size ? unwantedNotice : ""),
   );
 });
 
 // Captured independently from the reviewed comparison at 2f228294.
-test("the download contains exactly the reviewed selection plus community words and the original ordered pool", () => {
+test("the download contains exactly the reviewed selection plus community words, minus unwanted words, and the original ordered pool", () => {
   if (process.env.ASTREIN_RESTORE) return;
   const game = JSON.parse(readFileSync("dist/game.json", "utf8"));
   const digest = (array: unknown) => hash("sha256", JSON.stringify(array));
-  const community = communityWords();
+  const community = wordList("community.txt");
+  const unwanted = wordList("unwanted.txt");
   const words: string[] = game.corpus;
   assert.ok(words.every((word, i) => !i || word > words[i - 1]));
-  const reviewed = words.filter((word) => !community.has(word));
+  assert.ok(!words.some((word) => unwanted.has(word)));
+  const reviewed = words
+    .filter((word) => !community.has(word))
+    .concat(...unwanted)
+    .sort();
   assert.equal(
     digest(reviewed),
     "d3b3746f9e589e6fd102ca247c4a95d61695f22159205c3d38c06953596558ee",
@@ -106,7 +113,7 @@ test("the download contains exactly the reviewed selection plus community words 
     "bf28f78746543552e03386d5e13e8f2612c00066c0589a887a4341bd0a644c08",
   );
   assert.equal(reviewed.length, 206_311);
-  assert.equal(words.length, reviewed.length + community.size);
+  assert.equal(words.length, reviewed.length + community.size - unwanted.size);
   assert.equal(game.pool.length, 9_121);
   assert.equal(
     new Set(game.pool.map(({ letters }: Board) => letters)).size,
