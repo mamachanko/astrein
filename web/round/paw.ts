@@ -20,6 +20,12 @@ const erasure = {
   paw: { delay: 955, duration: 565 },
   noticeFade: { delay: 1410, duration: 140 },
 };
+// The rejection's wipe at 2.25 times the speed, without its shake or notice.
+const clearing = {
+  sweep: { delay: 33, duration: 173 },
+  paw: { delay: 0, duration: 251 },
+  fade: { enter: 29, exit: 42 },
+};
 const pawFade = { enter: 65, exit: 95 };
 const smooth = "cubic-bezier(.333,0,.667,1)";
 
@@ -127,6 +133,75 @@ function flyPoints(label: HTMLElement, destination: Point) {
   });
 }
 
+type PawTiming = Record<"sweep" | "paw", { delay: number; duration: number }>;
+
+/** Reveals the layer from left to right, or wipes it from right to left. */
+function sweepPaw(
+  svg: SVGSVGElement,
+  layer: SVGGElement,
+  radius: number,
+  timing: PawTiming,
+  reveal: boolean,
+  fade = pawFade,
+) {
+  const template = element<HTMLTemplateElement>("#paw");
+  const paw = document.importNode(
+    element<SVGGElement>("g", template.content),
+    true,
+  );
+  svg.append(paw);
+  const sweep = {
+    ...timing.sweep,
+    easing: smooth,
+    fill: "both",
+  } satisfies KeyframeAnimationOptions;
+  // Clip against the ink itself. Leave room for stroke caps and the paw's overhang.
+  const clip = reveal ? ["100%", "0%"] : ["-9px", "calc(100% + 13px)"];
+  layer.animate(
+    clip.map((right) => ({
+      clipPath: `inset(-50px ${right} -50px -20px) fill-box`,
+    })),
+    sweep,
+  );
+  paw.animate(
+    Array.from({ length: 17 }, (_, i) => {
+      const x = (i / 8 - 1) * (reveal ? 1 : -1);
+      const y = 14 * x * x - (reveal ? 24 : 4);
+      const pose = reveal
+        ? "rotate(33deg) scale(.98)"
+        : "rotate(-45deg) scale(1.07)";
+      return { transform: `translate(${x * radius}px, ${y}px) ${pose}` };
+    }),
+    sweep,
+  );
+  const { duration } = timing.paw;
+  paw.animate(
+    [
+      { opacity: 0, easing: "ease-out" },
+      { opacity: 1, offset: fade.enter / duration },
+      {
+        opacity: 1,
+        offset: 1 - fade.exit / duration,
+        easing: "ease-in-out",
+      },
+      { opacity: 0 },
+    ],
+    timing.paw,
+  );
+  if (!reveal) eraserDust(svg, radius, sweep);
+}
+
+export function wipeDraft(draft: HTMLElement, svg: SVGSVGElement) {
+  svg.classList.add("reaction");
+  draft.replaceChildren(svg);
+  const radius = svg.getBBox().width / 2 + 11;
+  const layer = document.createElementNS(namespace, "g");
+  layer.append(...svg.children);
+  svg.prepend(layer);
+  sweepPaw(svg, layer, radius, clearing, false, clearing.fade);
+  return clearing.paw.duration;
+}
+
 function animateReaction({
   svg,
   layer,
@@ -141,57 +216,10 @@ function animateReaction({
   result: Reaction;
 }) {
   const accepted = result.kind === "answer";
-
-  const template = element<HTMLTemplateElement>("#paw");
-  const paw = document.importNode(
-    element<SVGGElement>("g", template.content),
-    true,
-  );
-  svg.append(paw);
-  const timing = accepted ? highlight : erasure;
-  const sweep = {
-    delay: timing.sweep.delay,
-    duration: timing.sweep.duration,
-    easing: smooth,
-    fill: "both",
-  } satisfies KeyframeAnimationOptions;
-  // Clip against the ink itself. Leave room for stroke caps and the paw's overhang.
-  const clip = accepted ? ["100%", "0%"] : ["-9px", "calc(100% + 13px)"];
-  layer.animate(
-    clip.map((right) => ({
-      clipPath: `inset(-50px ${right} -50px -20px) fill-box`,
-    })),
-    sweep,
-  );
-  paw.animate(
-    Array.from({ length: 17 }, (_, i) => {
-      const x = (i / 8 - 1) * (accepted ? 1 : -1);
-      const y = 14 * x * x - (accepted ? 24 : 4);
-      const pose = accepted
-        ? "rotate(33deg) scale(.98)"
-        : "rotate(-45deg) scale(1.07)";
-      return { transform: `translate(${x * radius}px, ${y}px) ${pose}` };
-    }),
-    sweep,
-  );
-  const { delay, duration } = timing.paw;
-  paw.animate(
-    [
-      { opacity: 0, easing: "ease-out" },
-      { opacity: 1, offset: pawFade.enter / duration },
-      {
-        opacity: 1,
-        offset: 1 - pawFade.exit / duration,
-        easing: "ease-in-out",
-      },
-      { opacity: 0 },
-    ],
-    { delay, duration },
-  );
+  sweepPaw(svg, layer, radius, accepted ? highlight : erasure, accepted);
 
   if (accepted) flyPoints(label, result.destination);
   else {
-    eraserDust(svg, radius, sweep);
     layer.animate(
       Array.from({ length: 25 }, (_, i) => {
         const t = i / 24;

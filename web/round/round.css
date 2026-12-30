@@ -9,6 +9,8 @@
   font-family: system-ui, sans-serif;
   font-weight: 500;
   line-height: 1.2;
+  /* Rapid taps should never zoom the board. Pinching still does. */
+  touch-action: manipulation;
 }
 
 body {
@@ -379,7 +381,32 @@ button:focus-visible {
 }
 
 #delete {
-  touch-action: none;
+  display: grid;
+}
+
+#delete:disabled {
+  pointer-events: none;
+}
+
+#delete > * {
+  grid-area: 1 / 1;
+}
+
+#delete:not(.armed) > .clear,
+#delete.armed > :not(.clear) {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #delete > * {
+    transition:
+      opacity 80ms,
+      scale 110ms ease-out;
+  }
+
+  #delete:not(.armed) > .clear {
+    scale: 0.6;
+  }
 }
 
 #board {
