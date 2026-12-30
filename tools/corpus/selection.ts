@@ -1,7 +1,7 @@
 import { hash } from "node:crypto";
 import { lstatSync, readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
-import { type Board, buildPool } from "../../rules/daily.ts";
+import { type Board, buildPool, eligiblePairs } from "../../rules/daily.ts";
 import type { GameData } from "../../rules/game-data.ts";
 import { minimumWordLength, targetScore } from "../../rules/round.ts";
 import { corpusSpelling } from "../../rules/spelling.ts";
@@ -11,6 +11,7 @@ import {
   publicCredits,
   selectionCredits,
   selectionNotices,
+  unwantedNotice,
 } from "./notices.ts";
 import {
   CorpusInputError,
@@ -73,24 +74,55 @@ export function gameData({
   };
 }
 
-function withCommunityWords(game: GameData): GameData {
-  const file = "corpus/community.txt";
+function wordList(file: string) {
   return verify(file, () => {
     if (!lstatSync(file).isFile()) throw new Error();
     const text = readFileSync(file, "utf8");
-    if (!text) return game;
+    const words = new Set<string>();
+    if (!text) return words;
     if (!text.endsWith("\n")) throw new Error();
-    const words = new Set(game.corpus);
     for (const word of text.slice(0, -1).split("\n")) {
       if (corpusSpelling(word) !== word || words.has(word)) throw new Error();
       words.add(word);
     }
-    return {
-      ...game,
-      corpus: [...words].sort(),
-      notices: game.notices + communityNotice,
-    };
+    return words;
   });
+}
+
+function curate(game: GameData): GameData {
+  const selected = new Set(game.corpus);
+  const community = wordList("corpus/community.txt");
+  const unwanted = wordList("corpus/unwanted.txt");
+  if ([...community].some((word) => selected.has(word)))
+    throw new CorpusInputError(
+      "Cannot verify corpus/community.txt. It lists a word from the reviewed selection. To restore an unwanted word, delete its line from corpus/unwanted.txt.",
+    );
+  if ([...unwanted].some((word) => !selected.has(word)))
+    throw new CorpusInputError(
+      "Cannot verify corpus/unwanted.txt. It lists a word outside the reviewed selection. Check the spelling. To withdraw a community word, delete its line from corpus/community.txt.",
+    );
+  const corpus = game.corpus
+    .filter((word) => !unwanted.has(word))
+    .concat(...community)
+    .sort();
+  // The draw depends on the pool's size and order, so no board can drop out.
+  const playable = new Set(
+    eligiblePairs(new Set(corpus)).map(
+      ({ letters, center }) => letters + center,
+    ),
+  );
+  if (game.pool.some(({ letters, center }) => !playable.has(letters + center)))
+    throw new CorpusInputError(
+      "Cannot verify corpus/unwanted.txt. It leaves a board without an isogram or 80 points. Keep the word or review a new selection.",
+    );
+  return {
+    ...game,
+    corpus,
+    notices:
+      game.notices +
+      (community.size ? communityNotice : "") +
+      (unwanted.size ? unwantedNotice : ""),
+  };
 }
 
 export function resolveRelease() {
@@ -112,7 +144,7 @@ export function resolveRelease() {
       pairs: game.pool,
     });
     if (!isDeepStrictEqual(review, actual)) throw new Error();
-    return withCommunityWords(game);
+    return curate(game);
   } catch (error) {
     // File and parser errors can carry private paths, spellings or boards.
     throw new CorpusInputError(

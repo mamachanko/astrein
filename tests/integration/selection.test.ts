@@ -10,17 +10,17 @@ import { withEvidence } from "../evidence-fixture.ts";
 
 const long = "A".repeat(80);
 
-function candidate(t: TestContext) {
+function candidate(t: TestContext, common = "", minimumCommonPoints = 0) {
   const corpus = fixture(t, `ÄBCDFG\nAEBCDFG\nAAEE\nAEEE\n${long}\n`);
   corpus.write("additions.txt", "EAEA\n");
   corpus.refresh();
-  corpus.write("familiarity.txt", "");
+  corpus.write("familiarity.txt", common);
   corpus.write(
     "eligibility.json",
     JSON.stringify({
-      minimumCommonPoints: 0,
+      minimumCommonPoints,
       minimumVeryCommonShortWords: 0,
-      familiaritySha256: hash("sha256", ""),
+      familiaritySha256: hash("sha256", common),
     }),
   );
   const comparison = withEvidence(
@@ -39,6 +39,7 @@ aeen V,ppast
   const { cwd } = corpus;
   comparison.prepareSelection();
   corpus.write("community.txt", "");
+  corpus.write("unwanted.txt", "");
   function build() {
     return spawnSync(
       process.execPath,
@@ -93,33 +94,85 @@ test("community words extend solutions after selection without qualifying new pu
   assert.doesNotMatch(original.notices, /community\.txt/);
 });
 
-test("missing, malformed or duplicate community entries fail without printing their contents", (t) => {
+test("unwanted words stop counting while every board stays in the draw", (t) => {
+  // AEEE is the only common word. Without it, a new selection would drop the board.
+  const { corpus, build } = candidate(t, "AEEE", 1);
+  const original = JSON.parse(build().stdout);
+  corpus.write("community.txt", "AABB\n");
+  corpus.write("unwanted.txt", "EAEA\nAEEE\n");
+  const result = build();
+  assert.equal(result.status, 0, result.stderr);
+  const game = JSON.parse(result.stdout);
+  assert.deepEqual(game.pool, original.pool);
+  assert.deepEqual(game.corpus, [long, "AABB", "AEBCDFG"]);
+  assert.match(game.notices, /unwanted\.txt/);
+  assert.doesNotMatch(original.notices, /unwanted\.txt/);
+});
+
+test("a removal that leaves a board without an isogram or 80 points fails the build", (t) => {
   const { corpus, build } = candidate(t);
-  unlinkSync(resolve(corpus.cwd, "corpus/community.txt"));
-  function rejects() {
+  for (const needed of ["AEBCDFG", long]) {
+    corpus.write("unwanted.txt", `${needed}\n`);
     const result = build();
     assert.equal(result.status, 1);
     assert.equal(result.stdout, "");
-    assert.match(result.stderr, /Cannot verify corpus\/community\.txt/);
-    assert.doesNotMatch(result.stderr, /AABB|AEEE|ABCDEFGH/);
+    assert.match(result.stderr, /unwanted\.txt.*isogram.*80 points/);
+    assert.doesNotMatch(result.stderr, /AEBCDFG|ABCDEFG|AAAA/);
   }
-  rejects();
-  for (const invalid of [
-    "AABB",
-    "AABB\r\n",
-    "AABB\n\n",
-    "AABB \n",
-    "aabb\n",
-    "AA1B\n",
-    "ABC\n",
-    "ABCDEFGH\n",
-    "AABB\nAABB\n",
-    "AEEE\n",
-  ]) {
-    corpus.write("community.txt", invalid);
-    rejects();
+  // Another isogram on the same letters keeps the board playable.
+  corpus.write("unwanted.txt", "AEBCDFG\n");
+  corpus.write("community.txt", "GFEDCBA\n");
+  assert.equal(build().status, 0);
+});
+
+test("an unwanted word must come from the reviewed selection", (t) => {
+  const { corpus, build } = candidate(t);
+  corpus.write("community.txt", "AABB\n");
+  // Absent, filtered out by the selection, and added by the community.
+  for (const outside of ["ABBA", "AAEE", "AABB"]) {
+    corpus.write("unwanted.txt", `${outside}\n`);
+    const result = build();
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /unwanted\.txt.*community\.txt/);
+    assert.doesNotMatch(result.stderr, /ABBA|AAEE|AABB/);
   }
 });
+
+const malformed = (word: string) => [
+  word,
+  `${word}\r\n`,
+  `${word}\n\n`,
+  `${word} \n`,
+  `${word.toLowerCase()}\n`,
+  "AA1B\n",
+  "ABC\n",
+  "ABCDEFGH\n",
+  `${word}\n${word}\n`,
+];
+
+for (const [file, invalid] of [
+  // The selection already contains AEEE.
+  ["community.txt", [...malformed("AABB"), "AEEE\n"]],
+  ["unwanted.txt", malformed("AEEE")],
+] as const) {
+  test(`missing, malformed or duplicate entries in ${file} fail without printing their contents`, (t) => {
+    const { corpus, build } = candidate(t);
+    unlinkSync(resolve(corpus.cwd, "corpus", file));
+    function rejects() {
+      const result = build();
+      assert.equal(result.status, 1);
+      assert.equal(result.stdout, "");
+      assert.ok(result.stderr.includes(`Cannot verify corpus/${file}`));
+      assert.doesNotMatch(result.stderr, /AABB|AEEE|ABCDEFGH/);
+    }
+    rejects();
+    for (const text of invalid) {
+      corpus.write(file, text);
+      rejects();
+    }
+  });
+}
 
 test("the game build rejects missing, changed or stale selection inputs without exposing excerpts", (t) => {
   const { corpus, build } = candidate(t);

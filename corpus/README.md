@@ -288,11 +288,13 @@ node - "$out/first.json" <<'JS'
 const {hash} = require("node:crypto");
 const {inclusiveSelection, ...original} = require(process.argv[2]);
 const {corpus, pool} = require("./dist/game.json");
-const community = new Set(require("node:fs").readFileSync("corpus/community.txt", "utf8").split("\n").filter(Boolean));
-const reviewed = corpus.filter(word => !community.has(word));
+const words = file => require("node:fs").readFileSync(file, "utf8").split("\n").filter(Boolean);
+const community = new Set(words("corpus/community.txt"));
+const unwanted = words("corpus/unwanted.txt");
+const reviewed = corpus.filter(word => !community.has(word)).concat(unwanted).sort();
 const digest = value => hash("sha256", JSON.stringify(value));
 if (digest(reviewed) !== inclusiveSelection.spellingsSha256 ||
-    corpus.length !== reviewed.length + community.size ||
+    corpus.length !== reviewed.length + community.size - unwanted.length ||
     digest(pool) !== inclusiveSelection.eligiblePairsSha256)
   throw Error("Inclusive selection differs from the build.");
 console.log("Both memberships match.");
@@ -412,6 +414,36 @@ community word, remove its redundant line in that selection update.
 Community words count on matching boards, including for scoring and the
 optimum. They never qualify a board or center. Started rounds retain their
 original solutions.
+
+## Remove a word
+
+List words nobody should meet in the game in [unwanted.txt](unwanted.txt).
+It started with slurs and other demeaning names for people. Ordinary swear
+words stay. The game treats an unwanted word like any word it doesn't know
+and never shows it in the optimum or among the isograms.
+
+1. Append one line per spelling in the same format as community.txt.
+   Each line removes exactly that spelling. Look for plurals, feminine
+   forms and compounds and name them in the pull request.
+2. Run `npm run build` and `npm run test:integration`. Submit just
+   `corpus/unwanted.txt`. This path needs no dictionary snapshot or refresh.
+
+The build removes the words after verifying the reviewed selection and
+puzzle pool. It fails in these cases.
+
+- **The word is outside the reviewed selection.** Check the spelling. To
+  withdraw a community word, delete its line from community.txt instead.
+- **A board would lose its only isogram or fall below 80 points.** The
+  message names no word or board, to avoid spoilers. Keep the word or
+  [review a new selection](#regenerate-and-review).
+
+Every board stays in the draw, because a smaller pool would change almost
+every date's puzzle. A board can therefore end up just below the familiarity
+minimums. Started rounds retain their original solutions. If a later
+selection drops an unwanted word, remove its redundant line in that update.
+
+The source lists, the frequency snapshot and earlier releases still contain
+these spellings. To bring a word back, delete its line.
 
 ## Change the source union
 
