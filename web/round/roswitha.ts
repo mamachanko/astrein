@@ -91,5 +91,9 @@ export function setupRoswitha(
     else dismiss();
   }
 
-  return { dismiss, react, offer };
+  function dismissOffer() {
+    if (accept) dismiss();
+  }
+
+  return { dismiss, dismissOffer, react, offer };
 }

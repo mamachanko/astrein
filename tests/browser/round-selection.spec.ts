@@ -4,6 +4,7 @@ import { comparisonSpielzettel, sampleSpielzettel } from "../spielzettel.ts";
 import {
   button,
   draftInk,
+  dragSelection,
   dragText,
   enter,
   firstTwelve,
@@ -14,9 +15,41 @@ import {
 } from "./play-round.ts";
 
 const selected = (page: Page) =>
-  page.evaluate(() => getSelection()?.toString());
+  page.evaluate(() => getSelection()?.toString() ?? "");
+
+async function expectCopiedText(page: Page, text: string) {
+  await page.keyboard.press("ControlOrMeta+c");
+  const destination = await page.context().newPage();
+  await destination.setContent(
+    "<textarea></textarea><div contenteditable></div>",
+  );
+  const plain = destination.locator("textarea");
+  await plain.press("ControlOrMeta+v");
+  await expect(plain).toHaveValue(text);
+  const rich = destination.locator("[contenteditable]");
+  await rich.press("ControlOrMeta+v");
+  await expect(rich).toHaveText(text, { useInnerText: true });
+  await expect(rich.getByRole("link")).toHaveCount(0);
+  const colors = await rich
+    .locator("*")
+    .evaluateAll((parts) => parts.map((part) => getComputedStyle(part).color));
+  expect(colors).not.toContain("rgba(0, 0, 0, 0)");
+  await destination.close();
+}
 
 test.use({ reducedMotion: "reduce" });
+
+test("copying the whole page includes the title once", async ({
+  page,
+  browserName,
+}) => {
+  await page.goto("/");
+  await expect(helpButton(page)).toBeEnabled();
+  await page.keyboard.press("ControlOrMeta+a");
+  const all = await selected(page);
+  expect(all.match(/Astrein/g)).toHaveLength(1);
+  if (browserName === "chromium") await expectCopiedText(page, all);
+});
 
 test("drag across the curved draft, edit it and copy the accepted spelling", async ({
   page,
@@ -27,11 +60,13 @@ test("drag across the curved draft, edit it and copy the accepted spelling", asy
   await page.context().setOffline(true);
   const letters = await draftInk(page);
   const last = letters[letters.length - 1];
-  await page.mouse.move(letters[0].left, letters[0].y);
-  await page.mouse.down();
-  await page.mouse.move(last.right, last.y, { steps: 10 });
-  await page.mouse.up();
-  expect(await selected(page)).toBe("STRASSE");
+  await dragSelection(
+    page,
+    { x: letters[0].left, y: letters[0].y },
+    { x: last.right, y: last.y },
+    "STRASSE",
+  );
+  if (browserName === "chromium") await expectCopiedText(page, "STRASSE");
   await enter(page, "N");
   expect(await selected(page)).toBe("");
   await page.getByText("STRASSEN", { exact: true }).dblclick();
@@ -39,19 +74,13 @@ test("drag across the curved draft, edit it and copy the accepted spelling", asy
   await page.keyboard.press("ControlOrMeta+a");
   const all = await selected(page);
   expect(all).not.toContain("Dein Wort");
-  expect(all?.match(/STRASSEN/g)).toHaveLength(1);
+  expect(all.match(/STRASSEN/g)).toHaveLength(1);
   await button(page, "Wort prüfen").tap();
   expect(await selected(page)).not.toContain("STRASSEN");
   await button(page, "1 Wort").tap();
   await page.getByText("STRASSEN", { exact: true }).dblclick();
   expect(await selected(page)).toBe("STRASSEN");
-  if (browserName === "chromium") {
-    await page.context().grantPermissions(["clipboard-read"]);
-    await page.keyboard.press("ControlOrMeta+c");
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-      "STRASSEN",
-    );
-  }
+  if (browserName === "chromium") await expectCopiedText(page, "STRASSEN");
 });
 
 test("select the count without opening or closing the answer list", async ({
@@ -61,7 +90,7 @@ test("select the count without opening or closing the answer list", async ({
   for (const word of firstTwelve.slice(0, 7)) await submit(page, word);
   const count = button(page, "7 Wörter");
   for (const expanded of [false, true]) {
-    for (const text of ["7", "Wörter", "7 Wörter"]) {
+    for (const text of ["7", "Wörter", "7 Wörter", "7 Wörter"]) {
       await dragText(count, text);
       await expect(count).toHaveAttribute("aria-expanded", String(expanded));
     }
@@ -74,7 +103,7 @@ test("select the count without opening or closing the answer list", async ({
   await dragText(count, "7 Wörter");
 });
 
-async function finish(page: Page) {
+async function openSavedFinish(page: Page) {
   const { date, instant } = dailyExamples[1];
   await page.clock.setFixedTime(new Date(instant));
   await page.addInitScript(
@@ -100,7 +129,7 @@ async function finish(page: Page) {
 test("select comparison labels and scores under the full toggle target", async ({
   page,
 }) => {
-  await finish(page);
+  await openSavedFinish(page);
   const toggle = button(page, "Wörter vergleichen");
   const label = toggle.getByText("Wörter vergleichen");
   const player = page.getByRole("region", { name: "Du", exact: true });
@@ -109,6 +138,7 @@ test("select comparison labels and scores under the full toggle target", async (
     await dragText(label, "vergleichen");
     await dragText(player, "80 Punkte");
     await dragText(best, "7");
+    await dragText(label, "Wörter vergleichen");
     await dragText(label, "Wörter vergleichen");
     await expect(toggle).toHaveAttribute("aria-expanded", String(expanded));
     if (expanded) await label.tap();
@@ -130,18 +160,10 @@ test("copy linked spellings in both columns, extra isograms and earlier results 
     searches.push(route.request().url());
     return route.fulfill({ body: "Duden" });
   });
-  await finish(page);
+  await openSavedFinish(page);
   await button(page, "Wörter vergleichen").tap();
   const played = page.getByRole("list", { name: "Deine Wörter", exact: true });
   const word = played.getByRole("link", { name: /WARTENS.*Duden/ });
-  await dragText(word, "WARTENS");
-  if (browserName === "chromium") {
-    await context.grantPermissions(["clipboard-read"]);
-    await page.keyboard.press("ControlOrMeta+c");
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-      "WARTENS",
-    );
-  }
   await dragText(played.getByText("+10", { exact: true }).last(), "+10");
   await dragText(played.getByText("80", { exact: true }), "80");
   await dragText(
@@ -151,8 +173,11 @@ test("copy linked spellings in both columns, extra isograms and earlier results 
     "WARTENS",
   );
   await dragText(page.getByRole("link", { name: /WENSTAR/ }), "WENSTAR");
+  await dragText(word, "WARTENS");
+  await dragText(word, "WARTENS");
   expect(searches).toEqual([]);
   expect(context.pages()).toHaveLength(1);
+  if (browserName === "chromium") await expectCopiedText(page, "WARTENS");
   for (const activate of [
     () => word.tap(),
     () => word.getByRole("img").tap(),
@@ -190,6 +215,7 @@ test("a selected reply waits for the reader, then gives the title back", async (
   await pet.tap();
   const reply = button(page, "Na, du? · Schließen");
   await dragText(reply, "Na, du?");
+  await dragText(reply, "Na, du?");
   await page.clock.runFor(3000);
   await expect(reply).toBeVisible();
   expect(await selected(page)).toBe("Na, du?");
@@ -197,6 +223,7 @@ test("a selected reply waits for the reader, then gives the title back", async (
   await page.clock.runFor(2100);
   await expect(reply).toBeHidden();
   await pet.tap();
+  await dragText(reply, "du");
   await dragText(reply, "du");
   await reply.tap();
   await expect(reply).toBeHidden();
@@ -295,7 +322,7 @@ test("select the title, wrapped help, revealed solutions and history control", a
 });
 
 test("select the duration without revealing moves", async ({ page }) => {
-  await finish(page);
+  await openSavedFinish(page);
   await button(page, "Wörter vergleichen").tap();
   const duration = button(page, "Spielverlauf, 7 Minuten");
   await dragText(duration, "Min.");

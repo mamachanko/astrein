@@ -315,14 +315,14 @@ text-button:focus-visible {
   font-size: min(var(--notice-size), 9cqw);
 }
 
-/* Match the paths' 28-unit advance and 5-unit overhang in a 39-unit line. */
+/* Match the spacing of the paths drawn in lettering.ts. */
 :where(.feedback) span {
   position: relative;
   white-space: nowrap;
   font-family: monospace;
   font-size: 1em;
-  letter-spacing: calc(28em / 39 - 1ch);
-  padding-inline-end: calc(5em / 39);
+  letter-spacing: calc(var(--advance) - 1ch);
+  padding-inline-end: var(--overhang);
   color: transparent;
   text-shadow: none;
 }

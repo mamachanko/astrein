@@ -47,27 +47,42 @@ export function drawWord(
   return svg;
 }
 
+// Leave room for the overhang on W at either edge.
+const advance = 28;
+const overhang = 5;
+const height = 39;
+
 function feedbackWord(word: string) {
-  const advance = 28;
   const svg = drawWord(word, (index) => `translate(${index * advance})`);
-  // Leave room for the overhang on W at either edge.
-  svg.setAttribute("viewBox", `-1 0 ${word.length * advance + 5} 39`);
+  svg.setAttribute(
+    "viewBox",
+    `-1 0 ${word.length * advance + overhang} ${height}`,
+  );
   return svg;
 }
 
 export function showFeedback(status: HTMLElement, text: string) {
   status.className = "feedback";
-  const words = text.toUpperCase().split(" ");
-  if (words.some((word) => [...word].some((letter) => !glyphs[letter]))) {
+  const words = text.split(" ").map((word) => ({
+    word,
+    uppercase: word.toUpperCase(),
+  }));
+  if (
+    words.some(({ uppercase }) =>
+      [...uppercase].some((letter) => !glyphs[letter]),
+    )
+  ) {
     status.textContent = text;
     return;
   }
   status.replaceChildren();
-  for (const word of text.split(" ")) {
+  status.style.setProperty("--advance", `${advance / height}em`);
+  status.style.setProperty("--overhang", `${overhang / height}em`);
+  for (const { word, uppercase } of words) {
     if (status.childElementCount) status.append(" ");
     const spelling = document.createElement("span");
     spelling.textContent = word;
-    spelling.append(feedbackWord(word.toUpperCase()));
+    spelling.append(feedbackWord(uppercase));
     status.append(spelling);
   }
 }

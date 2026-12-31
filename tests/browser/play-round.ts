@@ -251,7 +251,15 @@ export async function dragText(target: Locator, text: string) {
       end: edge(offset + text.length - 1, true),
     };
   }, text);
-  const page = target.page();
+  await dragSelection(target.page(), start, end, text);
+}
+
+export async function dragSelection(
+  page: Page,
+  start: { x: number; y: number },
+  end: { x: number; y: number },
+  text: string,
+) {
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(end.x, end.y, { steps: 10 });

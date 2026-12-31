@@ -17,15 +17,13 @@ import { readResult, saveResult } from "./results.ts";
 
 const key = "astrein.daily";
 
-export function offerToday(date: string, button: HTMLElement) {
+export function onPuzzleEnd(date: string, action: () => void, leadTime = 0) {
   function checkDate() {
-    if (berlinDate(new Date()) !== date) {
-      button.hidden = false;
-      return;
-    }
+    const now = Date.now() + leadTime;
+    if (berlinDate(new Date(now)) !== date) return action();
     // Berlin midnight is on a UTC hour boundary, even on 23- and 25-hour days.
     const hour = 3600000;
-    window.setTimeout(checkDate, hour - (Date.now() % hour));
+    window.setTimeout(checkDate, hour - (now % hour));
   }
   checkDate();
 }

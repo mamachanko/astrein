@@ -230,11 +230,55 @@ test("selecting a reload offer keeps it available until a deliberate tap", async
   await comeBack(page);
   const offer = button(page, notice);
   await dragText(offer, "Version");
+  await dragText(offer, "Version");
   await page.clock.runFor(11000);
   await expect(offer).toBeVisible();
   expect(await revision(page)).toBe("one");
   await offer.tap();
   await expect.poll(() => revision(page)).toBe("two");
+});
+
+test("clearing a selection gives the offer ten more seconds", async ({
+  context,
+  page,
+}) => {
+  const server = await deployments(context);
+  await page.clock.install({ time: monday });
+  await page.clock.pauseAt(new Date(monday.getTime() + 1000));
+  await openOffline(page);
+  server.deploy("two");
+  await comeBack(page);
+  const offer = button(page, notice);
+  await dragText(offer, "Version");
+  await page.clock.runFor(11000);
+  await page.getByText("0 / 80").click();
+  await page.clock.runFor(9999);
+  await expect(offer).toBeVisible();
+  await page.clock.runFor(1);
+  await expect(offer).toBeHidden();
+  expect(await revision(page)).toBe("one");
+});
+
+test("a selected offer still expires at the last minute of the puzzle date", async ({
+  context,
+  page,
+}) => {
+  const server = await deployments(context);
+  await page.clock.install({ time: new Date("2026-03-30T21:58:00Z") });
+  await page.clock.pauseAt(new Date("2026-03-30T21:58:40Z"));
+  await openOffline(page);
+  await submit(page, "ERNST");
+  server.deploy("two");
+  await comeBack(page);
+  const offer = button(page, notice);
+  await dragText(offer, "Version");
+  await page.clock.runFor(19999);
+  await expect(offer).toBeVisible();
+  await page.clock.runFor(1);
+  await expect(offer).toBeHidden();
+  await expect(helpButton(page)).toBeVisible();
+  await expect(page.getByText("5 / 80")).toBeVisible();
+  expect(await revision(page)).toBe("one");
 });
 
 test("a dismissed offer stays away until the player returns again", async ({
