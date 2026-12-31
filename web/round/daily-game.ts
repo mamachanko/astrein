@@ -17,7 +17,7 @@ import { readResult, saveResult } from "./results.ts";
 
 const key = "astrein.daily";
 
-export function offerToday(date: string, button: HTMLButtonElement) {
+export function offerToday(date: string, button: HTMLElement) {
   function checkDate() {
     if (berlinDate(new Date()) !== date) {
       button.hidden = false;

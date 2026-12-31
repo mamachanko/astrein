@@ -2,6 +2,7 @@ import { countIsograms } from "../../rules/round.ts";
 import type { Spielzettel } from "../../rules/spielzettel.ts";
 import { finishColumn, roundDisclosure, wordDisclosure } from "./comparison.ts";
 import { prepareOffline } from "./offline.ts";
+import { textButton } from "./selection.ts";
 import { readSpielzettel } from "./spielzettel-url.ts";
 import { reload } from "./version.ts";
 import {
@@ -18,7 +19,7 @@ import "./shared.css";
 export function showSharedRound(route: string) {
   const main = element("main");
   main.id = "shared";
-  element("h1").replaceChildren(element("#help img"));
+  element("h1").replaceChildren(element("#wordmark"));
   element("#roswitha").replaceWith(element("#roswitha img"));
   element("#save-warning").remove();
   window.addEventListener("hashchange", () => render(route));
@@ -30,10 +31,8 @@ export function showSharedRound(route: string) {
 
 function offerVersion() {
   if (document.querySelector("#reload")) return;
-  const offer = document.createElement("button");
+  const offer = textButton("Neue Version da! Neu laden?");
   offer.id = "reload";
-  offer.type = "button";
-  offer.textContent = "Neue Version da! Neu laden?";
   offer.onclick = reload;
   element("main").before(offer);
 }
@@ -91,6 +90,7 @@ async function render(route: string) {
 
   const reveal = element("#reveal");
   const words = element("#words");
+  reveal.ariaExpanded = "false";
   reveal.onclick = () => {
     if (!words.childElementCount)
       words.append(...answers.map((answer) => findRow(answer, record.center)));

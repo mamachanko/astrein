@@ -179,6 +179,32 @@ async function pauseShuffleClock(page: Page) {
   await page.clock.pauseAt(1000);
 }
 
+test.describe("touch", () => {
+  test.use({ isMobile: true });
+  test("holding the count does not open the list on release", async ({
+    page,
+  }) => {
+    await submit(page, "WASSER");
+    const count = button(page, "1 Wort");
+    const box = await count.boundingBox();
+    if (!box) throw new Error("Missing word count");
+    const touch = await page.context().newCDPSession(page);
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+    });
+    // Headless Chromium can emit a click even after a long touch.
+    await page.waitForTimeout(750);
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await expect(count).toHaveAttribute("aria-expanded", "false");
+    await count.tap();
+    await expect(count).toHaveAttribute("aria-expanded", "true");
+  });
+});
+
 async function touchMovingW(page: Page) {
   await pauseShuffleClock(page);
   await page.evaluate(() => {

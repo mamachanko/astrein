@@ -1,5 +1,6 @@
 import { type ResultAnswer, totalScore } from "../../rules/round.ts";
 import type { Spielzettel } from "../../rules/spielzettel.ts";
+import { textButton } from "./selection.ts";
 import { eventSequence, eventSummary, findRow, wordLabel } from "./view.ts";
 import "./comparison.css";
 
@@ -23,9 +24,7 @@ function disclosure(
 ) {
   const section = document.createElement("section");
   section.className = "disclosure";
-  const toggle = document.createElement("button");
-  toggle.type = "button";
-  toggle.textContent = label;
+  const toggle = textButton(label);
   toggle.ariaExpanded = "false";
   const panel = document.createElement("div");
   panel.hidden = true;

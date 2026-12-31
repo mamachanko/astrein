@@ -19,6 +19,7 @@ import { showReaction, wipeDraft } from "./paw.ts";
 import { savedResults } from "./results.ts";
 import { setupRoswitha } from "./roswitha.ts";
 import { setupScore } from "./score.ts";
+import { dismissAfter, type TextButton } from "./selection.ts";
 import { setupSharing } from "./sharing.ts";
 import { setupShuffle } from "./shuffle.ts";
 import { reload } from "./version.ts";
@@ -38,12 +39,12 @@ const drawDraft = setupDraft(draft, round.puzzle.center);
 const check = element<HTMLButtonElement>("#check");
 const drawCheck = setupCheck(check);
 const remove = element<HTMLButtonElement>("#delete");
-const count = element<HTMLButtonElement>("#count");
+const count = element<TextButton>("#count");
 const progress = element<HTMLProgressElement>("progress");
 const score = setupScore(element("#score"), progress);
 
 let word = "";
-let dismissal: number | undefined;
+let cancelDismissal: (() => void) | undefined;
 
 const warning = element("#save-warning");
 function showSaveStatus(notice = "") {
@@ -65,7 +66,7 @@ function setDraftLength(word: string) {
 
 function edit(value: string, source: DraftSource = "input") {
   resetBackspace();
-  window.clearTimeout(dismissal);
+  cancelDismissal?.();
   score.settle();
   message.className = "spoken";
   word = value;
@@ -115,7 +116,8 @@ const resetBackspace = setupBackspace(
     edit("");
     if (!canAnimateDraft(draft)) return;
     const delay = wipeDraft(draft, ink);
-    dismissal = window.setTimeout(() => edit("", "restore"), delay);
+    const timer = window.setTimeout(() => edit("", "restore"), delay);
+    cancelDismissal = () => window.clearTimeout(timer);
   },
 );
 
@@ -186,7 +188,7 @@ function showRound() {
 }
 
 if (game) {
-  const today = element<HTMLButtonElement>("#today");
+  const today = element("#today");
   const prompt = element<HTMLDialogElement>("#today-dialog");
   offerToday(game.date, today);
   today.onclick = (event) => {
@@ -238,7 +240,7 @@ check.onclick = (event) => {
   const ink = element<SVGSVGElement>("svg", draft);
   clearSubmission(event);
   const reason = "Nicht in der Wortliste";
-  const delay = showReaction(
+  const { label, delay } = showReaction(
     draft,
     ink,
     result === "unknown"
@@ -250,7 +252,7 @@ check.onclick = (event) => {
         },
   );
   if (!round.finished)
-    dismissal = window.setTimeout(() => edit("", "restore"), delay);
+    cancelDismissal = dismissAfter(label, delay, () => edit("", "restore"));
   if (result === "unknown") {
     message.textContent = `${spelling}. ${reason}.`;
     return;
@@ -286,17 +288,17 @@ check.onclick = (event) => {
   }
 };
 
-const help = element<HTMLButtonElement>("#help");
+const help = element<TextButton>("#help");
 const portrait = element<HTMLButtonElement>("#roswitha");
 help.disabled = portrait.disabled = false;
-const reply = element<HTMLButtonElement>("#reply");
+const reply = element("#reply");
 const roswitha = setupRoswitha(help, portrait, reply, element("#reply span"));
 const dialog = element<HTMLDialogElement>("#help-dialog");
 // The dialog returns focus to the title, which an offer may be covering.
 dialog.onclose = () => {
   if (help.inert) reply.focus();
 };
-const historyButton = element<HTMLButtonElement>("#history");
+const historyButton = element("#history");
 const resultDialog = element<HTMLDialogElement>("#result");
 const dates = element<HTMLSelectElement>("select", resultDialog);
 const shareSaved = setupSharing(

@@ -57,7 +57,7 @@
   margin-top: 14px;
 }
 
-.disclosure button {
+.disclosure text-button {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -71,7 +71,7 @@
   overflow-wrap: anywhere;
 }
 
-.disclosure button::after {
+.disclosure text-button::after {
   content: "";
   flex: none;
   width: 8px;
@@ -82,11 +82,11 @@
   rotate: 45deg;
 }
 
-.disclosure:last-of-type button[aria-expanded="false"] {
+.disclosure:last-of-type text-button[aria-expanded="false"] {
   border-bottom: none;
 }
 
-.disclosure button[aria-expanded="true"]::after {
+.disclosure text-button[aria-expanded="true"]::after {
   rotate: 225deg;
   margin-block: 4px 0;
 }

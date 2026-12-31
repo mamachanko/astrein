@@ -104,9 +104,10 @@ export function showReaction(
   svg.prepend(layer);
   if (canAnimateDraft(draft))
     animateReaction({ svg, layer, label, radius, result });
-  return accepted
+  const delay = accepted
     ? highlight.dismiss
     : erasure.noticeFade.delay + erasure.noticeFade.duration;
+  return { label, delay };
 }
 
 function flyPoints(label: HTMLElement, destination: Point) {
