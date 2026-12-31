@@ -4,8 +4,9 @@ import {
   type ResultAnswer,
   totalScore,
 } from "../../rules/round.ts";
-import { type Spielzettel, roundEvent } from "../../rules/spielzettel.ts";
+import { roundEvent, type Spielzettel } from "../../rules/spielzettel.ts";
 import { finishColumn } from "./comparison.ts";
+import { textButton } from "./selection.ts";
 import {
   element,
   eventSummary,
@@ -92,18 +93,17 @@ function showPlayerResult(
     columns.append(best);
   }
 
-  const toggle = document.createElement("button");
-  toggle.type = "button";
+  const toggle = textButton("");
   toggle.className = "comparison-toggle";
   const label = document.createElement("span");
   label.textContent = optimal ? "Wörter vergleichen" : "Deine Wörter";
   toggle.append(label);
   toggle.setAttribute("aria-controls", columns.id);
   setExpanded(toggle, false, columns);
-  toggle.onclick = () => {
+  header.onclick = () => {
     const expanded = toggle.ariaExpanded !== "true";
     setExpanded(toggle, expanded, columns);
-    if (expanded) toggle.scrollIntoView({ block: "nearest" });
+    if (expanded) header.scrollIntoView({ block: "nearest" });
   };
   header.append(toggle);
   card.append(header, columns);
@@ -111,7 +111,7 @@ function showPlayerResult(
 }
 
 function setExpanded(
-  toggle: HTMLButtonElement,
+  toggle: HTMLElement,
   expanded: boolean,
   ...panels: HTMLElement[]
 ) {
@@ -265,10 +265,8 @@ function showPlayingTime(
     return;
   }
 
-  const toggle = document.createElement("button");
-  toggle.type = "button";
+  const toggle = textButton(time);
   toggle.className = "comparison-time";
-  toggle.textContent = time;
   toggle.ariaLabel = `Spielverlauf, ${minutes} ${minutes === 1 ? "Minute" : "Minuten"}`;
   const panels = groups.map(({ panel }) => panel);
   setExpanded(toggle, false, ...panels);

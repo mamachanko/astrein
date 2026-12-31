@@ -18,7 +18,19 @@ const round = {
 
 export default defineConfig({
   testDir: "tests/browser",
-  projects: live || restore ? [site] : [site, round],
+  projects:
+    live || restore
+      ? [site]
+      : [
+          site,
+          round,
+          {
+            ...round,
+            name: "selection-webkit",
+            testMatch: "**/round-selection.spec.ts",
+            use: { ...round.use, browserName: "webkit" },
+          },
+        ],
   retries: live ? 2 : 0,
   use: {
     viewport: { width: 320, height: 568 },

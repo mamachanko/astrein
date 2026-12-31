@@ -1,4 +1,5 @@
 import { isIsogram, type Round } from "../../rules/round.ts";
+import { dismissAfter } from "./selection.ts";
 
 const greetings = [
   "Na, du?",
@@ -24,14 +25,14 @@ const comebacks = [
 export function setupRoswitha(
   title: HTMLElement,
   portrait: HTMLButtonElement,
-  reply: HTMLButtonElement,
+  reply: HTMLElement,
   text: HTMLElement,
 ) {
-  let timeout: number | undefined;
+  let cancelDismissal: (() => void) | undefined;
   let accept: (() => void) | undefined;
 
   function dismiss() {
-    window.clearTimeout(timeout);
+    cancelDismissal?.();
     accept = undefined;
     if (reply === document.activeElement) portrait.focus();
     reply.inert = true;
@@ -40,7 +41,7 @@ export function setupRoswitha(
   }
 
   function show(line: string, hint: string, action?: () => void) {
-    window.clearTimeout(timeout);
+    cancelDismissal?.();
     accept = action;
     text.textContent = line;
     reply.ariaLabel = `${line} · ${hint}`;
@@ -51,7 +52,7 @@ export function setupRoswitha(
     title.inert = true;
     portrait.ariaExpanded = "true";
     // An offer hides the way to the help, so it leaves too, only later.
-    timeout = window.setTimeout(dismiss, action ? 10000 : 2100);
+    cancelDismissal = dismissAfter(reply, action ? 10000 : 2100, dismiss);
   }
 
   const say = (line: string) => show(line, "Schließen");

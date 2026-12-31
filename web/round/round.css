@@ -40,9 +40,6 @@ main {
   --stats: min(86vw, max(260px, var(--board)));
   --logo: calc(var(--board) * 0.84);
   margin: auto;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
 }
 
 img,
@@ -91,12 +88,12 @@ header:has(#today:not([hidden])) {
 #count {
   font-size: 0.8em;
   justify-self: end;
-  text-transform: inherit;
+  text-transform: none;
   letter-spacing: inherit;
   opacity: 1;
 }
 
-#count:enabled::after {
+#count:not([disabled])::after {
   content: "";
   display: inline-block;
   margin-left: 0.5em;
@@ -142,12 +139,44 @@ progress::-moz-progress-bar {
 }
 
 #draft {
+  --ink-height: max(50px, 1.5 * var(--draft-size));
+  position: relative;
   white-space: nowrap;
   font-size: min(var(--draft-size), calc(94cqw / var(--length, 1)));
   letter-spacing: 0.035em;
 }
 
-button {
+/* Keep one selectable spelling over the curved paths, sized to the SVG's fitted viewBox. */
+.draft-text {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: max-content;
+  height: fit-content;
+  --advance: calc(min(100cqw, var(--ink-height) * var(--aspect)) / var(--length));
+  font: calc(1.6 * var(--advance)) monospace;
+  letter-spacing: calc(var(--advance) - 1ch);
+  line-height: 1;
+  color: transparent;
+  cursor: text;
+}
+
+:where(#wordmark) span::selection,
+.draft-text::selection,
+.feedback span::selection {
+  color: transparent;
+  background: #327aff40;
+}
+
+:where(text-button:not([hidden])) {
+  box-sizing: border-box;
+  display: inline-block;
+  align-content: center;
+  text-align: center;
+}
+
+button,
+:where(text-button) {
   background: transparent;
   color: inherit;
   padding: 0;
@@ -158,6 +187,13 @@ button {
   min-width: 44px;
   min-height: 44px;
   -webkit-tap-highlight-color: transparent;
+}
+
+:where(#board, #actions, footer, .comparison-moves) button,
+:where(#roswitha, #share-finish, #share-saved, form button) {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 footer button {
@@ -214,11 +250,11 @@ dialog {
   margin: min(1rem, 2dvh) 0;
 }
 
-dialog:where(#today-dialog) button {
+dialog:where(#today-dialog) text-button {
   width: 100%;
 }
 
-dialog:where(#load-error, #today-dialog) button {
+dialog:where(#load-error, #today-dialog) text-button {
   text-decoration: underline;
 }
 
@@ -260,27 +296,44 @@ form button {
   font-size: 1.5rem;
 }
 
-button:disabled {
+button:disabled,
+text-button[disabled] {
   opacity: 0.36;
   cursor: default;
 }
 
-button:focus-visible {
+button:focus-visible,
+text-button:focus-visible {
   outline: 3px solid var(--night);
 }
 
 #entry .feedback {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.1em 0.45em;
+  white-space: normal;
+  line-height: 1;
+  word-spacing: 0.2em;
   /* Keep MINDESTENS VIER together even at enlarged text sizes. */
   font-size: min(var(--notice-size), 9cqw);
 }
 
+/* Match the paths' 28-unit advance and 5-unit overhang in a 39-unit line. */
+:where(.feedback) span {
+  position: relative;
+  white-space: nowrap;
+  font-family: monospace;
+  font-size: 1em;
+  letter-spacing: calc(28em / 39 - 1ch);
+  padding-inline-end: calc(5em / 39);
+  color: transparent;
+  text-shadow: none;
+}
+
 .feedback svg {
-  flex: none;
-  width: auto;
+  position: absolute;
+  left: 0;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--ink);
+  width: 100%;
   height: 1em;
   stroke: currentColor;
   stroke-width: 4;
@@ -295,7 +348,7 @@ button:focus-visible {
 }
 
 #draft > svg {
-  height: max(50px, 1.5 * var(--draft-size));
+  height: var(--ink-height);
   stroke-width: 4.7;
 }
 
@@ -510,6 +563,8 @@ button:focus-visible {
 }
 
 .spoken {
+  -webkit-user-select: none;
+  user-select: none;
   position: absolute;
   height: 1px;
   width: 1px;

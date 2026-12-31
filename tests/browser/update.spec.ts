@@ -11,6 +11,7 @@ import { dailyExamples, exampleGame } from "../daily-examples.ts";
 import {
   button,
   denyWrites,
+  dragText,
   enter,
   helpButton,
   link,
@@ -216,6 +217,24 @@ test("the offer leaves an open dialog alone and gives the title back", async ({
   await expect(button(page, "Roswitha anstupsen")).toBeFocused();
   await expect(helpButton(page)).toBeVisible();
   expect(await revision(page)).toBe("one");
+});
+
+test("selecting a reload offer keeps it available until a deliberate tap", async ({
+  context,
+  page,
+}) => {
+  const server = await deployments(context);
+  await page.clock.install({ time: monday });
+  await openOffline(page);
+  server.deploy("two");
+  await comeBack(page);
+  const offer = button(page, notice);
+  await dragText(offer, "Version");
+  await page.clock.runFor(11000);
+  await expect(offer).toBeVisible();
+  expect(await revision(page)).toBe("one");
+  await offer.tap();
+  await expect.poll(() => revision(page)).toBe("two");
 });
 
 test("a dismissed offer stays away until the player returns again", async ({

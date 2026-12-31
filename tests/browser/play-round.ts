@@ -1,5 +1,5 @@
 import { gzipSync } from "node:zlib";
-import type { Locator, Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 export const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
@@ -219,4 +219,42 @@ export async function paintedWord(page: Page, time: number) {
       ink: Math.max(-1, ...ink),
     };
   }, png.toString("base64"));
+}
+
+// Measure the requested characters, including wrapped lines and accented
+// letters. Only the pointer creates or changes the browser selection.
+export async function dragText(target: Locator, text: string) {
+  await target.scrollIntoViewIfNeeded();
+  const { start, end } = await target.evaluate((node, text) => {
+    const offset = node.textContent?.indexOf(text) ?? -1;
+    if (offset === -1) throw new Error(`Missing text: ${text}`);
+    function edge(index: number, last: boolean) {
+      const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+      for (let part = walker.nextNode(); part; part = walker.nextNode()) {
+        const length = part.textContent?.length ?? 0;
+        if (index < length) {
+          const range = document.createRange();
+          range.setStart(part, index);
+          range.setEnd(part, index + 1);
+          const box = range.getBoundingClientRect();
+          return {
+            x: last ? box.right - 1 : box.left + 1,
+            y: box.top + box.height / 2,
+          };
+        }
+        index -= length;
+      }
+      throw new Error("Missing letter");
+    }
+    return {
+      start: edge(offset, false),
+      end: edge(offset + text.length - 1, true),
+    };
+  }, text);
+  const page = target.page();
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y, { steps: 10 });
+  await page.mouse.up();
+  expect(await page.evaluate(() => getSelection()?.toString())).toBe(text);
 }

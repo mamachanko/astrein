@@ -34,6 +34,20 @@ h1 {
   position: relative;
 }
 
+#wordmark {
+  display: block;
+  position: relative;
+}
+
+#wordmark span {
+  position: absolute;
+  inset: 0;
+  align-content: center;
+  font: 22cqw/1 monospace;
+  text-align: center;
+  color: transparent;
+}
+
 #help-cue {
   display: none;
   position: absolute;
@@ -54,7 +68,7 @@ h1 {
 }
 
 @media (hover: hover) {
-  #help:enabled:hover #help-cue {
+  #help:hover #help-cue {
     display: block;
   }
 }

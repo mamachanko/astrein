@@ -28,13 +28,6 @@ export const glyphs: Record<string, string> = {
   Z: "M6 8H25L6 31H25",
 };
 
-export function spoken(text: string) {
-  const span = document.createElement("span");
-  span.className = "spoken";
-  span.textContent = text;
-  return span;
-}
-
 export function drawWord(
   word: string,
   position: (index: number, length: number) => string,
@@ -69,5 +62,12 @@ export function showFeedback(status: HTMLElement, text: string) {
     status.textContent = text;
     return;
   }
-  status.replaceChildren(spoken(text), ...words.map(feedbackWord));
+  status.replaceChildren();
+  for (const word of text.split(" ")) {
+    if (status.childElementCount) status.append(" ");
+    const spelling = document.createElement("span");
+    spelling.textContent = word;
+    spelling.append(feedbackWord(word.toUpperCase()));
+    status.append(spelling);
+  }
 }

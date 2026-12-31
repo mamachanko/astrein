@@ -497,7 +497,7 @@ test("keep a completed day from before the update when the corpus changes", asyn
       const y = text.top + text.height / 2;
       // Hit-test a 44px square around the text, just inside its edges.
       const offsets = [-21.9, 0, 21.9];
-      const button = node.closest("button");
+      const button = node.closest('[role="button"]');
       const touchAreaIsClear = offsets.every((dx) =>
         offsets.every((dy) =>
           button?.contains(document.elementFromPoint(x + dx, y + dy)),

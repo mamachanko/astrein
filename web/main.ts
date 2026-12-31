@@ -49,7 +49,7 @@ export async function dailyGame(message: HTMLElement) {
       retry.oncancel = (event) => event.preventDefault();
       retry.showModal();
       await new Promise<void>((resolve) => {
-        element("button", retry).onclick = () => resolve();
+        element("text-button", retry).onclick = () => resolve();
       });
       retry.close();
     }

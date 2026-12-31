@@ -1,4 +1,4 @@
-import { drawWord, spoken } from "./lettering.ts";
+import { drawWord } from "./lettering.ts";
 
 export type DraftSource = "input" | "restore";
 
@@ -49,10 +49,14 @@ export function setupDraft(draft: HTMLElement, center: string) {
       : [];
 
     const svg = drawWord(word, highArc, center);
-    draft.replaceChildren(spoken(word), svg);
+    const text = document.createElement("span");
+    text.className = "draft-text";
+    text.textContent = word;
+    draft.replaceChildren(text, svg);
     // Center the rotated ink, leaving room for square caps at both ends.
     const { x, y, width, height } = svg.getBBox();
     const frameHeight = Math.max(54, height + 16);
+    text.style.setProperty("--aspect", String((width + 8) / frameHeight));
     svg.setAttribute(
       "viewBox",
       `${x - 4} ${y + (height - frameHeight) / 2} ${width + 8} ${frameHeight}`,
