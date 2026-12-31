@@ -81,7 +81,10 @@ test("review the complete result offline without disturbing today's draft", asyn
   await expect(solution.getByRole("listitem").first()).toHaveText(
     "WARTENS+1010",
   );
-  await expect(solution.getByLabel("Isogramm")).toHaveCount(1);
+  await expect(solution.getByRole("img", { name: "Isogramm" })).toHaveCount(1);
+  await expect(
+    result.getByRole("link", { name: /WARTENS.*Duden/ }),
+  ).toHaveCount(2);
   const rows = result
     .getByRole("list", { name: "Deine Wörter" })
     .getByRole("listitem");
@@ -548,6 +551,12 @@ test("an older result keeps its words and share action without inventing an opti
       .getByText("Deine Wörter", { exact: true })
       .tap();
     await expect(view.getByRole("listitem").last()).toHaveText("WARTENS+1080");
+    await expect(
+      view.getByRole("link", { name: /WARTENS.*Duden/ }),
+    ).toHaveAttribute(
+      "href",
+      "https://www.duden.de/suchen/dudenonline/wartens",
+    );
     const duration = view.getByRole("button", {
       name: "Spielverlauf, 7 Minuten",
     });

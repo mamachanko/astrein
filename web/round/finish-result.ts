@@ -9,7 +9,6 @@ import { finishColumn } from "./comparison.ts";
 import {
   element,
   eventSummary,
-  findRow,
   isogramLabel,
   moveNames,
   spelledWord,
@@ -119,6 +118,16 @@ function setExpanded(
   for (const panel of panels) panel.hidden = !expanded;
 }
 
+function isogramLink(word: string, center: string) {
+  const link = document.createElement("a");
+  link.href = `https://www.duden.de/suchen/dudenonline/${word.toLowerCase()}`;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.ariaLabel = `${word}, Isogramm, im Duden suchen (neuer Tab)`;
+  link.append(spelledWord(word, center, true));
+  return link;
+}
+
 function scoreList(
   label: string,
   answers: readonly ResultAnswer[],
@@ -131,10 +140,17 @@ function scoreList(
   list.className = "comparison-words";
   let score = 0;
   for (const answer of answers) {
-    const row = findRow(answer, center, answer.isogram);
+    const row = document.createElement("li");
     const word = document.createElement("div");
     word.className = "comparison-word";
-    word.append(...row.childNodes);
+    const points = document.createElement("span");
+    points.textContent = `+${answer.points}`;
+    word.append(
+      answer.isogram
+        ? isogramLink(answer.word, center)
+        : spelledWord(answer.word, center, false),
+      points,
+    );
 
     score += answer.points;
     const running = document.createElement("div");
@@ -174,7 +190,7 @@ function otherIsograms(
   list.ariaLabel = label;
   for (const word of words) {
     const row = document.createElement("li");
-    row.append(spelledWord(word, center, true));
+    row.append(isogramLink(word, center));
     list.append(row);
   }
   section.append(heading, list);
