@@ -133,9 +133,29 @@
   gap: 0 0.3em;
 }
 
-.comparison-word > div {
+.comparison-word > div,
+.comparison-columns a {
   min-width: 0;
   font-weight: 600;
+}
+
+.comparison-columns a {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  color: inherit;
+  text-decoration: underline dotted 1.5px;
+  text-underline-offset: 0.22em;
+}
+
+.comparison-columns a:is(:hover, :focus-visible) {
+  text-decoration-style: solid;
+}
+
+.comparison-columns a:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 1px;
+  border-radius: 4px;
 }
 
 .comparison-word > span,

@@ -188,6 +188,7 @@ test("keyboard users can read played words first and cover the example without c
   );
   await expect(optimal.getByRole("listitem").first()).toContainText("+14");
   await expect(optimal.getByLabel("Isogramm")).toHaveCount(2);
+  await expect(main.getByRole("link", { name: /Duden/ })).toHaveCount(0);
   await page.keyboard.press("Enter");
   await expect(column).toContainText("Erst nach dem Aufdecken");
   await expect(optimal).toHaveCount(0);

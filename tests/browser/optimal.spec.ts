@@ -14,6 +14,11 @@ test.skip(
 );
 test.use({ hasTouch: true, reducedMotion: "reduce", serviceWorkers: "block" });
 
+const lookup = (word: string) => ({
+  name: `${word}, Isogramm, im Duden suchen (neuer Tab)`,
+  exact: true,
+});
+
 const high = [
   "STRASSENRENNEN",
   "WASSERSTRASSE",
@@ -42,6 +47,11 @@ test("finish against the original dictionary after a download and Berlin midnigh
   corpus = original.slice(1);
   await page.reload();
   for (const word of [...high, "WARTENS"]) await submit(page, word);
+  await button(page, "6 Wörter").tap();
+  const finds = page.getByRole("list", { name: "Gefundene Wörter" });
+  await expect(finds).toContainText("WARTENS");
+  await expect(finds.getByRole("link")).toHaveCount(0);
+  await button(page, "Zurück zum Spiel").tap();
   await expect(page.getByText("Optimum")).toHaveCount(0);
   await expect(button(page, "Wörter vergleichen")).toHaveCount(0);
   await page.clock.setFixedTime(new Date("2026-03-30T22:01:00Z"));
@@ -54,13 +64,94 @@ test("finish against the original dictionary after a download and Berlin midnigh
     await expect(column).toContainText(/7\s*Wörter\s*81 Punkte/);
   }
   await expect(button(page, "Ergebnis teilen")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Duden/ })).toHaveCount(0);
   await button(page, "Wörter vergleichen").tap();
   const solution = page.getByRole("list", { name: "Optimale Lösung" });
+  const played = page.getByRole("list", { name: "Deine Wörter" });
+  for (const list of [played, solution]) {
+    await expect(list.getByRole("link")).toHaveCount(2);
+    for (const word of ["WARTENS", "WARNEST"]) {
+      const link = list.getByRole("link", lookup(word));
+      await expect(link).toHaveText(word);
+      await expect(link.getByRole("img", { name: "Isogramm" })).toBeVisible();
+    }
+  }
+  await expect(played.getByRole("listitem").first()).toHaveText(
+    "STERNWARTE+1010",
+  );
   await expect(solution.getByRole("listitem")).toHaveText(
     optimalRows.map((row, i) => row + [14, 27, 39, 51, 61, 71, 81][i]),
   );
   // It holds both isograms, so none are left to list.
   await expect(page.getByRole("list", { name: /Isogramm/ })).toHaveCount(0);
+});
+
+test("look up PHOENIX only on activation and return to the same word", async ({
+  page,
+  context,
+  browserName,
+}) => {
+  const searches: { url: string; referer?: string }[] = [];
+  await context.route(/https?:\/\/([\w-]+\.)*duden\.de\//, (route) => {
+    const request = route.request();
+    searches.push({ url: request.url(), referer: request.headers().referer });
+    return route.fulfill({ contentType: "text/html", body: "Keine Treffer" });
+  });
+  const corpus = [16, 17, 18, 19].map((length) => "O".repeat(length));
+  corpus.push("PHOENIX");
+  await page.route("**/game.json", (route) =>
+    route.fulfill({
+      json: {
+        ...exampleGame(dailyExamples[1]),
+        pool: [{ letters: "EHINOPX", center: "O" }],
+        corpus,
+      },
+    }),
+  );
+  await page.goto("/");
+  for (const word of corpus) await submit(page, word, "O");
+  const toggle = button(page, "Wörter vergleichen");
+  const links = page.getByRole("link", lookup("PHOENIX"));
+  const tabKey =
+    browserName === "webkit" && process.platform === "darwin"
+      ? "Alt+Tab"
+      : "Tab";
+  await toggle.press("Enter");
+  await expect(links).toHaveCount(2);
+  await toggle.press("Enter");
+  await expect(links).toHaveCount(0);
+  await page.keyboard.press(tabKey);
+  await expect(button(page, "Ergebnis teilen")).toBeFocused();
+  await toggle.press("Enter");
+  await page.keyboard.press(tabKey);
+  const word = links.first();
+  await expect(word).toBeFocused();
+  await expect(word).toBeInViewport({ ratio: 1 });
+  expect(searches).toEqual([]);
+  const position = await word.boundingBox();
+  expect(position?.height).toBeGreaterThanOrEqual(24);
+  const mark = word.getByRole("img", { name: "Isogramm" });
+  for (const activate of [
+    () => page.keyboard.press("Enter"),
+    () => word.tap(),
+    () => mark.tap(),
+  ]) {
+    const opened = context.waitForEvent("page");
+    await activate();
+    const tab = await opened;
+    await expect(tab.getByText("Keine Treffer")).toBeVisible();
+    expect(await tab.evaluate(() => window.opener)).toBeNull();
+    expect(context.pages()).toHaveLength(2);
+    expect(searches.splice(0)).toEqual([
+      {
+        url: "https://www.duden.de/suchen/dudenonline/phoenix",
+        referer: undefined,
+      },
+    ]);
+    await tab.close();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(await word.boundingBox()).toEqual(position);
+  }
 });
 
 test("compare both word lists after missing the optimum by one point", async ({
@@ -186,6 +277,8 @@ test("isograms missing from the optimum follow it and stay with the saved result
   // The player found WRASTEN, but the optimum does without it.
   await expect(others.getByRole("listitem")).toHaveText(["WENSTAR", "WRASTEN"]);
   await expect(others.getByRole("img", { name: "Isogramm" })).toHaveCount(2);
+  await expect(others.getByRole("link", lookup("WENSTAR"))).toBeVisible();
+  await expect(page.getByRole("link", lookup("WRASTEN"))).toHaveCount(2);
   await expect(page.getByText("Weitere Isogramme je +10")).toBeVisible();
   await expect(
     page.getByRole("list", { name: "Optimale Lösung" }).getByRole("listitem"),
@@ -211,6 +304,17 @@ test("isograms missing from the optimum follow it and stay with the saved result
   await page.reload();
   const history = await openHistory(page);
   await history.getByRole("button", { name: comparison }).tap();
+  for (const [list, word, term] of [
+    ["Deine Wörter", "WRASTEN", "wrasten"],
+    ["Optimale Lösung", "STRAWEN", "strawen"],
+    ["Weitere Isogramme", "WENSTAR", "wenstar"],
+  ]) {
+    const saved = history.getByRole("list", { name: list });
+    await expect(saved.getByRole("link", lookup(word))).toHaveAttribute(
+      "href",
+      `https://www.duden.de/suchen/dudenonline/${term}`,
+    );
+  }
   await expect(
     history
       .getByRole("list", { name: "Weitere Isogramme" })
