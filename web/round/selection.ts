@@ -31,20 +31,40 @@ export function textButton(label: string) {
   return button;
 }
 
-// A drag may still end in a click. Compare the endpoints at release,
-// before a tap's default focus change adjusts an existing selection.
-function selection() {
-  const range = getSelection();
-  if (!range || range.isCollapsed) return;
-  return [
-    range.anchorNode,
-    range.anchorOffset,
-    range.focusNode,
-    range.focusOffset,
-  ];
+// Native rich copy would carry the lookup URL or the transparent ink
+// of the text laid over drawn letters. Only intervene on the user's Copy.
+document.addEventListener("copy", (event) => {
+  const selection = getSelection();
+  if (!event.clipboardData || !selection || selection.isCollapsed) return;
+  for (const element of document.querySelectorAll(
+    "#wordmark, a:has(.isogram), .draft-text, .feedback span",
+  )) {
+    if (!selection.containsNode(element, true)) continue;
+    event.clipboardData.setData("text/plain", selection.toString());
+    event.preventDefault();
+    return;
+  }
+});
+
+function selectionEndpoints() {
+  const selection = getSelection();
+  if (!selection || selection.isCollapsed) return;
+  const { anchorNode, anchorOffset, focusNode, focusOffset } = selection;
+  return { anchorNode, anchorOffset, focusNode, focusOffset };
 }
 
-let selecting = false;
+function selectedSince(before: ReturnType<typeof selectionEndpoints>) {
+  const after = selectionEndpoints();
+  if (!after) return false;
+  return (
+    after.anchorNode !== before?.anchorNode ||
+    after.anchorOffset !== before.anchorOffset ||
+    after.focusNode !== before.focusNode ||
+    after.focusOffset !== before.focusOffset
+  );
+}
+
+let suppressPointerClick = false;
 document.addEventListener("pointerdown", (press) => {
   if (
     press.button !== 0 ||
@@ -52,12 +72,21 @@ document.addEventListener("pointerdown", (press) => {
     !(press.target instanceof Element)
   )
     return;
-  selecting = false;
+  suppressPointerClick = false;
   const control = press.target.closest(
     "text-button, summary, a, .comparison-header",
   );
   if (!control) return;
-  const before = selection();
+  // A mouse drag over selected text can drag the old range instead of
+  // selecting it again. Leave Shift extensions and touch handles alone.
+  const selection = getSelection();
+  if (
+    press.pointerType === "mouse" &&
+    !press.shiftKey &&
+    selection?.containsNode(control, true)
+  )
+    selection.removeAllRanges();
+  const before = selectionEndpoints();
   const events = new AbortController();
   const options = { signal: events.signal };
   const restore = allowLinkSelection(control);
@@ -69,12 +98,11 @@ document.addEventListener("pointerdown", (press) => {
     "pointerup",
     (event) => {
       if (event.pointerId !== press.pointerId) return;
-      const after = selection();
       // Some browsers still synthesize a click after a long touch.
-      selecting =
+      suppressPointerClick =
         (press.pointerType === "touch" &&
           event.timeStamp - press.timeStamp >= 500) ||
-        Boolean(after?.some((part, index) => part !== before?.[index]));
+        selectedSince(before);
       release();
     },
     options,
@@ -89,7 +117,7 @@ document.addEventListener(
     if (!(event.target instanceof Element)) return;
     if (
       event.target.closest("text-button[disabled]") ||
-      (event.detail && selecting)
+      (event.detail && suppressPointerClick)
     ) {
       event.preventDefault();
       event.stopPropagation();

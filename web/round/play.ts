@@ -8,7 +8,7 @@ import {
 } from "../../rules/round.ts";
 import { setupBackspace } from "./backspace.ts";
 import { setupCheck } from "./check.ts";
-import { offerToday } from "./daily-game.ts";
+import { onPuzzleEnd } from "./daily-game.ts";
 import { canAnimateDraft, type DraftSource, setupDraft } from "./draft.ts";
 import { playFinish } from "./finish.ts";
 import { showFinish, showSavedFinish } from "./finish-result.ts";
@@ -190,7 +190,9 @@ function showRound() {
 if (game) {
   const today = element("#today");
   const prompt = element<HTMLDialogElement>("#today-dialog");
-  offerToday(game.date, today);
+  onPuzzleEnd(game.date, () => {
+    today.hidden = false;
+  });
   today.onclick = (event) => {
     if (round.finished || (!word && !round.answers.length))
       return location.reload();
@@ -324,19 +326,23 @@ function offerHistory() {
   };
 }
 
+const reloadMargin = 60000;
 function offerVersion() {
   // A reload would lose an unsaved round or open the next day's puzzle. The
   // new page may take a moment to read the date.
   const safe = () =>
     !warning.textContent &&
-    berlinDate(new Date(Date.now() + 60000)) === daily?.date;
+    berlinDate(new Date(Date.now() + reloadMargin)) === daily?.date;
   if (!safe()) return;
   roswitha.offer("Neue Version da!", "Neu laden", () => {
     if (safe()) reload();
   });
 }
 
-if (daily) void prepareOffline(element("#offline"), offerVersion);
+if (daily) {
+  onPuzzleEnd(daily.date, roswitha.dismissOffer, reloadMargin);
+  void prepareOffline(element("#offline"), offerVersion);
+}
 element("#required-letter").textContent =
   `Das rote ${round.puzzle.center} muss dabei sein.`;
 help.onclick = (event) => {

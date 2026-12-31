@@ -54,12 +54,15 @@ up to 30 seconds while the player starts. Opening the game again or
 reconnecting replaces a download that may have stalled. Once a new version is
 ready in an open game, Roswitha says **Neue Version da!** beside a reload icon
 and the player decides when to tap it. The offer goes away with the next letter
-or after ten seconds and comes back when the player returns or a newer version
+or after ten seconds. Pressing or selecting the wording holds the offer open.
+The ten seconds start again when the player releases the press and clears the
+selection. The offer can return when the player comes back or a newer version
 is ready.
-It stays away while the round is not saved. It also stays away from the last
-minute of the round’s **puzzle date** on, because a reload would then open the
-next puzzle and lose an unfinished round. A shared result shows the same offer
-above the page to someone who already plays.
+
+It stays away while the round is not saved. Even a selected offer disappears
+at the start of the last minute of the round’s **puzzle date** and stays away.
+A reload could then open the next puzzle and lose an unfinished round. A shared
+result shows the same offer above the page to someone who already plays.
 
 Once the update succeeds, a new draw uses the new pool. A started round
 keeps its original board and solutions, including after a restore.
