@@ -49,11 +49,18 @@ export function spelledWord(
   return spelling;
 }
 
+export function pointsSpan(value: number) {
+  const points = document.createElement("span");
+  points.textContent = `+${value}`;
+  return points;
+}
+
 export function findRow(answer: Answer, center: string, markIsogram = false) {
   const row = document.createElement("li");
-  const points = document.createElement("span");
-  points.textContent = `+${answer.points}`;
-  row.append(spelledWord(answer.word, center, markIsogram), points);
+  row.append(
+    spelledWord(answer.word, center, markIsogram),
+    pointsSpan(answer.points),
+  );
   return row;
 }
 

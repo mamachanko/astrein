@@ -141,9 +141,29 @@ export function openDaily(data: PuzzleData, nativePromptOpen: () => boolean) {
   function stale() {
     return latest !== storedGame(latest) || (!result && readResult(date));
   }
+  let followingLookup = false;
+  document.addEventListener("click", (event) => {
+    followingLookup =
+      !event.defaultPrevented &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      event.target instanceof Element &&
+      !!event.target.closest('a[href^="https://www.duden.de/"]');
+  });
+  // The new tab may have opened in the background.
+  for (const event of ["keydown", "pointerdown", "wheel"])
+    document.addEventListener(event, () => {
+      followingLookup = false;
+    });
   function onReturn() {
     if (document.visibilityState !== "visible") return;
-    if (date !== berlinDate(new Date()) || stale()) location.reload();
+    if (stale() || (!followingLookup && date !== berlinDate(new Date())))
+      location.reload();
+    if (followingLookup) {
+      // Visibility and focus can both report the same return, in either order.
+      followingLookup = false;
+      window.removeEventListener("focus", onReturn);
+    }
   }
   // A native prompt can settle before focus or visibility returns. Check
   // what took the player away while the request is still in progress.

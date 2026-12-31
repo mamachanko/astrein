@@ -5,7 +5,9 @@ import {
   comparisonLines,
   openHistory,
   optimalRows,
+  pressTab,
   submit,
+  switchApp,
 } from "./play-round.ts";
 
 test.skip(
@@ -99,6 +101,8 @@ test("look up PHOENIX only on activation and return to the same word", async ({
   });
   const corpus = [16, 17, 18, 19].map((length) => "O".repeat(length));
   corpus.push("PHOENIX");
+  await page.clock.install({ time: new Date("2026-03-30T21:59:00Z") });
+  await page.clock.pauseAt(new Date("2026-03-30T21:59:59Z"));
   await page.route("**/game.json", (route) =>
     route.fulfill({
       json: {
@@ -112,18 +116,14 @@ test("look up PHOENIX only on activation and return to the same word", async ({
   for (const word of corpus) await submit(page, word, "O");
   const toggle = button(page, "Wörter vergleichen");
   const links = page.getByRole("link", lookup("PHOENIX"));
-  const tabKey =
-    browserName === "webkit" && process.platform === "darwin"
-      ? "Alt+Tab"
-      : "Tab";
   await toggle.press("Enter");
   await expect(links).toHaveCount(2);
   await toggle.press("Enter");
   await expect(links).toHaveCount(0);
-  await page.keyboard.press(tabKey);
+  await pressTab(page, browserName);
   await expect(button(page, "Ergebnis teilen")).toBeFocused();
   await toggle.press("Enter");
-  await page.keyboard.press(tabKey);
+  await pressTab(page, browserName);
   const word = links.first();
   await expect(word).toBeFocused();
   await expect(word).toBeInViewport({ ratio: 1 });
@@ -148,10 +148,17 @@ test("look up PHOENIX only on activation and return to the same word", async ({
         referer: undefined,
       },
     ]);
+    await page.evaluate(() => window.dispatchEvent(new FocusEvent("blur")));
+    await switchApp(page, "hidden");
+    await page.clock.fastForward(1000);
+    await page.evaluate(() => window.dispatchEvent(new FocusEvent("focus")));
+    await switchApp(page, "visible");
     await tab.close();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(await word.boundingBox()).toEqual(position);
   }
+  await button(page, "Heutiges Rätsel öffnen").tap();
+  await expect(button(page, "Wort prüfen")).toBeVisible();
 });
 
 test("compare both word lists after missing the optimum by one point", async ({

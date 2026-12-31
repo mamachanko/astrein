@@ -8,6 +8,15 @@ export const helpButton = (page: Page) =>
 export const tile = (page: Page, letter: string, center = "S") =>
   button(page, letter === center ? `${center}, Pflichtbuchstabe` : letter);
 
+// On macOS, Option-Tab includes buttons and links in WebKit’s keyboard navigation.
+export function pressTab(page: Page, browserName: string) {
+  return page.keyboard.press(
+    browserName === "webkit" && process.platform === "darwin"
+      ? "Alt+Tab"
+      : "Tab",
+  );
+}
+
 export const pager = (page: Page) => ({
   previous: button(page, "Vorige Seite"),
   next: button(page, "Nächste Seite"),
