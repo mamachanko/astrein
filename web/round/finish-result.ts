@@ -11,6 +11,7 @@ import {
   eventSummary,
   isogramLabel,
   moveNames,
+  pointsSpan,
   spelledWord,
 } from "./view.ts";
 
@@ -143,13 +144,11 @@ function scoreList(
     const row = document.createElement("li");
     const word = document.createElement("div");
     word.className = "comparison-word";
-    const points = document.createElement("span");
-    points.textContent = `+${answer.points}`;
     word.append(
       answer.isogram
         ? isogramLink(answer.word, center)
         : spelledWord(answer.word, center, false),
-      points,
+      pointsSpan(answer.points),
     );
 
     score += answer.points;
@@ -182,8 +181,8 @@ function otherIsograms(
   const section = document.createElement("div");
   section.className = "other-isograms";
   const heading = document.createElement("p");
-  const points = document.createElement("span");
-  points.textContent = `${single ? "" : "je\u00a0"}+${answerPoints(words[0])}`;
+  const points = pointsSpan(answerPoints(words[0]));
+  if (!single) points.prepend("je\u00a0");
   heading.append(label, " ", points);
   const list = document.createElement("ol");
   list.setAttribute("role", "list");

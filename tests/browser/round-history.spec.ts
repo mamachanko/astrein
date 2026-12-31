@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import type { Spielzettel } from "../../rules/spielzettel.ts";
 import { dailyExamples } from "../daily-examples.ts";
 import {
   comparisonSpielzettel,
@@ -16,6 +17,8 @@ import {
   openHistory,
   rowInk,
   submit,
+  switchApp,
+  tile,
 } from "./play-round.ts";
 
 test.use({ reducedMotion: "reduce", timezoneId: "America/Los_Angeles" });
@@ -153,31 +156,102 @@ test("review the complete result offline without disturbing today's draft", asyn
   expect(water.accentedLetters).toBe("SS");
 });
 
+function storeResults(records: Spielzettel[]) {
+  for (const record of records)
+    localStorage.setItem(
+      `astrein.result.${record.date}`,
+      JSON.stringify(record),
+    );
+}
+
+async function lookUpSavedWord(page: Page) {
+  const context = page.context();
+  await context.route("https://www.duden.de/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "WARTENS" }),
+  );
+  await page.clock.setFixedTime(new Date("2026-04-10T21:59:59Z"));
+  await page.addInitScript(storeResults, [
+    comparisonSpielzettel,
+    { ...olderDictionarySpielzettel, date: "2026-04-09" },
+  ]);
+  await page.goto("/?daily");
+  const history = await openHistory(page);
+  const date = history.getByRole("combobox");
+  await date.selectOption("30.03.2026");
+  const toggle = history.getByRole("button", { name: "Wörter vergleichen" });
+  await toggle.tap();
+  const word = history
+    .getByRole("list", { name: "Deine Wörter" })
+    .getByRole("link", { name: /WARTENS.*Duden/ });
+  await word.scrollIntoViewIfNeeded();
+  const position = await word.boundingBox();
+  const opened = context.waitForEvent("page");
+  await word.tap();
+  const tab = await opened;
+  await expect(tab.getByText("WARTENS")).toBeVisible();
+  return { tab, date, toggle, word, position };
+}
+
+test("returning from Duden after Berlin midnight keeps the selected result in place", async ({
+  page,
+}) => {
+  const { tab, date, toggle, word, position } = await lookUpSavedWord(page);
+  await page.evaluate(() => window.dispatchEvent(new FocusEvent("blur")));
+  await switchApp(page, "hidden");
+  await page.clock.setFixedTime(new Date("2026-04-10T22:00:00Z"));
+  await switchApp(page, "visible");
+  await page.evaluate(() => window.dispatchEvent(new FocusEvent("focus")));
+  await tab.close();
+  await expect(date).toHaveValue("30.03.2026");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  expect(await word.boundingBox()).toEqual(position);
+
+  await switchApp(page, "hidden");
+  await switchApp(page, "visible");
+  await expect(tile(page, "H", "H")).toBeVisible();
+});
+
+test("continuing in Astrein after opening a background lookup allows normal rollover", async ({
+  page,
+}) => {
+  const { tab } = await lookUpSavedWord(page);
+  await page.keyboard.press("Escape");
+  await switchApp(page, "hidden");
+  await page.clock.setFixedTime(new Date("2026-04-10T22:00:00Z"));
+  await switchApp(page, "visible");
+  await expect(tile(page, "H", "H")).toBeVisible();
+  await tab.close();
+});
+
+test("returning from Duden picks up a draft changed in another tab", async ({
+  page,
+  context,
+}) => {
+  const { tab } = await lookUpSavedWord(page);
+  await switchApp(page, "hidden");
+  const other = await context.newPage();
+  await other.goto("/?daily");
+  await enter(other, "STER");
+  await switchApp(page, "visible");
+  await expect(page.getByText("STER", { exact: true })).toBeVisible();
+  await tab.close();
+});
+
 test("history fits both scores, long words and many shuffles at 200% text", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.clock.setFixedTime(new Date(dailyExamples[1].instant));
-  await page.addInitScript(
-    (records) => {
-      for (const record of records) {
-        localStorage.setItem(
-          `astrein.result.${record.date}`,
-          JSON.stringify(record),
-        );
-      }
-    },
-    [
-      {
-        ...comparisonSpielzettel,
-        details: {
-          minutes: 7,
-          events: "M".repeat(22) + comparisonSpielzettel.details.events,
-        },
+  await page.addInitScript(storeResults, [
+    {
+      ...comparisonSpielzettel,
+      details: {
+        minutes: 7,
+        events: "M".repeat(22) + comparisonSpielzettel.details.events,
       },
-      { ...olderDictionarySpielzettel, date: "2026-03-29" },
-    ],
-  );
+    },
+    { ...olderDictionarySpielzettel, date: "2026-03-29" },
+  ]);
   await page.goto("/?daily");
   await page.addStyleTag({ content: ":root {font-size: 200%}" });
   const history = await openHistory(page);

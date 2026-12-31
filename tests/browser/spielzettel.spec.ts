@@ -4,7 +4,7 @@ import {
   sampleSpielzettel as sample,
 } from "../spielzettel.ts";
 import { dailyExamples, exampleGame } from "../daily-examples.ts";
-import { button, enter, link, submit } from "./play-round.ts";
+import { button, enter, link, pressTab, submit } from "./play-round.ts";
 
 test.use({ hasTouch: true });
 
@@ -166,12 +166,7 @@ test("keyboard users can read played words first and cover the example without c
   const spoilers = /STRASSENRENNEN|7\s*Wörter|81 Punkte|2 Isogramme/;
   expect(await main.ariaSnapshot()).not.toMatch(spoilers);
   await expect(optimal).toHaveCount(0);
-  // On macOS, Option-Tab includes buttons in WebKit’s keyboard navigation.
-  await page.keyboard.press(
-    browserName === "webkit" && process.platform === "darwin"
-      ? "Alt+Tab"
-      : "Tab",
-  );
+  await pressTab(page, browserName);
   await expect(button(page, "Optimale Lösung")).toBeFocused();
   await page.keyboard.press("Space");
   await expect(button(page, "Optimale Lösung")).toHaveAttribute(
