@@ -42,6 +42,10 @@
   text-wrap: balance;
 }
 
+#shared .version {
+  margin: 0;
+}
+
 #shared #isograms {
   font-weight: 650;
 }

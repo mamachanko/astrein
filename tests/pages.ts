@@ -14,3 +14,14 @@ export function expectedRevision() {
     execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim()
   );
 }
+
+export function expectedVersion() {
+  const commit = expectedRevision().slice(0, 7);
+  // The public site only ever serves rollouts.
+  if (process.env.ASTREIN_ROLLOUT !== "1" && process.env.ASTREIN_LIVE !== "1")
+    return `Testversion · ${commit}`;
+  const log = execFileSync("git", ["log", "--first-parent", "--format=%H"], {
+    encoding: "utf8",
+  });
+  return `Version ${log.trim().split("\n").length} · ${commit}`;
+}
