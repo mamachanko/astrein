@@ -23,8 +23,8 @@ Two files travel together.
   evidence manifest and policy. The manifest digest covers the parsed
   [linguistic.json](linguistic.json) serialized with `JSON.stringify`. The
   policy digest covers the JSON array of the LF-normalized source texts of
-  `linguistic.ts` and `policy.ts`, in that order. Even a formatting change
-  to those files requires review.
+  `linguistic.ts`, `policy.ts` and `adjectives.ts`, in that order. Even a
+  formatting change to those files requires review.
 - `selection.bin` contains two consecutive bit masks. The first selects
   playable spellings in the verified union's A–Z order. The second selects
   supported sets in order of first appearance among surviving isograms,
@@ -38,8 +38,10 @@ and supported-set arrays and the ordered eligible pairs. Each digest uses
 `JSON.stringify`. The comparison filters its inclusive pool for supported
 sets after qualification. The builder applies the support requirement
 during qualification. A mismatch stops resolution without printing examples.
-The initial release has 206,311 spellings, 3,395 supported sets before
-qualification and 9,121 eligible pairs across 1,848 sets.
+The [adjective review](#adjective-families) reduced the initial 206,311
+spellings to 205,870 before community additions and exclusions. The 3,395
+supported sets before qualification and the 9,121 eligible pairs across
+1,848 sets stayed the same.
 
 ### Regenerate and review
 
@@ -189,8 +191,9 @@ headwords behind them in `interpretations`.
 
 Each partition uses the untrimmed spelling count as its denominator. One
 accepted reading wins across all original forms and dictionaries. Without
-one, any remaining uncertainty keeps the spelling provisional. Only
-spellings with exclusively excluded readings are lost.
+one, any remaining uncertainty keeps the spelling provisional. When there
+are no readings, both trims check [adjective families](#adjective-families)
+before keeping a spelling as provisional.
 
 - Keep nominative nouns, including plurals and established substantivised
   forms, infinitives, base adjectives, comparatives, the superlative with
@@ -227,6 +230,39 @@ because of the participle policy. Missing evidence and unresolved readings
 remain gaps in both trims. Each loss percentage uses the untrimmed size of
 its own group of common words, very common short words or isograms.
 
+### Adjective families
+
+A player who finds a base adjective can sometimes score repeatedly by
+adding endings. Removing all five endings can also cost players ordinary
+words with the same spelling. In a check of 4,254 comparable families with
+dictionary coverage, only two *-em* forms had an accepted reading, while
+3,166 families had an accepted reading for at least one ending. This is
+why the automatic rule covers only *-em*. It can still miss a genuine word.
+
+The [family check](../tools/corpus/adjectives.ts) requires all of the following.
+
+- One list (`enz` or `letterpress`) contains the lowercase base and all five
+  forms with *-e*, *-em*, *-en*, *-er* and *-es*.
+- All six spellings fit the game, have no dictionary readings and each
+  comes from a single original spelling across all inputs after NFC
+  normalization. A second capitalization or umlaut spelling stops the check.
+- No inflected form is itself a base of another complete family or an
+  OpenThesaurus entry. Neither list shows any of the comparison forms
+  checked in the code, even among words outside the game's letter limits.
+
+Keep the base. Exclude all five endings only for a separately reviewed
+base, currently [*zonar*](https://www.verbformen.de/deklination/adjektive/zonar.htm).
+The declension table lists all five forms and rules out a comparative,
+so *zonarer* has no competing comparative use. Record the lowercase
+base, reason and supporting source in `adjectives.ts`,
+then [regenerate and review](#regenerate-and-review). The same checks apply
+to reviewed bases, so new evidence can suspend the entire inference.
+
+The dictionary gap stays visible in `coverage`. Of 49,083 spellings with
+no readings, 441 now count under `excludedByReason.inferredAdjectiveEnding`
+and 48,642 remain provisional. A private lookup shows the inferred base
+in `lookup.inferredAdjective` and the decision in `lookup.interpretations`.
+
 ### Compare puzzle supply
 
 With evidence, `puzzles.pools` counts eligible letter sets and pairs for
@@ -252,7 +288,7 @@ support matters only when the destination applies the trial.
 
 ### Reproduce the impact report
 
-The [published measurements](../docs/corpus-impact.md) used the comparison
+The [original measurements](../docs/corpus-impact.md) used the comparison
 at `dc5b00af8d95d296f1167142cdcefdb653cd24a7`, Node 24.24.0 and npm 11.21.3.
 Use that revision's [source pins](sources.json), maintained additions,
 [frequency settings](eligibility.json) and [evidence pins](linguistic.json).
@@ -266,9 +302,10 @@ Install dependencies once with `npm ci`. Use the verified private snapshot
 or [generate it from the pinned archives](#measure-linguistic-coverage).
 Keep the archives, readings and any individual lookups outside the checkout.
 Historical Wortagon material stays private and is never needed.
-From the current checkout with the same pins, run offline in a shell with
-`shasum` and `cmp`. This checks the selected download and prints the digest
-of the original report without exposing spellings or pairs.
+Run offline in a shell with `shasum` and `cmp`. This checks the selected
+download and prints report digests with and without the selection field.
+Use revision `c06cbcc` to reproduce the adoption results before the
+adjective review.
 
 ```sh
 set -e
@@ -302,11 +339,13 @@ console.log(hash("sha256", JSON.stringify(original, null, 2) + "\n"));
 JS
 ```
 
-The adoption replay matched byte for byte, with report SHA-256
+The adjective review produced report SHA-256
+`09fcc91301076d279d3e54010e0c5983ed4c7debb3c3652b569e1fee02a4594f`.
+The earlier adoption replay matched byte for byte, with report SHA-256
 `eb96d36f42a123196da3bc0b9cb91e8551a7f9a1938525cff9a7105b04a4ee86`.
 The original report had SHA-256
 `b186e52d760976d19bc534b4c4693ffba5c44ea7fce17885035bc40033b03441`.
-The current evidence report adds `inclusiveSelection`. Removing that field
+The adoption report added `inclusiveSelection`. Removing that field
 and writing the JSON with two-space indentation and a final LF reproduces
 the original digest on the same inputs.
 The original build used the baseline. The adoption build matches both
@@ -386,7 +425,7 @@ They never change what a player can submit.
 for each center. A very common short solution counts toward both the common
 point total and the short word count. With minimums of 160 points and five
 words the untrimmed baseline yielded 24,714 pairs. The inclusive trim
-left 15,787, of which 9,121 met the supported-isogram rule. Changing either
+now leaves 15,785, of which 9,121 met the supported-isogram rule. Changing either
 minimum requires a [new selection review](#regenerate-and-review).
 
 Building a pool with the checked-in snapshot works offline.

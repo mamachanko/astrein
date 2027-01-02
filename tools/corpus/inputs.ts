@@ -30,14 +30,14 @@ function* spellings(source: string, input: Buffer) {
 }
 
 export function readInputs(
-  onForm?: (spelling: string, form: string, source: string) => void,
+  onForm?: (spelling: string | undefined, form: string, source: string) => void,
 ) {
   const credits: Record<string, string[]> = {};
   function creditWords(source: string, input: Buffer) {
     for (const line of spellings(source, input)) {
       const word = corpusSpelling(line);
-      if (!word) continue;
       onForm?.(word, line, source);
+      if (!word) continue;
       credits[word] ??= [];
       if (!credits[word].includes(source)) credits[word].push(source);
     }

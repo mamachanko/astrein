@@ -1,9 +1,16 @@
 # What would players lose by trimming word forms?
 
-**Release decision.** New draws use the **Inclusive trial** row below.
-The [daily draw](daily-draw.md) combines the inclusive trim with a supported
-isogram. On these inputs that leaves 206,311 spellings and 9,121 eligible
-puzzles across 1,848 sets. The baseline is the untrimmed source union.
+**Current selection.** The [daily draw](daily-draw.md) uses the **Inclusive
+trial** below with one later [adjective family check](../corpus/README.md#adjective-families).
+That check reduced the reviewed vocabulary from 206,311 to 205,870 spellings.
+All 9,121 eligible puzzles across 1,848 sets stayed in the same order.
+Of the 441 removed spellings, 129 were playable across 891 puzzles.
+Five puzzles now take more words to finish. On another 119, the
+best score fell at the same word count. One more lost an isogram from the
+best finish at the same word count and score.
+
+**Original comparison.** The figures below predate that check. The baseline
+is the untrimmed source union.
 
 **If the aim is fewer finishes built from one word, prefer the inclusive
 trim.** It keeps bare verbal participles playable. On 15,787 puzzles shared

@@ -182,10 +182,13 @@ protection, domain setup and recovery.
 ## Which words and puzzles count?
 
 The game uses the [inclusive selection](corpus/README.md#prepare-the-inclusive-selection).
-One accepted reading keeps a spelling playable. Bare participles and words
-with missing or inconclusive evidence stay in the game. Every new daily
-puzzle has at least one isogram supported as an ordinary nominative noun,
-infinitive or base adjective. Every playable isogram earns ten points.
+One accepted reading keeps a spelling playable. Bare participles and
+uncertain words stay in the game. Where dictionaries have no entry, a
+[complete adjective family](corpus/README.md#adjective-families) can rule
+out a form ending in *-em*. Other endings need individual family review.
+Every new daily puzzle has at least one isogram supported as an ordinary
+nominative noun, infinitive or base adjective. Every playable isogram earns
+ten points.
 
 The [daily draw](docs/daily-draw.md) still requires 160 points from common
 words and five very common short words for the chosen center. The
