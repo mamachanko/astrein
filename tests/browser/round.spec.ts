@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { expectedVersion } from "../pages.ts";
 import {
   button,
   coral,
@@ -488,9 +489,10 @@ test("read the rules and return to the draft with larger text", async ({
   await expect(dialog).toContainText("80 Punkte");
   await expect(dialog).toContainText("Isogramm");
   await expect(dialog).toContainText("ß");
+  await expect(dialog).toContainText("Beim Neuladen beginnt");
   await dialog.hover();
   await page.mouse.wheel(0, 10000);
-  const end = dialog.getByText(/Beim Neuladen beginnt/);
+  const end = dialog.getByText(expectedVersion(), { exact: true });
   await expect(end).toBeInViewport({ ratio: 1 });
   await page.mouse.wheel(0, 400);
   await page.mouse.wheel(0, -600);

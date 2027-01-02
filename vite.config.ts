@@ -4,6 +4,21 @@ import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import { verifiedGame, writeManifest } from "./tools/site.ts";
 
+function git(...args: string[]) {
+  return execFileSync("git", args, { encoding: "utf8" }).trim();
+}
+
+function versionLine(commit: string) {
+  const short = commit.slice(0, 7);
+  if (process.env.ASTREIN_ROLLOUT !== "1") return `Testversion · ${short}`;
+  if (git("rev-parse", "--is-shallow-repository") === "true")
+    throw new Error(
+      "A rollout needs the full Git history to count its version. Run git fetch --unshallow.",
+    );
+  const number = git("rev-list", "--count", "--first-parent", commit);
+  return `Version ${number} · ${short}`;
+}
+
 const workerFile = "offline-worker.js";
 const offline: Plugin = {
   name: "daily-offline",
@@ -91,13 +106,14 @@ export default defineConfig(({ mode, command }) => {
       offline,
       {
         name: "revision",
-        transformIndexHtml() {
-          const commit = execFileSync("git", ["rev-parse", "HEAD"], {
-            encoding: "utf8",
-          }).trim();
-          return [
-            { tag: "meta", attrs: { name: "revision", content: commit } },
-          ];
+        transformIndexHtml(html) {
+          const commit = git("rev-parse", "HEAD");
+          return {
+            html: html.replaceAll("%VERSION%", versionLine(commit)),
+            tags: [
+              { tag: "meta", attrs: { name: "revision", content: commit } },
+            ],
+          };
         },
       },
     ],
