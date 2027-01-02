@@ -32,6 +32,9 @@ certificate failure, start with [publishing diagnostics](publishing.md#diagnose-
    revision and exact manifest. Repeat the commands above. Expect the
    selected SHA and that artifact’s manifest. Actions records the commit
    running recovery separately.
+5. Read the [version](publishing.md#which-version-is-running) at the end of
+   the help. A restored game shows the number it was first rolled out with.
+   Recovery leaves this line unchecked, because the earliest builds have none.
 
 ## What verification covers
 
@@ -48,7 +51,8 @@ game’s own data.
 Only then does recovery upload the selected files unchanged. It rechecks
 the live HTML and manifest and the head of `main` immediately before
 deployment. Players [receive the replacement](publishing.md#when-players-receive-a-change)
-like any other deployment. Keep their site data intact.
+like any other deployment, even though its version number is lower. Keep their
+site data intact.
 
 ## Practice locally
 
