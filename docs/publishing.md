@@ -33,10 +33,32 @@ A failed build or test also leaves the previous site in place.
 
 After publication, **Verify public site** opens the HTTPS link in a new
 Chromium context, plays a ten-point word on today’s board, checks offline
-readiness, the revision, the exact offline manifest and the HTTP redirect.
+readiness, the revision, the [version](#which-version-is-running), the exact
+offline manifest and the HTTP redirect.
 It fetches `/` and every built HTML path directly. The robots meta tag
 must be in the HTML head before JavaScript runs. If you add `robots.txt`, ensure crawlers
 can fetch the pages and see `noindex`. Anyone with the URL can visit.
+
+## Which version is running
+
+A small last line in the help, in the load error and on the page a Spielzettel
+opens names the [version](../GLOSSARY.md#language), for example
+**Version 58 · 2af4686**. The number counts the commits on `main`, following
+first parents. It goes up with each newer commit that is rolled out and can
+skip. Publishing the same commit again keeps its number. The commit is the
+start of the full SHA. The build writes the line into the page, so it is there
+offline and when the game data fails to load. The
+[Spielzettel format](spielzettel.md) has version numbers of its own.
+
+`ASTREIN_ROLLOUT=1` marks a build as a rollout. The workflow sets it for runs
+on `main`, and only there. Development servers, local builds and pull requests
+say **Testversion · 2af4686** instead. A Testversion can also contain edits
+that were never committed.
+
+Counting needs the full Git history, so a rollout build stops in a shallow
+clone. A pull request checks only the Testversion. To check the numbered line
+before opening one, set `ASTREIN_ROLLOUT=1` for the build and the
+[tests](../README.md#check-a-change).
 
 ## When players receive a change
 
@@ -106,6 +128,7 @@ check failures separately.
   the pinned frequency snapshot and eligibility minimums. A missing or
   stale selection stops the build, as does an empty pool. Restore the
   reviewed files together or repeat the review for an intentional change.
+  On `main`, a checkout without the full Git history stops it too.
 - **Deployment failed** — check the Pages source, environment branch policy,
   workflow permissions and the `github-pages` artifact. For a transient
   failure or an expired artifact, run **Astrein → Run workflow** on current

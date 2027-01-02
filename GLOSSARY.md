@@ -67,6 +67,9 @@ The visible playing time in whole minutes and the order of accepted **answers**,
 **Spielzettel**\
 A PNG showing the **puzzle date**, **score**, word count and **isogram** count. Its QR links to a read-only **result**. The [link itself](docs/spielzettel.md) carries the board, ordered **answers** and recorded details, so the reader can recover the round offline.
 
+**Version**\
+One rollout of the whole site, even if it only adds a word. Versions count upward. A restore brings an earlier one back.
+
 ## Family standings
 
 Compare results for the same Berlin **puzzle date**, seven letters sorted A–Z and **center letter**. Shuffling or changing the **corpus** leaves the comparison unchanged. A different center means a different puzzle, even with the same seven letters.

@@ -271,6 +271,20 @@ dialog:where(#load-error, #today-dialog) text-button {
   color: inherit;
 }
 
+.version {
+  margin: 1.1rem 0 1rem;
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  /* Any paler and the contrast on lavender drops below 4.5:1. */
+  opacity: 0.75;
+}
+
+#load-error .version {
+  margin: 0.9rem 0 0;
+}
+
 dialog:focus {
   outline: none;
 }

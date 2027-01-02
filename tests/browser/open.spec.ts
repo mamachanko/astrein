@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { berlinDate } from "../../rules/daily.ts";
-import { expectedRevision } from "../pages.ts";
-import { button, helpButton, tile } from "./play-round.ts";
+import { expectedRevision, expectedVersion } from "../pages.ts";
+import { comparisonSpielzettel } from "../spielzettel.ts";
+import { button, helpButton, link, tile } from "./play-round.ts";
 
 test("an anonymous visitor can play today’s Berlin puzzle", async ({
   page,
@@ -65,6 +66,47 @@ test("the browser received the expected commit and offline manifest", async ({
   );
   const manifest = await request.get("/offline.json");
   expect(await manifest.text()).toBe(readFileSync("dist/offline.json", "utf8"));
+});
+
+test.describe("version", () => {
+  test.skip(
+    !!process.env.ASTREIN_RESTORE,
+    "Earlier builds have no version line",
+  );
+
+  test("the help names the running version", async ({ page }) => {
+    await page.goto("/");
+    await helpButton(page).click();
+    await expect(
+      page.getByRole("dialog").getByText(expectedVersion(), { exact: true }),
+    ).toBeVisible();
+  });
+
+  test("the load error names the version", async ({ page }) => {
+    await page.route("**/game.json", (route) => route.abort());
+    await page.goto("/");
+    const error = page.getByRole("dialog", {
+      name: "Das Rätsel konnte nicht geladen werden.",
+    });
+    await expect(
+      error.getByText(expectedVersion(), { exact: true }),
+    ).toBeVisible();
+  });
+
+  for (const [state, url, text] of [
+    ["readable", link(comparisonSpielzettel, 2), "Die Runde im Vergleich"],
+    ["unreadable", link(comparisonSpielzettel), "nicht unterstützt"],
+  ])
+    test(`the page for a Spielzettel names the version (${state})`, async ({
+      page,
+    }) => {
+      await page.goto(url);
+      const main = page.getByRole("main");
+      await expect(main).toContainText(text);
+      await expect(
+        main.getByText(expectedVersion(), { exact: true }),
+      ).toBeVisible();
+    });
 });
 
 test("HTTP visitors are redirected to HTTPS", async ({ request, baseURL }) => {

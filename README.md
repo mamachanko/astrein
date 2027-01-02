@@ -3,7 +3,8 @@
 [Astrein](https://astrein.maxbrauer.com) is a daily German word game. Use seven
 letters to reach 80 points in as few words as possible. The public link
 opens today’s puzzle without signing in. Tap the title for help, the Berlin
-date and the word list credits. Saved results stay in this browser.
+date, the word list credits and the [version](docs/publishing.md#which-version-is-running).
+Saved results stay in this browser.
 
 ## Share a result
 
@@ -44,7 +45,8 @@ Open the Local URL that Vite prints. Stop the server with Ctrl+C.
 
 For a **production preview on a phone**, run `npm run preview`. This builds
 the site and serves only `dist/`. On the same trusted Wi-Fi, open the printed
-Network URL on the phone. Allow local network access if prompted. Stop the
+Network URL on the phone. Allow local network access if prompted. The last
+line of the help says **Testversion** and names the commit. Stop the
 server when done. If there is no Network URL, check that the computer is
 connected to the LAN and that the network allows devices to reach one another.
 
@@ -131,9 +133,19 @@ npm run test:e2e
 Playwright serves the existing production build on 127.0.0.1:4173 and builds
 and serves the local rehearsal on 127.0.0.1:4174. The live checks play the
 real daily game and skip the local rehearsal and simulated updates.
-The HTTP to HTTPS redirect test runs only against Pages. To repeat a
-deployment check, check out the deployed commit, build it and run
-`ASTREIN_LIVE=1 npm run test:e2e`.
+The HTTP to HTTPS redirect test runs only against Pages.
+
+To repeat a deployment check, check out the deployed commit in a clone with
+the full history and run
+
+```sh
+ASTREIN_ROLLOUT=1 npm run build
+ASTREIN_LIVE=1 npm run test:e2e
+```
+
+Without `ASTREIN_ROLLOUT=1` the build is a
+[Testversion](docs/publishing.md#which-version-is-running) and its manifest
+differs from the live one.
 
 ### Supplementary iPhone and Signal check
 
