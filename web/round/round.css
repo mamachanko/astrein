@@ -795,6 +795,11 @@ li span {
     margin: 0;
   }
 
+  /* Keep enlarged feedback on one line, even in fonts with wider spaces. */
+  #entry #draft .feedback {
+    font-size: min(1.25rem, 6cqw, 0.32 * var(--label-scale));
+  }
+
   /* The save warning takes height from the rows, and more with larger text. */
   main:has(+ #save-warning:not(:empty)) {
     --draft-size: min(3.2rem, 8dvh);
