@@ -23,8 +23,8 @@ Two files travel together.
   evidence manifest and policy. The manifest digest covers the parsed
   [linguistic.json](linguistic.json) serialized with `JSON.stringify`. The
   policy digest covers the JSON array of the LF-normalized source texts of
-  `linguistic.ts`, `policy.ts` and `adjectives.ts`, in that order. Even a
-  formatting change to those files requires review.
+  `linguistic.ts`, `policy.ts`, `adjectives.ts`, `nouns.ts` and `grammar.ts`,
+  in that order. Even a formatting change to those files requires review.
 - `selection.bin` contains two consecutive bit masks. The first selects
   playable spellings in the verified union's A–Z order. The second selects
   supported sets in order of first appearance among surviving isograms,
@@ -39,7 +39,8 @@ and supported-set arrays and the ordered eligible pairs. Each digest uses
 sets after qualification. The builder applies the support requirement
 during qualification. A mismatch stops resolution without printing examples.
 The [adjective review](#adjective-families) reduced the initial 206,311
-spellings to 205,870 before community additions and exclusions. The 3,395
+spellings to 205,870. The [noun review](#noun-families) reduced that to
+205,784 before community additions and exclusions. The 3,395
 supported sets before qualification and the 9,121 eligible pairs across
 1,848 sets stayed the same.
 
@@ -214,6 +215,8 @@ before keeping a spelling as provisional.
   declension, unless independently corroborated. A weak label by itself
   never disqualifies a noun. These are evidence judgments and can miss
   genuine homographs. Independent dictionary entries still count.
+- A [noun family](#noun-families) can identify a generated plural that
+  repeats the dative plural of another noun.
 - A bare variant link in a table supplies no independent grammatical
   reading. An independent spelling variant can qualify on its own, but
   explicit grammar still applies to variants in entries and tables.
@@ -263,6 +266,45 @@ no readings, 441 now count under `excludedByReason.inferredAdjectiveEnding`
 and 48,642 remain provisional. A private lookup shows the inferred base
 in `lookup.inferredAdjective` and the decision in `lookup.interpretations`.
 
+### Noun families
+
+*Männerarm* and *Männerarme* both count. The extra *n* in *mit Männerarmen*
+marks the dative plural. A generated reading also treats *Männerarme* as
+a separate noun and *Männerarmen* as its ordinary plural. Both trims
+[check the family](../tools/corpus/nouns.ts) before discounting that reading.
+
+- Require three distinct playable forms together in Enzenberger or
+  Letterpress. After NFC normalization, every source must agree on each
+  original spelling, including capitalization and umlauts.
+- Require the singular and ordinary plural in the nominative and the
+  longer form in the dative plural, all for the same noun. Use the
+  recorded plural even when its vowel changes.
+- The generated noun must take the ordinary plural as its headword and
+  add *n* for the weak nominative plural with unspecified gender.
+- Set aside just that reading and repeat the inclusive decision. Stop if
+  any accepted or unresolved alternative remains, or if Wiktionary has
+  evidence beyond the same noun’s dative plural.
+
+Of 290 matches, other evidence protected 201. The [policy](../tools/corpus/policy.ts)
+keeps three of the remaining 89 candidates after individual review.
+
+- *Datenarmen* can refer to [groups with little access to data](https://majournals.bib.uni-mannheim.de/diskurse-digital/article/download/106/58/#page=62).
+- *Vorarmen* also occurs as a [historical verb](https://tinybooks.ca/book/mittelniederdeutsches-handworterbuch-lubben).
+- *Fernsteinen* remains provisional because the proposed noun family
+  could not be independently confirmed.
+
+These exceptions apply only to this inference. The private
+`lookup.nounFamily` explains each match and its outcome. The raw readings
+and dictionary coverage remain intact. Check `vocabulary.nounFamilies`
+on both [regeneration runs](#regenerate-and-review). Each SHA-256 covers
+the JSON array of sorted Astrein spellings. Investigate any membership
+change and review the exceptions again before accepting new inputs.
+
+| Set | Count | SHA-256 |
+| --- | ---: | --- |
+| Candidates | 89 | `e07776fce3bdbdb030ff31ae85e6b4525dfd0afc6b0a0865e6476799d6a4af2f` |
+| Removed | 86 | `ac2708a8d50aeeca44caea940e573690a431f39a51fe1f6da1dd68f9ffee624c` |
+
 ### Compare puzzle supply
 
 With evidence, `puzzles.pools` counts eligible letter sets and pairs for
@@ -305,7 +347,7 @@ Historical Wortagon material stays private and is never needed.
 Run offline in a shell with `shasum` and `cmp`. This checks the selected
 download and prints report digests with and without the selection field.
 Use revision `c06cbcc` to reproduce the adoption results before the
-adjective review.
+adjective review and `deaad4b` to reproduce that review before the noun change.
 
 ```sh
 set -e
@@ -339,6 +381,8 @@ console.log(hash("sha256", JSON.stringify(original, null, 2) + "\n"));
 JS
 ```
 
+The combined adjective and noun review produced report SHA-256
+`c069cf41dfa34f9d60c70d05a0a5054462480dc610d5b144fe9dd02b5a739177`.
 The adjective review produced report SHA-256
 `09fcc91301076d279d3e54010e0c5983ed4c7debb3c3652b569e1fee02a4594f`.
 The earlier adoption replay matched byte for byte, with report SHA-256

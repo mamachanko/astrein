@@ -6,7 +6,8 @@ import { createInterface } from "node:readline";
 import { pipeline } from "node:stream/promises";
 import { createGunzip, createGzip } from "node:zlib";
 import { corpusSpelling } from "../../rules/spelling.ts";
-import { evidenceHeader, hasGrammar, type Reading } from "./linguistic.ts";
+import { hasGrammar } from "./grammar.ts";
+import { evidenceHeader, type Reading } from "./linguistic.ts";
 import { CorpusInputError, resolveCorpus, verify } from "./resolve.ts";
 
 const parts: Record<string, string> = {
