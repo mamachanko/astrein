@@ -23,6 +23,7 @@ main {
   --available-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   --board: min(86vw, 37.5dvh, 600px);
   --control-size: max(44px, var(--board) / 4);
+  --bar-height: min(16px, 3dvh);
   --title-row: clamp(var(--available-height) * 0.12, 86px, var(--available-height) * 0.145);
   --play-rows: var(--title-row) clamp(9%, 68px, max(10%, 50px))
     max(16%, 88px) 40% minmax(0, 1fr) [controls-start] var(--control-size)
@@ -122,9 +123,19 @@ progress {
   background: #19389829;
 }
 
+#count + progress {
+  height: var(--bar-height);
+}
+
 @media (orientation: portrait) {
   progress {
     margin-top: clamp(0px, 15dvh - 70px - var(--enlargement), 0.6em);
+  }
+
+  #count + progress {
+    width: 100vw;
+    margin: clamp(0px, 15dvh - 80px - var(--enlargement), 0.6em) calc(50% - 50vw) 0;
+    border-radius: 0;
   }
 }
 
@@ -736,8 +747,8 @@ li span {
 
 @media (orientation: landscape) {
   main {
-    --board: min(36vw, 48dvh, 600px);
-    --actions-height: calc(var(--available-height) * 0.19);
+    --board: min(36vw, 46dvh, 600px);
+    --actions-height: calc(var(--available-height) * 0.165);
   }
 
   #finds.paged footer {
@@ -745,10 +756,13 @@ li span {
   }
 
   main {
+    --header-height: 13%;
+    position: relative;
     grid-template:
-      "entry title" 23%
-      "board stats" 11%
-      "board finds" 47%
+      "title stats" var(--header-height)
+      ". ." var(--bar-height)
+      "entry finds" 18.5%
+      "board finds" minmax(0, 1fr)
       "actions finds" var(--actions-height) / minmax(0, 1fr) minmax(0, 1fr);
     --stats: var(--board);
     --logo: calc(var(--board) * 0.76);
@@ -763,6 +777,18 @@ li span {
     display: grid;
     grid-area: finds;
     padding-block: 1rem 0;
+  }
+}
+
+/* The bar crosses both columns in the row below the logo and the score. */
+@media (orientation: landscape) and (height >= 510px) {
+  #count + progress {
+    position: absolute;
+    top: var(--header-height);
+    left: calc(50% - 50vw);
+    width: 100vw;
+    margin: 0;
+    border-radius: 0;
   }
 }
 
@@ -786,7 +812,11 @@ li span {
     --logo: min(34vw, 62dvh);
     --draft-size: min(2.3rem, 12dvh);
     --notice-size: min(1.0625rem, 6dvh);
+    --bar-height: 16px;
     padding-inline: 0;
+  }
+  #count + progress {
+    margin-top: 0.2em;
   }
   #draft:has(.reaction) {
     --label-scale: calc(1.95 * var(--draft-size));

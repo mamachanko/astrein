@@ -537,10 +537,10 @@ for (const [width, height, size] of [
     expect(await board.boundingBox()).toEqual(initial);
     const bar = await progress.boundingBox();
     if (!bar) throw new Error("Missing progress");
-    if (width > height && height < 510)
+    if (width > height && height < 510) {
       expect(bar.x + bar.width).toBeLessThan(initial.x);
-    if (width > height && height >= 510)
-      expect(bar.x).toBeGreaterThan(initial.x + initial.width);
+      expect(bar.height).toBe(16);
+    } else expect([bar.x, bar.width]).toEqual([0, width]);
     await enter(page, "WASSERSTRASSEN");
     const word = page.locator("#draft");
     await expect(word).toHaveText("WASSERSTRASSEN");

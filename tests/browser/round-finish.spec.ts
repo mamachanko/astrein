@@ -246,6 +246,7 @@ test.describe("landscape with the list beside play", () => {
   test("replace the side list with the closed comparison without stealing focus", async ({
     page,
   }) => {
+    await page.addStyleTag({ content: ":root {font-size: 150%}" });
     await expect(button(page, "Vorige Seite")).toBeEnabled();
     await finishAt(page, 0.25, 1560);
     await expect(tile(page, "S")).toBeVisible();
