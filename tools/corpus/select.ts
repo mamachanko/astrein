@@ -2,15 +2,15 @@ import { writeFileSync } from "node:fs";
 import { isIsogram } from "../../rules/round.ts";
 import { resolveAnalysis } from "./linguistic.ts";
 import { encodeSelection } from "./masks.ts";
-import { hasSupportedReading, policy } from "./policy.ts";
+import { hasSupportedReading } from "./policy.ts";
 import { CorpusInputError } from "./resolve.ts";
 
 function prepare(path: string) {
   const { corpus, entries } = resolveAnalysis(path);
   const spellings = new Set<string>();
   const supportedIsogramSets = new Set<string>();
-  for (const entry of entries()) {
-    const { inclusive } = policy(entry);
+  for (const { entry, decisions } of entries()) {
+    const { inclusive } = decisions;
     if (inclusive.status === "excluded") continue;
     const word = entry.spelling;
     spellings.add(word);

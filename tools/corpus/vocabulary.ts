@@ -2,7 +2,7 @@ import { hash } from "node:crypto";
 import { isIsogram } from "../../rules/round.ts";
 import { coverage } from "./coverage.ts";
 import type { SpellingEvidence } from "./linguistic.ts";
-import { policy } from "./policy.ts";
+import type { policy } from "./policy.ts";
 import { rateFor } from "./rate.ts";
 
 type Decision = ReturnType<typeof policy>["inclusive"];
@@ -73,7 +73,10 @@ function tally() {
 }
 
 export function vocabulary(
-  entries: Iterable<SpellingEvidence>,
+  entries: Iterable<{
+    entry: SpellingEvidence;
+    decisions: ReturnType<typeof policy>;
+  }>,
   onDecision: (word: string, decisions: ReturnType<typeof policy>) => void,
 ) {
   let matches = 0;
@@ -88,9 +91,8 @@ export function vocabulary(
   const inclusive = tally();
   const stricter = tally();
   function* measured() {
-    for (const entry of entries) {
-      const decisions = policy(entry);
-      if (decisions.nounFamily) {
+    for (const { entry, decisions } of entries) {
+      if (decisions.nounFamily?.matched) {
         matches++;
         if (decisions.nounFamily.candidate) candidates.push(entry.spelling);
         if (decisions.inclusive.status === "excluded")

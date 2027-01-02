@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { hash } from "node:crypto";
 import { type TestContext, test } from "node:test";
-import { fixture } from "../corpus-fixture.ts";
-import { withEvidence } from "../evidence-fixture.ts";
+import { familyEvidence } from "../evidence-fixture.ts";
 
 function compare(
   t: TestContext,
@@ -11,21 +10,7 @@ function compare(
   wiki: unknown[] = [],
   letterpress: string[] = [],
 ) {
-  const corpus = fixture(t, words.join("\n"), "enz");
-  if (letterpress.length)
-    corpus.addSource("letterpress", letterpress.join("\n"));
-  corpus.refresh();
-  corpus.write("familiarity.txt", "");
-  corpus.write(
-    "eligibility.json",
-    JSON.stringify({
-      minimumCommonPoints: 160,
-      minimumVeryCommonShortWords: 5,
-      familiaritySha256: hash("sha256", ""),
-    }),
-  );
-  const { report } = withEvidence(corpus, morphology, wiki);
-  return { report, lookup: (word: string) => report("--lookup", word).lookup };
+  return familyEvidence(t, { enz: words, letterpress }, morphology, wiki);
 }
 
 function family(head: string, plural: string) {
@@ -37,6 +22,15 @@ ${plural}n
 ${head} NN,dat,plu
 ${plural} NN,nom,plu,weak,noGender
 `;
+}
+
+function wikiForm(word: string, tags: readonly string[]) {
+  return {
+    lang_code: "de",
+    word,
+    pos: "noun",
+    forms: [{ form: "Gästen", tags }],
+  };
 }
 
 test("both trims discount the extra generated plural, retaining the nominatives and the original evidence", (t) => {
@@ -83,23 +77,42 @@ test("both trims discount the extra generated plural, retaining the nominatives 
   assert.equal(vocabulary.stricter.partition.excluded.count, 3);
 });
 
+test("dictionary spellings match in NFC without rewriting lookup evidence", (t) => {
+  for (const wiki of [[], [wikiForm("Gast", ["dative", "plural"])]]) {
+    const { lookup } = compare(
+      t,
+      ["Gast", "Gäste", "Gästen"],
+      family("Gast", "Gäste").normalize("NFD"),
+      wiki,
+    );
+    const { inclusive, stricter, readings, nounFamily } = lookup("Gästen");
+    assert.equal(inclusive.status, "excluded");
+    assert.deepEqual(stricter, inclusive);
+    assert.equal(nounFamily.plural, "Gäste");
+    assert.equal(readings[1].surface, "Ga\u0308sten");
+    assert.equal(readings[1].headword, "Ga\u0308ste");
+  }
+});
+
 test("one list must supply the entire family and every source must agree on each original spelling", (t) => {
   const morphology = family("Gast", "Gäste");
   const words = ["Gast", "Gäste", "Gästen"];
-  for (const [enz, letterpress] of [
-    [words.slice(1), []],
-    [words.slice(1), ["Gast"]],
-    [words, ["gast"]],
-    [words, ["Gaeste"]],
-    [words, ["gaesten"]],
-    [["Gast", "Gaeste", "Gästen"], []],
-  ]) {
-    const { lookup } = compare(t, enz, morphology, [], letterpress);
-    assert.equal(
-      lookup("Gästen").inclusive.status,
-      "accepted",
-      JSON.stringify([enz, letterpress]),
-    );
+  const examples: [string[], string[], string][] = [
+    [words.slice(1), [], "incompleteFamily"],
+    [words.slice(1), ["Gast"], "splitSources"],
+    [words, ["gast"], "ambiguousSpelling"],
+    [words, ["Gaeste"], "ambiguousSpelling"],
+    [words, ["gaesten"], "ambiguousSpelling"],
+    [["Gast", "Gaeste", "Gästen"], [], "mismatchedSpelling"],
+  ];
+  for (const [enz, letterpress, reason] of examples) {
+    const { lookup, report } = compare(t, enz, morphology, [], letterpress);
+    const { inclusive, stricter, nounFamily } = lookup("Gästen");
+    assert.equal(inclusive.status, "accepted");
+    assert.deepEqual(stricter, inclusive);
+    assert.equal(nounFamily.reason, reason);
+    assert.equal(nounFamily.candidate, false);
+    assert.equal(report().vocabulary.nounFamilies.matches, 0);
   }
   const { lookup } = compare(t, ["Ga\u0308ste"], morphology, [], words);
   assert.equal(lookup("Gästen").inclusive.status, "excluded");
@@ -108,19 +121,21 @@ test("one list must supply the entire family and every source must agree on each
 test("a weak plural alone cannot replace a playable, capitalized noun family with matching grammatical evidence", (t) => {
   const words = ["Gast", "Gäste", "Gästen"];
   const morphology = family("Gast", "Gäste");
-  for (const [from, to] of [
-    ["Gast NN,nom,sing", "Gast NN,acc,sing"],
-    ["Gast NN,nom,plu", "Gist NN,nom,plu"],
-    ["Gast NN,nom,plu", "Gast NN,nom,sing"],
-    ["Gast NN,dat,plu", "Gast NN,acc,plu"],
-    ["Gast NN,dat,plu", "Gast NN,dat,sing"],
+  for (const [from, to, reason] of [
+    ["Gast NN,nom,sing", "Gast NN,acc,sing", "missingNominativeSingular"],
+    ["Gast NN,nom,plu", "Gist NN,nom,plu", "missingNominativePlural"],
+    ["Gast NN,nom,plu", "Gast NN,nom,sing", "missingNominativePlural"],
+    ["Gast NN,dat,plu", "Gast NN,acc,plu", "missingDativePlural"],
+    ["Gast NN,dat,plu", "Gast NN,dat,sing", "missingDativePlural"],
     ["Gäste NN", "Gaeste NN"],
     ["weak,noGender", "weak"],
     ["weak,noGender", "noGender"],
     ["Gast NN,nom,sing", "Gast NN,nom,sing,roman-numeral"],
   ]) {
     const { lookup } = compare(t, words, morphology.replace(from, to));
-    assert.equal(lookup("Gästen").inclusive.status, "accepted", to);
+    const { inclusive, nounFamily } = lookup("Gästen");
+    assert.equal(inclusive.status, "accepted", to);
+    if (reason) assert.equal(nounFamily.reason, reason);
   }
   const { lookup } = compare(
     t,
@@ -134,6 +149,42 @@ test("a weak plural alone cannot replace a playable, capitalized noun family wit
     family("Gast", "gäste"),
   );
   assert.equal(lower.lookup("gästen").inclusive.status, "accepted");
+});
+
+test("an unrelated accepted reading cannot supply a rejected nominative", (t) => {
+  for (const tag of ["sing", "plu"]) {
+    const nominative = `Gast NN,nom,${tag}`;
+    const { lookup } = compare(
+      t,
+      ["Gast", "Gäste", "Gästen"],
+      family("Gast", "Gäste").replace(
+        nominative,
+        `${nominative},roman-numeral\nGist NN,nom,${tag}`,
+      ),
+    );
+    assert.equal(
+      lookup(tag === "sing" ? "Gast" : "Gäste").inclusive.status,
+      "accepted",
+    );
+    const { inclusive, stricter } = lookup("Gästen");
+    assert.equal(inclusive.status, "accepted", tag);
+    assert.deepEqual(stricter, inclusive);
+  }
+});
+
+test("a discounted plural cannot justify discounting a further plural", (t) => {
+  const { lookup, report } = compare(
+    t,
+    ["Dorf", "Dorfe", "Dorfen", "Dorfenn"],
+    family("Dorf", "Dorfe") +
+      "Dorfe\nDorfe NN,nom,sing\nDorfenn\nDorfe NN,dat,plu\nDorfen NN,nom,plu,weak,noGender\n",
+  );
+  assert.equal(lookup("Dorfen").inclusive.status, "excluded");
+  const { inclusive, stricter, nounFamily } = lookup("Dorfenn");
+  assert.equal(inclusive.status, "accepted");
+  assert.deepEqual(stricter, inclusive);
+  assert.equal(nounFamily.reason, "missingNominativePlural");
+  assert.equal(report().vocabulary.nounFamilies.removed.count, 1);
 });
 
 test("other accepted and unresolved readings protect the spelling in both trims", (t) => {
@@ -159,26 +210,47 @@ test("only Wiktionary evidence confined to the same dative plural permits the in
     ["Gast", ["dative", "plural"], "excluded"],
     ["Gist", ["dative", "plural"], "accepted"],
     ["Gast", ["accusative", "plural"], "accepted"],
+    ["Gast", ["dative", "plural", "singular"], "accepted"],
+    ["Gast", ["dative", "plural", "accusative"], "accepted"],
+    ["Gast", ["dative", "plural", "nominative"], "accepted"],
     ["Gast", ["dative", "plural", "genitive"], "accepted"],
+    ["Gast", ["dative", "plural", "vocative"], "accepted"],
+    ["Gast", ["dative", "plural", "ablative"], "accepted"],
   ] as const) {
     const { lookup } = compare(
       t,
       ["Gast", "Gäste", "Gästen"],
       family("Gast", "Gäste"),
-      [
-        {
-          lang_code: "de",
-          word: head,
-          pos: "noun",
-          forms: [{ form: "Gästen", tags }],
-        },
-      ],
+      [wikiForm(head, tags)],
     );
     const { inclusive, stricter, nounFamily } = lookup("Gästen");
     assert.equal(inclusive.status, status);
     assert.deepEqual(stricter, inclusive);
     if (status === "accepted")
-      assert.equal(nounFamily.reason, "otherWiktionaryEvidence");
+      assert.equal(
+        nounFamily.reason,
+        tags.some((tag) => tag === "nominative")
+          ? "acceptedAlternative"
+          : "otherWiktionaryEvidence",
+      );
+  }
+});
+
+test("two qualifying nouns sharing a plural protect it in either reading order", (t) => {
+  for (const heads of [
+    ["Gast", "Gist"],
+    ["Gist", "Gast"],
+  ]) {
+    const { lookup } = compare(
+      t,
+      ["Gast", "Gist", "Gäste", "Gästen"],
+      heads.map((head) => family(head, "Gäste")).join(""),
+      [wikiForm("Gast", ["dative", "plural"])],
+    );
+    const { inclusive, stricter, nounFamily } = lookup("Gästen");
+    assert.equal(inclusive.status, "accepted");
+    assert.deepEqual(stricter, inclusive);
+    assert.equal(nounFamily.reason, "ambiguousHeadword");
   }
 });
 

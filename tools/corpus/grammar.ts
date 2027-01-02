@@ -1,8 +1,12 @@
+const commonCases = ["nominative", "accusative", "genitive", "dative"];
+export const grammaticalCases = new Set([
+  ...commonCases,
+  "vocative",
+  "ablative",
+]);
+
 export const distinctions = new Set([
-  "nominative",
-  "accusative",
-  "genitive",
-  "dative",
+  ...commonCases,
   "singular",
   "plural",
   "infinitive",
@@ -36,8 +40,7 @@ const grammaticalTags = new Set([
   "attributive",
   "predicative",
   "adverbial",
-  "vocative",
-  "ablative",
+  ...grammaticalCases,
   "roman-numeral",
 ]);
 

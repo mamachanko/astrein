@@ -1,36 +1,12 @@
 import assert from "node:assert/strict";
-import { hash } from "node:crypto";
-import { type TestContext, test } from "node:test";
-import { fixture } from "../corpus-fixture.ts";
-import { withEvidence } from "../evidence-fixture.ts";
+import { test } from "node:test";
+import { familyEvidence } from "../evidence-fixture.ts";
 
 const family = (stem: string) =>
   ["", "e", "em", "en", "er", "es"].map((e) => stem + e);
 
-function example(
-  t: TestContext,
-  sources: Record<string, string[]>,
-  morphology = "",
-) {
-  const [[first, words], ...others] = Object.entries(sources);
-  const corpus = fixture(t, words.join("\n"), first);
-  for (const [source, forms] of others)
-    corpus.addSource(source, forms.join("\n"));
-  corpus.refresh();
-  corpus.write("familiarity.txt", "");
-  corpus.write(
-    "eligibility.json",
-    JSON.stringify({
-      minimumCommonPoints: 160,
-      minimumVeryCommonShortWords: 5,
-      familiaritySha256: hash("sha256", ""),
-    }),
-  );
-  return withEvidence(corpus, morphology);
-}
-
 test("complete families with no readings lose only -em unless reviewed", (t) => {
-  const { report } = example(t, {
+  const { report, lookup } = familyEvidence(t, {
     enz: [...family("nora"), ...family("zonar")],
   });
   const result = report();
@@ -48,10 +24,10 @@ test("complete families with no readings lose only -em unless reviewed", (t) => 
     ["zonar", ["zonare", "zonarem", "zonaren", "zonarer", "zonares"]],
   ] as const) {
     for (const word of family(stem)) {
-      const { lookup } = report("--lookup", word);
-      assert.deepEqual(lookup.readings, []);
+      const { readings, inclusive, stricter, interpretations } = lookup(word);
+      assert.deepEqual(readings, []);
       const removed = excluded.some((form) => form === word);
-      for (const decision of [lookup.inclusive, lookup.stricter]) {
+      for (const decision of [inclusive, stricter]) {
         assert.equal(
           decision.status,
           removed ? "excluded" : "provisional",
@@ -61,7 +37,7 @@ test("complete families with no readings lose only -em unless reviewed", (t) => 
           assert.deepEqual(decision.provisional, ["missingEvidence"]);
       }
       if (removed) {
-        assert.deepEqual(lookup.interpretations, [
+        assert.deepEqual(interpretations, [
           {
             category: "excluded",
             reason: "inferredAdjectiveEnding",
@@ -73,25 +49,24 @@ test("complete families with no readings lose only -em unless reviewed", (t) => 
   }
 });
 
-function expectNoExclusions({ report }: ReturnType<typeof example>) {
+function expectNoExclusions({ report }: ReturnType<typeof familyEvidence>) {
   const { vocabulary } = report();
   for (const trim of [vocabulary.inclusive, vocabulary.stricter])
     assert.equal(trim.partition.excluded.count, 0);
 }
 
 test("a reading on any member, even an unresolved one, stops inference", (t) => {
-  const corpus = example(
+  const corpus = familyEvidence(
     t,
     { enz: [...family("nora"), ...family("zonar")] },
     "noraer\nnora ADJ,comp\nzonare\nzonare XYZ\n",
   );
   expectNoExclusions(corpus);
-  const { lookup } = corpus.report("--lookup", "noraer");
-  assert.equal(lookup.inclusive.status, "accepted");
+  assert.equal(corpus.lookup("noraer").inclusive.status, "accepted");
 });
 
 test("neither split lists nor a missing member establish a family", (t) => {
-  const corpus = example(t, {
+  const corpus = familyEvidence(t, {
     enz: [
       ...family("nora").slice(0, -1),
       ...family("zonar").slice(0, -1),
@@ -104,7 +79,7 @@ test("neither split lists nor a missing member establish a family", (t) => {
 });
 
 test("an OpenThesaurus entry for one ending protects the entire family", (t) => {
-  const corpus = example(t, {
+  const corpus = familyEvidence(t, {
     enz: family("nora"),
     letterpress: family("zonar"),
     openthesaurus: ["noraer (Beispiel);zonaren"],
@@ -113,7 +88,7 @@ test("an OpenThesaurus entry for one ending protects the entire family", (t) => 
 });
 
 test("capitalization and alternate umlaut spellings protect families, but NFC equivalents agree", (t) => {
-  const corpus = example(t, {
+  const corpus = familyEvidence(t, {
     enz: [...family("sanft"), ...family("zonar"), ...family("tön")],
     letterpress: [
       ...family("schön").map((form) => form.normalize("NFD")),
@@ -123,34 +98,25 @@ test("capitalization and alternate umlaut spellings protect families, but NFC eq
       "schön",
     ],
   });
-  const { report } = corpus;
+  const { report, lookup } = corpus;
   assert.equal(report().vocabulary.inclusive.partition.excluded.count, 1);
-  assert.equal(
-    report("--lookup", "schönem").lookup.stricter.status,
-    "excluded",
-  );
+  assert.equal(lookup("schönem").stricter.status, "excluded");
 });
 
 test("an ending that starts another complete family protects the first family", (t) => {
-  const { report } = example(t, {
+  const { report, lookup } = familyEvidence(t, {
     enz: [...family("nora"), ...family("zonar")],
     letterpress: [...family("noraem"), ...family("zonarem")],
   });
   // Some forms of zonarem use eight distinct letters, so only noraem can lose -em.
   assert.equal(report().vocabulary.inclusive.partition.excluded.count, 1);
-  assert.equal(
-    report("--lookup", "noraem").lookup.inclusive.status,
-    "provisional",
-  );
-  assert.equal(
-    report("--lookup", "noraemem").lookup.inclusive.status,
-    "excluded",
-  );
+  assert.equal(lookup("noraem").inclusive.status, "provisional");
+  assert.equal(lookup("noraemem").inclusive.status, "excluded");
 });
 
 test("comparison forms in either full list protect even reviewed families", (t) => {
   // Both -ste forms require eight distinct letters.
-  const corpus = example(t, {
+  const corpus = familyEvidence(t, {
     enz: [...family("zonar"), ...family("lena"), "rendapste"],
     letterpress: [...family("rendap"), "zonarste", "lenaere"],
   });

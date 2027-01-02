@@ -237,13 +237,22 @@ export function policy(entry: SpellingEvidence) {
   const original = decideReadings(entry);
   if (!nounFamily || original.inclusive.status !== "accepted")
     return { ...original, nounFamily: undefined };
+  if ("reason" in nounFamily)
+    return {
+      ...original,
+      nounFamily: { ...nounFamily, matched: false, candidate: false },
+    };
   const { head, plural, generated } = nounFamily;
+  const match = { head, plural, matched: true };
   // Test the inclusive decision once for both trims. An uncertain
   // alternative (including a bare participle) stops the inference.
   const readings = entry.readings.filter((r) => r !== generated);
   const remaining = decideReadings({ readings });
   function protect(reason: string, candidate = false) {
-    return { ...original, nounFamily: { head, plural, reason, candidate } };
+    return {
+      ...original,
+      nounFamily: { ...match, reason, candidate },
+    };
   }
   if (remaining.inclusive.status === "accepted")
     return protect("acceptedAlternative");
@@ -261,31 +270,48 @@ export function policy(entry: SpellingEvidence) {
       const reason = "unverifiedNounFamily";
       return {
         ...decideReadings(entry, generated),
-        nounFamily: { head, plural, reason, candidate: true },
+        nounFamily: { ...match, reason, candidate: true },
       };
     }
   }
   return {
     ...remaining,
     nounFamily: {
-      head,
-      plural,
+      ...match,
       reason: "generatedPluralOfPlural",
       candidate: true,
     },
   };
 }
 
-export function decideReadings(
+function bareParticiples(readings: Reading[]) {
+  return readings.filter(
+    (r) => r.partOfSpeech === "verb" && participle(r) && !declined(r),
+  );
+}
+
+export function acceptedNominatives(
+  readings: Reading[],
+  number: "singular" | "plural",
+) {
+  const bare = bareParticiples(readings);
+  return readings.filter(
+    (r) =>
+      r.partOfSpeech === "noun" &&
+      r.features.includes("nominative") &&
+      r.features.includes(number) &&
+      classify(r, bare, readings)?.reason === "ordinaryNoun",
+  );
+}
+
+function decideReadings(
   {
     readings,
     inferredAdjective,
   }: { readings: Reading[]; inferredAdjective?: string },
   unverified?: Reading,
 ) {
-  const bare = readings.filter(
-    (r) => r.partOfSpeech === "verb" && participle(r) && !declined(r),
-  );
+  const bare = bareParticiples(readings);
   const reasons = {
     accepted: new Set<string>(),
     excluded: new Set<string>(),

@@ -3,8 +3,9 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { hash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import type { TestContext } from "node:test";
 import { gzipSync } from "node:zlib";
-import type { fixture } from "./corpus-fixture.ts";
+import { fixture } from "./corpus-fixture.ts";
 
 const compare = resolve("tools/corpus/compare.ts");
 const generate = resolve("tools/corpus/evidence.ts");
@@ -70,4 +71,28 @@ export function withEvidence(
     );
   }
   return { cwd, run, report, prepareSelection };
+}
+
+export function familyEvidence(
+  t: TestContext,
+  sources: Record<string, string[]>,
+  morphology = "",
+  wiki: unknown[] = [],
+) {
+  const [[first, words], ...others] = Object.entries(sources);
+  const corpus = fixture(t, words.join("\n"), first);
+  for (const [source, forms] of others)
+    corpus.addSource(source, forms.join("\n"));
+  corpus.refresh();
+  corpus.write("familiarity.txt", "");
+  corpus.write(
+    "eligibility.json",
+    JSON.stringify({
+      minimumCommonPoints: 160,
+      minimumVeryCommonShortWords: 5,
+      familiaritySha256: digest(""),
+    }),
+  );
+  const { report } = withEvidence(corpus, morphology, wiki);
+  return { report, lookup: (word: string) => report("--lookup", word).lookup };
 }
