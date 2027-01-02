@@ -489,7 +489,7 @@ test("read the rules and return to the draft with larger text", async ({
   await expect(dialog).toContainText("80 Punkte");
   await expect(dialog).toContainText("Isogramm");
   await expect(dialog).toContainText("ß");
-  await expect(dialog).toContainText("Beim Neuladen beginnt");
+  await expect(dialog.getByText(/Beim Neuladen beginnt/)).toBeVisible();
   await dialog.hover();
   await page.mouse.wheel(0, 10000);
   const end = dialog.getByText(expectedVersion(), { exact: true });

@@ -41,13 +41,14 @@ can fetch the pages and see `noindex`. Anyone with the URL can visit.
 
 ## Which version is running
 
-A small last line in the help, in the load error and on a Spielzettel page
-names the [version](../GLOSSARY.md#language), for example
+A small last line in the help, in the load error and on the page a Spielzettel
+opens names the [version](../GLOSSARY.md#language), for example
 **Version 58 · 2af4686**. The number counts the commits on `main`, following
-first parents. It goes up with every rollout and can skip. Publishing the same
-commit again keeps its number. The commit is the start of the full SHA. The
-build writes the line into the page, so it is there offline and when the game
-data fails to load.
+first parents. It goes up with each newer commit that is rolled out and can
+skip. Publishing the same commit again keeps its number. The commit is the
+start of the full SHA. The build writes the line into the page, so it is there
+offline and when the game data fails to load. The
+[Spielzettel format](spielzettel.md) has version numbers of its own.
 
 `ASTREIN_ROLLOUT=1` marks a build as a rollout. The workflow sets it for runs
 on `main`, and only there. Development servers, local builds and pull requests
