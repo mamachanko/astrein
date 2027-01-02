@@ -90,7 +90,7 @@ test("the site identifies the selected build and new builds ship the latest revi
   );
 });
 
-// Captured independently from the reviewed comparison at 2f228294.
+// Captured independently from the reviewed adjective comparison.
 test("the download contains exactly the reviewed selection plus community words, minus unwanted words, and the original ordered pool", () => {
   if (process.env.ASTREIN_RESTORE) return;
   const game = JSON.parse(readFileSync("dist/game.json", "utf8"));
@@ -106,13 +106,13 @@ test("the download contains exactly the reviewed selection plus community words,
     .sort();
   assert.equal(
     digest(reviewed),
-    "d3b3746f9e589e6fd102ca247c4a95d61695f22159205c3d38c06953596558ee",
+    "c63595dc3b59ab60da99c3ad92d298695612da24aee02f53a31152ca8a35fc92",
   );
   assert.equal(
     digest(game.pool),
     "bf28f78746543552e03386d5e13e8f2612c00066c0589a887a4341bd0a644c08",
   );
-  assert.equal(reviewed.length, 206_311);
+  assert.equal(reviewed.length, 205_870);
   assert.equal(words.length, reviewed.length + community.size - unwanted.size);
   assert.equal(game.pool.length, 9_121);
   assert.equal(

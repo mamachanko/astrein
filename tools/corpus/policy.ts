@@ -235,7 +235,7 @@ function classify(
   return { category: "provisional", reason: "unresolvedReading" };
 }
 
-export function policy({ readings }: SpellingEvidence) {
+export function policy({ readings, inferredAdjective }: SpellingEvidence) {
   const bare = readings.filter(
     (r) => r.partOfSpeech === "verb" && participle(r) && !declined(r),
   );
@@ -257,6 +257,15 @@ export function policy({ readings }: SpellingEvidence) {
       )
     )
       interpretations.push({ ...result, headword: reading.headword });
+  }
+  if (!readings.length && inferredAdjective) {
+    const reason = "inferredAdjectiveEnding";
+    reasons.excluded.add(reason);
+    interpretations.push({
+      category: "excluded",
+      reason,
+      headword: inferredAdjective,
+    });
   }
   if (!interpretations.length)
     reasons.provisional.add(

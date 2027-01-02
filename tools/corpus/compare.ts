@@ -5,7 +5,7 @@ import { minimumWordLength, targetScore } from "../../rules/round.ts";
 import { corpusSpelling } from "../../rules/spelling.ts";
 import { families } from "./families.ts";
 import { finishes } from "./finishes.ts";
-import { evidence } from "./linguistic.ts";
+import { resolveAnalysis } from "./linguistic.ts";
 import { policy } from "./policy.ts";
 import { poolTotals, puzzleStudy, supply } from "./puzzles.ts";
 import { CorpusInputError, resolveCorpus } from "./resolve.ts";
@@ -15,15 +15,14 @@ import { vocabulary } from "./vocabulary.ts";
 export function compareCorpus(path?: string, lookup?: string) {
   const wanted = lookup === undefined ? undefined : corpusSpelling(lookup);
   const forms: { form: string; source: string }[] = [];
-  const corpus = resolveCorpus(
-    wanted
-      ? (word, form, source) => {
-          if (word === wanted) forms.push({ source, form });
-        }
-      : undefined,
-  );
+  const linguistic =
+    path === undefined
+      ? undefined
+      : resolveAnalysis(path, (word, form, source) => {
+          if (wanted && word === wanted) forms.push({ source, form });
+        });
+  const corpus = linguistic?.corpus ?? resolveCorpus();
   const { inputs, spellings, eligibility } = corpus;
-  const linguistic = path === undefined ? undefined : evidence(corpus, path);
   if (lookup !== undefined) {
     if (!linguistic || !wanted || !spellings.has(wanted))
       throw new CorpusInputError(

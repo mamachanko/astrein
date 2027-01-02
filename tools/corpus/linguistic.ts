@@ -1,7 +1,13 @@
 import { hash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { CorpusInputError, type ResolvedCorpus, verify } from "./resolve.ts";
+import { adjectiveFamilies } from "./adjectives.ts";
+import {
+  CorpusInputError,
+  type ResolvedCorpus,
+  resolveCorpus,
+  verify,
+} from "./resolve.ts";
 
 function pins(): {
   morphologyZipSha256: string;
@@ -105,6 +111,7 @@ function describe(
   spelling: string,
   readings: Reading[],
   corpus: ResolvedCorpus,
+  inferredAdjective: string | undefined,
 ) {
   // A counterpart link names a related entry, not an inflection of its
   // source article. Only independent evidence can establish its headword.
@@ -134,6 +141,7 @@ function describe(
     uncertainty.push("missingHeadword");
   return {
     spelling,
+    inferredAdjective,
     readings,
     headwords,
     uncertainty,
@@ -145,7 +153,15 @@ function describe(
 
 export type SpellingEvidence = ReturnType<typeof describe>;
 
-export function evidence(corpus: ResolvedCorpus, path: string) {
+export function resolveAnalysis(
+  path: string,
+  onForm?: Parameters<typeof resolveCorpus>[0],
+) {
+  const families = adjectiveFamilies();
+  const corpus = resolveCorpus((word, form, source) => {
+    families.observe(word, form, source);
+    onForm?.(word, form, source);
+  });
   return verify("linguistic evidence", () => {
     const data = gunzipSync(readFileSync(path));
     const manifest = pins();
@@ -157,7 +173,7 @@ export function evidence(corpus: ResolvedCorpus, path: string) {
       data.toString("utf8", 0, start) !== JSON.stringify(identity)
     )
       throw new Error();
-    function* entries() {
+    function* rows() {
       let offset = start + 1;
       for (const spelling of corpus.spellings) {
         const end = data.indexOf(10, offset);
@@ -167,9 +183,19 @@ export function evidence(corpus: ResolvedCorpus, path: string) {
         if (word !== spelling)
           throw new CorpusInputError("Cannot verify linguistic evidence.");
         offset = end + 1;
-        yield describe(spelling, readings, corpus);
+        yield { spelling, readings };
       }
     }
-    return { identity: { ...identity, evidenceSha256 }, entries };
+    // Resolve the whole family before deciding any member, regardless of
+    // spelling order. Keep the dictionary coverage counts unchanged.
+    const missing = new Set<string>();
+    for (const { spelling, readings } of rows())
+      if (!readings.length) missing.add(spelling);
+    const inferred = families.infer(missing);
+    function* entries() {
+      for (const { spelling, readings } of rows())
+        yield describe(spelling, readings, corpus, inferred.get(spelling));
+    }
+    return { corpus, identity: { ...identity, evidenceSha256 }, entries };
   });
 }

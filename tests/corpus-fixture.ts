@@ -25,23 +25,20 @@ export function fixture(
   const corpus = join(cwd, "corpus");
   mkdirSync(corpus);
   mkdirSync(join(corpus, "inputs"));
+  const sources: Record<string, object> = {};
+  function addSource(source: string, input: string) {
+    writeFileSync(join(corpus, "inputs", `${source}.gz`), gzipSync(input));
+    sources[source] = {
+      name: "Example",
+      notice: "Written for this test",
+      url: "https://example.org/",
+      sha256: hash("sha256", input),
+    };
+    writeFileSync(join(corpus, "sources.json"), JSON.stringify(sources));
+  }
   function write(source: string, input: string) {
-    if (source === upstream) {
-      writeFileSync(join(corpus, "inputs", `${source}.gz`), gzipSync(input));
-      writeFileSync(
-        join(corpus, "sources.json"),
-        JSON.stringify({
-          [source]: {
-            name: "Example",
-            notice: "Written for this test",
-            url: "https://example.org/",
-            sha256: hash("sha256", input),
-          },
-        }),
-      );
-    } else {
-      writeFileSync(join(corpus, source), input);
-    }
+    if (source === upstream) addSource(source, input);
+    else writeFileSync(join(corpus, source), input);
   }
   write(upstream, example);
   writeFileSync(join(corpus, "additions.txt"), "");
@@ -54,6 +51,7 @@ export function fixture(
   return {
     cwd,
     write,
+    addSource,
     refresh: () =>
       execFileSync(process.execPath, [command], {
         cwd,

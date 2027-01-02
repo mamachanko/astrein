@@ -39,7 +39,7 @@ export function selectionReview(
       JSON.parse(readFileSync("corpus/linguistic.json", "utf8")),
     ),
     policySha256: digest(
-      ["linguistic.ts", "policy.ts"].map((file) =>
+      ["linguistic.ts", "policy.ts", "adjectives.ts"].map((file) =>
         readFileSync(new URL(file, import.meta.url), "utf8").replaceAll(
           "\r\n",
           "\n",
