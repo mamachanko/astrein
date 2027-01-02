@@ -14,6 +14,10 @@ concurrency:
   group: ${{ github.ref == 'refs/heads/main' && 'pages' || github.run_id }}
   queue: max
 
+# Only runs on main roll out a numbered version. See docs/publishing.md.
+env:
+  ASTREIN_ROLLOUT: ${{ github.ref == 'refs/heads/main' && '1' || '' }}
+
 jobs:
   checks:
     name: ${{ matrix.name }}
@@ -30,6 +34,8 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+          # The version counts every commit on main.
+          fetch-depth: 0
       - &node
         uses: actions/setup-node@v7
         with:
