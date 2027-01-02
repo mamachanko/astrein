@@ -1,10 +1,10 @@
 # Spielkiste redirects and old Spielzettel
 
-[Issue #190](https://github.com/mamachanko/astrein/issues/190) · 2 January 2027 · [source reviewed](https://github.com/mamachanko/astrein/tree/9b0d08d931495b3b209ad28ff1aed3cb775738c4)
+[Can GitHub Pages and Namecheap keep Spielkiste’s redirects and old QR codes working?](https://github.com/mamachanko/astrein/issues/190) · 2 January 2027 · [source reviewed](https://github.com/mamachanko/astrein/tree/9b0d08d931495b3b209ad28ff1aed3cb775738c4)
 
 **Yes, with browser redirects.** [Pages serves static files and allows one project site per repository](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages).
 Its [custom domain and automatic www pairing](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/troubleshooting-custom-domains-and-github-pages)
-cannot cover three sibling names. The smallest Pages-only layout uses three repositories.
+cannot cover three sibling names. A Pages-only layout uses three publishing repositories. The example below keeps the existing site attached to its domain. The choice of where to keep the game sources and what to rename remains open.
 
 | Host under `maxbrauer.com` | What to publish |
 | --- | --- |
@@ -64,8 +64,7 @@ An offline or first controlled visit can still show the old game until an online
 [Scope the new worker](https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerContainer/register) to `/astrein/`.
 [Saved rounds](../web/round/results.ts) stay on the [old origin](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage).
 
-Locally, both [invented fixtures](../tests/spielzettel.ts) survived the URL rewrite and
-[codec](../web/round/spielzettel-url.ts) round trip unchanged. The new prefix costs 11 bytes
+In Chromium and WebKit, ordinary visits to both forwarding sites reached the front page in a local simulation. We generated and scanned PNGs with the [first printer](https://github.com/mamachanko/astrein/blob/3b3a6f2/web/round/print.ts) and the [current printer](../web/round/print.ts), using [invented results](../tests/spielzettel.ts) at both `/` and `/index.html`. All 12 scans opened a read-only result under `/astrein/`, preserved the complete record and linked back to that game. The test intercepted requests locally, used the rehearsal build and disabled service workers. The new prefix costs 11 bytes
 against the 1,273-byte limit for newly generated QR codes. Before replacing the old game,
 test [PNG scans](../tests/browser/sharing.spec.ts) including capacity limits, both result views,
 ordinary visits, subpath assets and offline play in clean and [previously controlled browsers](../tests/browser/offline.spec.ts).
