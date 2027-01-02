@@ -246,11 +246,31 @@ test.describe("landscape with the list beside play", () => {
   test("replace the side list with the closed comparison without stealing focus", async ({
     page,
   }) => {
+    // Larger text keeps the list on more than one page.
     await page.addStyleTag({ content: ":root {font-size: 150%}" });
     await expect(button(page, "Vorige Seite")).toBeEnabled();
     await finishAt(page, 0.25, 1560);
     await expect(tile(page, "S")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Astrein!" })).toBeFocused();
+    await completeFinish(page);
+  });
+});
+
+test.describe("landscape on a wide screen", () => {
+  test.use({ viewport: { width: 1920, height: 1080 } });
+  test("the bar still reaches both edges during the finish", async ({
+    page,
+  }) => {
+    await finishAt(page, 0.05, 500);
+    const bar = page.getByRole("progressbar");
+    expect(
+      await bar.evaluate((node) => {
+        const { y, height } = node.getBoundingClientRect();
+        return [1, innerWidth - 1].map(
+          (x) => document.elementFromPoint(x, y + height / 2) === node,
+        );
+      }),
+    ).toEqual([true, true]);
     await completeFinish(page);
   });
 });

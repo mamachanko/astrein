@@ -182,6 +182,38 @@ test("keep tiles separate and the final answer readable above a save warning", a
   await expect(last).toBeInViewport({ ratio: 1 });
 });
 
+for (const [width, height, size] of [
+  [844, 510, 200],
+  [800, 600, 200],
+  [700, 600, 150],
+]) {
+  test(`Roswitha and the points fit above a save warning at ${width} × ${height} with ${size}% text`, async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date(dailyExamples[1].instant));
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(denyWrites, "astrein.");
+    await page.goto("/?daily");
+    await page.addStyleTag({ content: `:root {font-size: ${size}%}` });
+    await submit(page, "WASSER");
+    await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
+    const dog = await page.getByRole("img", { name: "Roswitha" }).boundingBox();
+    const bar = await page.getByRole("progressbar").boundingBox();
+    const points = await page
+      .getByLabel("Eingabe")
+      .getByText("+6", { exact: true })
+      .boundingBox();
+    if (!dog || !bar || !points) throw new Error("Missing dog, bar or points");
+    expect(dog.y + dog.height).toBeLessThanOrEqual(bar.y);
+    const tiles = await page
+      .locator("#board .hex")
+      .evaluateAll((tiles) =>
+        Math.min(...tiles.map((tile) => tile.getBoundingClientRect().top)),
+      );
+    expect(points.y + points.height).toBeLessThanOrEqual(tiles);
+  });
+}
+
 test("save the board, answers and qualifying events in play order", async ({
   page,
 }) => {

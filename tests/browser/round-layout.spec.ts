@@ -6,6 +6,7 @@ import {
   coral,
   draftInk,
   enter,
+  helpButton,
   rowInk,
   submit,
   tile,
@@ -85,12 +86,14 @@ for (const puzzle of dailyExamples.slice(0, 2)) {
 }
 
 for (const [width, height, size] of [
+  [320, 500, 100],
   [320, 568, 100],
   [390, 844, 200],
   [820, 1180, 100],
   [1024, 768, 200],
   [1133, 520, 100],
   [1180, 820, 100],
+  [1180, 820, 200],
   [1366, 1024, 100],
 ]) {
   test(`the bar crosses the screen between the score and the word at ${width} × ${height} with ${size}% text`, async ({
@@ -99,25 +102,34 @@ for (const [width, height, size] of [
     await page.setViewportSize({ width, height });
     await page.goto("/");
     await page.addStyleTag({ content: `:root {font-size: ${size}%}` });
-    await enter(page, "WASSERSTRASSEN");
-    const box = async (locator: Locator) => {
+    const measure = async (locator: Locator) => {
       const box = await locator.boundingBox();
-      if (!box) throw new Error("Missing box");
+      if (!box) throw new Error(`Missing ${locator}`);
       return { ...box, bottom: box.y + box.height };
     };
-    const bar = await box(page.getByRole("progressbar"));
+    const bar = await measure(page.getByRole("progressbar"));
     expect([bar.x, bar.width]).toEqual([0, width]);
-    expect(bar.height).toBeGreaterThan(15);
+    expect(bar.height).toBeCloseTo(Math.min(16, height * 0.03), 1);
+    await page.keyboard.press("Tab");
+    const count = page.getByText("0 Wörter");
     for (const above of [
       page.getByRole("img", { name: "Astrein" }),
       page.getByRole("img", { name: "Roswitha" }),
+      helpButton(page).getByText("Spielhilfe"),
       page.getByText("0 / 80"),
-      page.getByText("0 Wörter"),
+      count,
     ])
-      expect((await box(above)).bottom).toBeLessThanOrEqual(bar.y);
+      expect((await measure(above)).bottom).toBeLessThanOrEqual(bar.y);
+    // The word count's focus ring is 3 px thick.
+    expect(
+      Math.round(bar.y - (await measure(count)).bottom),
+    ).toBeGreaterThanOrEqual(3);
+    await enter(page, "WASSERSTRASSEN");
     const word = (await draftInk(page)).map((mark) => mark.top);
     expect(Math.min(...word)).toBeGreaterThan(bar.bottom);
-    const tiles = await box(page.getByRole("group", { name: "Buchstaben" }));
+    const tiles = await measure(
+      page.getByRole("group", { name: "Buchstaben" }),
+    );
     expect(tiles.y).toBeGreaterThan(bar.bottom);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
