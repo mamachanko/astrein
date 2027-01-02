@@ -23,6 +23,7 @@ main {
   --available-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   --board: min(86vw, 37.5dvh, 600px);
   --control-size: max(44px, var(--board) / 4);
+  --bar-height: min(16px, 3dvh);
   --title-row: clamp(var(--available-height) * 0.12, 86px, var(--available-height) * 0.145);
   --play-rows: var(--title-row) clamp(9%, 68px, max(10%, 50px))
     max(16%, 88px) 40% minmax(0, 1fr) [controls-start] var(--control-size)
@@ -122,9 +123,22 @@ progress {
   background: #19389829;
 }
 
+#count + progress {
+  height: var(--bar-height);
+}
+
+/* Everywhere but on a sideways phone, the bar runs from edge to edge. */
+@media (orientation: portrait), (height >= 510px) {
+  #count + progress {
+    width: 100vw;
+    border-radius: 0;
+  }
+}
+
 @media (orientation: portrait) {
-  progress {
-    margin-top: clamp(0px, 15dvh - 70px - var(--enlargement), 0.6em);
+  #count + progress {
+    /* Leave room for the focus ring around the word count. */
+    margin: clamp(3px, 15dvh - 80px - var(--enlargement), 0.6em) calc(50% - 50vw) 0;
   }
 }
 
@@ -736,8 +750,8 @@ li span {
 
 @media (orientation: landscape) {
   main {
-    --board: min(36vw, 48dvh, 600px);
-    --actions-height: calc(var(--available-height) * 0.19);
+    --board: min(36vw, 46dvh, 600px);
+    --actions-height: calc(var(--available-height) * 0.165);
   }
 
   #finds.paged footer {
@@ -745,24 +759,60 @@ li span {
   }
 
   main {
-    grid-template:
-      "entry title" 23%
-      "board stats" 11%
-      "board finds" 47%
-      "actions finds" var(--actions-height) / minmax(0, 1fr) minmax(0, 1fr);
     --stats: var(--board);
     --logo: calc(var(--board) * 0.76);
     --draft-size: min(3.2rem, 8dvh + var(--enlargement), 9dvh);
     --notice-size: min(1.25rem, 5dvh);
-    max-width: 1540px;
     box-sizing: border-box;
-    padding-inline: 4%;
   }
 
   main #finds {
     display: grid;
     grid-area: finds;
     padding-block: 1rem 0;
+  }
+}
+
+/* The bar crosses both columns in the row below the logo and the score. */
+@media (orientation: landscape) and (height >= 510px) {
+  main {
+    --header-height: 13%;
+    position: relative;
+    grid-template:
+      "title stats" var(--header-height)
+      ". ." var(--bar-height)
+      "entry finds" 18.5%
+      "board finds" minmax(0, 1fr)
+      "actions finds" var(--actions-height) / minmax(0, 1fr) minmax(0, 1fr);
+    /* Hold the columns within 1540px. The finish clips the bar at the edge of main. */
+    padding-inline: calc(4% + max(0px, 50vw - 770px));
+  }
+
+  #count + progress {
+    position: absolute;
+    top: var(--header-height);
+    left: calc(50% - 50vw);
+    margin: 0;
+  }
+
+  /* Keep enlarged feedback on one line, even in fonts with wider spaces. */
+  #entry #draft .feedback {
+    font-size: min(1.25rem, 6cqw, 0.32 * var(--label-scale));
+  }
+
+  /* The save warning takes height from the rows, and more with larger text. */
+  main:has(+ #save-warning:not(:empty)) {
+    --draft-size: min(3.2rem, 8dvh);
+    --notice-size: min(1.25rem, 4.5dvh);
+  }
+
+  main:has(+ #save-warning:not(:empty)) #draft:has(.reaction) {
+    --label-scale: min(1.95 * var(--draft-size), 14dvh - 0.75 * var(--enlargement));
+  }
+
+  main:has(+ #save-warning:not(:empty)) #roswitha {
+    width: min(100%, 10.5dvh);
+    justify-self: center;
   }
 }
 
@@ -786,7 +836,17 @@ li span {
     --logo: min(34vw, 62dvh);
     --draft-size: min(2.3rem, 12dvh);
     --notice-size: min(1.0625rem, 6dvh);
-    padding-inline: 0;
+    --bar-height: 16px;
+    max-width: 1540px;
+  }
+  /* Center the header in its row. On short phones it grows upward, away from the word. */
+  header {
+    align-self: end;
+    align-content: center;
+    min-height: 100%;
+  }
+  #count + progress {
+    margin-top: 0.2em;
   }
   #draft:has(.reaction) {
     --label-scale: calc(1.95 * var(--draft-size));

@@ -24,6 +24,12 @@
   font-size: min(1.45rem, 6vw);
 }
 
+@media (orientation: portrait) {
+  #shared progress {
+    margin-top: clamp(0px, 15dvh - 70px - var(--enlargement), 0.6em);
+  }
+}
+
 #shared-count {
   font-size: 0.85em;
 }

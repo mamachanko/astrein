@@ -73,6 +73,13 @@ h1 {
   }
 }
 
+/* Keep the cue within the title row, which is 100cqh / 85% high. */
+@media (orientation: landscape), (height < 560px) {
+  #help-cue {
+    bottom: max(-0.8em, (100% - 115cqh) / 2);
+  }
+}
+
 #reply {
   position: relative;
   padding: 6px 8%;

@@ -193,7 +193,10 @@ for (const [width, height] of [
     if (!logo || !speech || !score) throw new Error("Missing speech or score");
     expect(speech.x).toBe(logo.x);
     expect(speech.width).toBe(logo.width);
-    expect(speech.y + speech.height).toBeLessThan(score.y);
+    // A sideways iPad keeps the score beside the logo, not below it.
+    if (width > height && height >= 510)
+      expect(speech.x + speech.width).toBeLessThan(score.x);
+    else expect(speech.y + speech.height).toBeLessThan(score.y);
     const large = await reply.evaluate((el) =>
       parseFloat(getComputedStyle(el).fontSize),
     );

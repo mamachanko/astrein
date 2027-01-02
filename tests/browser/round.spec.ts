@@ -519,7 +519,6 @@ for (const [width, height, size] of [
     await page.setViewportSize({ width, height });
     await page.addStyleTag({ content: `:root {font-size: ${size}%}` });
     const board = page.getByRole("group", { name: "Buchstaben" });
-    const progress = page.getByRole("progressbar");
     const initial = await board.boundingBox();
     if (!initial) throw new Error("Missing board");
     await submit(page, "SSSS");
@@ -535,12 +534,12 @@ for (const [width, height, size] of [
       note.y + note.height <= initial.y || note.x + note.width <= initial.x,
     ).toBeTruthy();
     expect(await board.boundingBox()).toEqual(initial);
-    const bar = await progress.boundingBox();
-    if (!bar) throw new Error("Missing progress");
-    if (width > height && height < 510)
+    if (width > height && height < 510) {
+      const bar = await page.getByRole("progressbar").boundingBox();
+      if (!bar) throw new Error("Missing progress");
       expect(bar.x + bar.width).toBeLessThan(initial.x);
-    if (width > height && height >= 510)
-      expect(bar.x).toBeGreaterThan(initial.x + initial.width);
+      expect(bar.height).toBe(16);
+    }
     await enter(page, "WASSERSTRASSEN");
     const word = page.locator("#draft");
     await expect(word).toHaveText("WASSERSTRASSEN");
