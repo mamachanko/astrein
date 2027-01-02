@@ -6,7 +6,6 @@ import { corpusSpelling } from "../../rules/spelling.ts";
 import { families } from "./families.ts";
 import { finishes } from "./finishes.ts";
 import { resolveAnalysis } from "./linguistic.ts";
-import { policy } from "./policy.ts";
 import { poolTotals, puzzleStudy, supply } from "./puzzles.ts";
 import { CorpusInputError, resolveCorpus } from "./resolve.ts";
 import { selectionReview } from "./selection.ts";
@@ -28,12 +27,12 @@ export function compareCorpus(path?: string, lookup?: string) {
       throw new CorpusInputError(
         "Lookup requires evidence and one known spelling.",
       );
-    for (const entry of linguistic.entries())
+    for (const { entry, decisions } of linguistic.entries())
       if (entry.spelling === wanted)
         return {
           inputs,
           linguistic: linguistic.identity,
-          lookup: { ...entry, forms, ...policy(entry) },
+          lookup: { ...entry, forms, ...decisions },
         };
   }
   const pool = eligiblePairs(spellings, eligibility);

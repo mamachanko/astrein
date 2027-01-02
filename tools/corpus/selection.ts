@@ -42,6 +42,7 @@ export function selectionReview(
       [
         "linguistic.ts",
         "policy.ts",
+        "family-sources.ts",
         "adjectives.ts",
         "nouns.ts",
         "grammar.ts",

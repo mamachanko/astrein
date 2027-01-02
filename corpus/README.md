@@ -23,8 +23,9 @@ Two files travel together.
   evidence manifest and policy. The manifest digest covers the parsed
   [linguistic.json](linguistic.json) serialized with `JSON.stringify`. The
   policy digest covers the JSON array of the LF-normalized source texts of
-  `linguistic.ts`, `policy.ts`, `adjectives.ts`, `nouns.ts` and `grammar.ts`,
-  in that order. Even a formatting change to those files requires review.
+  `linguistic.ts`, `policy.ts`, `family-sources.ts`, `adjectives.ts`,
+  `nouns.ts` and `grammar.ts`, in that order. Even a formatting change to
+  those files requires review.
 - `selection.bin` contains two consecutive bit masks. The first selects
   playable spellings in the verified union's A–Z order. The second selects
   supported sets in order of first appearance among surviving isograms,
@@ -274,16 +275,19 @@ a separate noun and *Männerarmen* as its ordinary plural. Both trims
 [check the family](../tools/corpus/nouns.ts) before discounting that reading.
 
 - Require three distinct playable forms together in Enzenberger or
-  Letterpress. After NFC normalization, every source must agree on each
-  original spelling, including capitalization and umlauts.
-- Require the singular and ordinary plural in the nominative and the
-  longer form in the dative plural, all for the same noun. Use the
-  recorded plural even when its vowel changes.
+  Letterpress. Compare source forms, dictionary surfaces and headwords
+  in NFC. Every source must agree on capitalization and umlauts.
+- Require accepted nominative readings for the singular and ordinary
+  plural of the same noun, plus its dative plural on the longer form.
+  Use the recorded plural even when its vowel changes. An unrelated
+  reading or a discounted plural cannot establish the family. If more
+  than one noun qualifies, keep the longer spelling.
 - The generated noun must take the ordinary plural as its headword and
   add *n* for the weak nominative plural with unspecified gender.
 - Set aside just that reading and repeat the inclusive decision. Stop if
   any accepted or unresolved alternative remains, or if Wiktionary has
-  evidence beyond the same noun’s dative plural.
+  evidence beyond the same noun’s dative plural. A dative tagged with
+  any other case also protects the spelling.
 
 Of 290 matches, other evidence protected 201. The [policy](../tools/corpus/policy.ts)
 keeps three of the remaining 89 candidates after individual review.
@@ -294,8 +298,11 @@ keeps three of the remaining 89 candidates after individual review.
   could not be independently confirmed.
 
 These exceptions apply only to this inference. The private
-`lookup.nounFamily` explains each match and its outcome. The raw readings
-and dictionary coverage remain intact. Check `vocabulary.nounFamilies`
+`lookup.nounFamily` explains each match and its outcome. When a generated
+plural fails a prerequisite, `matched` is false and `reason` identifies
+the obstacle, such as `ambiguousSpelling`, `incompleteFamily` or
+`missingNominativePlural`. These cases stay outside the match count.
+The raw readings and dictionary coverage remain intact. Check `vocabulary.nounFamilies`
 on both [regeneration runs](#regenerate-and-review). Each SHA-256 covers
 the JSON array of sorted Astrein spellings. Investigate any membership
 change and review the exceptions again before accepting new inputs.
@@ -381,7 +388,10 @@ console.log(hash("sha256", JSON.stringify(original, null, 2) + "\n"));
 JS
 ```
 
-The combined adjective and noun review produced report SHA-256
+The current policy produces report SHA-256
+`59f70048f7fca34b2b933a704a7403c2e68e5090b18bf14a20a27262fc8c54d8`.
+Only the policy digest changed since the combined adjective and noun
+review at `7d17607`, which produced report SHA-256
 `c069cf41dfa34f9d60c70d05a0a5054462480dc610d5b144fe9dd02b5a739177`.
 The adjective review produced report SHA-256
 `09fcc91301076d279d3e54010e0c5983ed4c7debb3c3652b569e1fee02a4594f`.

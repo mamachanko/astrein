@@ -1,13 +1,29 @@
-import { corpusSpelling } from "../../rules/spelling.ts";
+import type { FamilySources } from "./family-sources.ts";
+import { grammaticalCases } from "./grammar.ts";
 import type { Reading } from "./linguistic.ts";
-import { decideReadings } from "./policy.ts";
+import { acceptedNominatives } from "./policy.ts";
 
-export type NounFamily = {
-  head: string;
+type Protection = {
+  head?: string;
   plural: string;
-  generated: Reading;
-  otherWiktionaryEvidence: boolean;
+  reason: string;
 };
+
+export type NounFamily =
+  | Protection
+  | {
+      head: string;
+      plural: string;
+      generated: Reading;
+      otherWiktionaryEvidence: boolean;
+    };
+
+function nounSpelling(reading: Reading) {
+  return {
+    headword: reading.headword?.normalize("NFC"),
+    surface: reading.surface.normalize("NFC"),
+  };
+}
 
 function noun(reading: Reading, ...tags: string[]) {
   return (
@@ -16,47 +32,21 @@ function noun(reading: Reading, ...tags: string[]) {
   );
 }
 
-export function nounFamilies() {
-  const originals = new Map<string, string | null>();
-  const lists = new Map([
-    ["enz", new Set<string>()],
-    ["letterpress", new Set<string>()],
-  ]);
-
-  function observe(word: string | undefined, form: string, source: string) {
-    if (!word) return;
-    const original = form.normalize("NFC");
-    if (originals.has(word) && originals.get(word) !== original)
-      originals.set(word, null);
-    else originals.set(word, original);
-    if (/^[A-ZÄÖÜ][a-zäöüß]+$/.test(original)) lists.get(source)?.add(original);
-  }
-
-  function attested(...forms: string[]) {
-    return (
-      forms.every((form) => {
-        const word = corpusSpelling(form);
-        return word && originals.get(word) === form;
-      }) &&
-      [...lists.values()].some((list) => forms.every((form) => list.has(form)))
-    );
-  }
-
+export function nounFamilies({ lists, spellingProblem }: FamilySources) {
   const singulars = new Set<string>();
   const plurals = new Map<string, Set<string>>();
 
-  function record(readings: Reading[]) {
-    if (
-      !readings.some((r) => noun(r, "nominative")) ||
-      decideReadings({ readings }).inclusive.status === "excluded"
-    )
-      return;
-    for (const reading of readings) {
-      const { headword, surface } = reading;
-      if (!headword || !noun(reading, "nominative")) continue;
-      if (headword === surface && reading.features.includes("singular"))
-        singulars.add(headword);
-      if (headword !== surface && reading.features.includes("plural")) {
+  function recordSingulars(readings: Reading[]) {
+    for (const reading of acceptedNominatives(readings, "singular")) {
+      const { headword, surface } = nounSpelling(reading);
+      if (headword === surface) singulars.add(headword);
+    }
+  }
+
+  function recordPlurals(readings: Reading[]) {
+    for (const reading of acceptedNominatives(readings, "plural")) {
+      const { headword, surface } = nounSpelling(reading);
+      if (headword && headword !== surface) {
         const forms = plurals.get(headword) ?? new Set<string>();
         forms.add(surface);
         plurals.set(headword, forms);
@@ -64,41 +54,61 @@ export function nounFamilies() {
     }
   }
 
+  function obstacle(head: string, plural: string, surface: string) {
+    const forms = [head, plural, surface];
+    for (const form of forms) {
+      const problem = spellingProblem(form);
+      if (problem) return problem;
+      if (!/^[A-ZÄÖÜ][a-zäöüß]+$/.test(form)) return "uncapitalizedNoun";
+    }
+    if (!lists.some((list) => forms.every((form) => list.has(form))))
+      return "splitSources";
+    if (!singulars.has(head)) return "missingNominativeSingular";
+    if (!plurals.get(head)?.has(plural)) return "missingNominativePlural";
+  }
+
   function match(readings: Reading[]): NounFamily | undefined {
+    let protection: Protection | undefined;
     for (const generated of readings) {
-      const { headword: plural, surface } = generated;
       if (
         generated.kind !== "generated" ||
-        !plural ||
-        surface !== `${plural}n` ||
         !noun(generated, "nominative", "plural", "weak", "noGender")
       )
         continue;
+      const { headword: plural, surface } = nounSpelling(generated);
+      if (!plural || surface !== `${plural}n`) continue;
+      const heads = new Set<string>();
       for (const reading of readings) {
-        const head = reading.headword;
+        const { headword: head, surface: dative } = nounSpelling(reading);
         if (
-          head &&
-          head !== surface &&
-          reading.surface === surface &&
-          noun(reading, "dative", "plural") &&
-          singulars.has(head) &&
-          plurals.get(head)?.has(plural) &&
-          attested(head, plural, surface)
+          !head ||
+          head === surface ||
+          dative !== surface ||
+          !noun(reading, "dative", "plural")
         )
-          return {
-            head,
-            plural,
-            generated,
-            otherWiktionaryEvidence: otherWiktionaryEvidence(
-              readings,
-              head,
-              surface,
-            ),
-          };
+          continue;
+        const reason = obstacle(head, plural, surface);
+        if (reason) protection ??= { head, plural, reason };
+        else heads.add(head);
       }
+      if (heads.size > 1) return { plural, reason: "ambiguousHeadword" };
+      const [head] = heads;
+      if (head)
+        return {
+          head,
+          plural,
+          generated,
+          otherWiktionaryEvidence: otherWiktionaryEvidence(
+            readings,
+            head,
+            surface,
+          ),
+        };
+      protection ??= { plural, reason: "missingDativePlural" };
     }
+    return protection;
   }
-  return { observe, record, match };
+  return { recordSingulars, recordPlurals, match };
 }
 
 function otherWiktionaryEvidence(
@@ -106,14 +116,17 @@ function otherWiktionaryEvidence(
   head: string,
   surface: string,
 ) {
-  return readings.some(
-    (r) =>
-      r.source === "wiktionary" &&
-      (r.surface !== surface ||
-        r.headword !== head ||
-        !noun(r, "dative", "plural") ||
-        r.features.some((tag) =>
-          ["singular", "nominative", "accusative", "genitive"].includes(tag),
-        )),
-  );
+  return readings.some((reading) => {
+    if (reading.source !== "wiktionary") return false;
+    const form = nounSpelling(reading);
+    return (
+      form.surface !== surface ||
+      form.headword !== head ||
+      !noun(reading, "dative", "plural") ||
+      reading.features.some(
+        (tag) =>
+          tag === "singular" || (grammaticalCases.has(tag) && tag !== "dative"),
+      )
+    );
+  });
 }

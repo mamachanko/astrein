@@ -1,9 +1,11 @@
 import { hash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { adjectiveFamilies } from "./adjectives.ts";
+import { inferredAdjectives } from "./adjectives.ts";
+import { familySources } from "./family-sources.ts";
 import { distinctions, hasGrammar } from "./grammar.ts";
 import { nounFamilies, type NounFamily } from "./nouns.ts";
+import { policy } from "./policy.ts";
 import {
   CorpusInputError,
   type ResolvedCorpus,
@@ -114,11 +116,10 @@ export function resolveAnalysis(
   path: string,
   onForm?: Parameters<typeof resolveCorpus>[0],
 ) {
-  const adjectives = adjectiveFamilies();
-  const nouns = nounFamilies();
+  const sources = familySources();
+  const nouns = nounFamilies(sources);
   const corpus = resolveCorpus((word, form, source) => {
-    adjectives.observe(word, form, source);
-    nouns.observe(word, form, source);
+    sources.observe(word, form, source);
     onForm?.(word, form, source);
   });
   return verify("linguistic evidence", () => {
@@ -145,23 +146,29 @@ export function resolveAnalysis(
         yield { spelling, readings };
       }
     }
-    // Resolve the whole family before deciding any member, regardless of
-    // spelling order. Keep the dictionary coverage counts unchanged.
+    // The singular can sort on either side of a plural with a vowel change.
     const missing = new Set<string>();
     for (const { spelling, readings } of rows()) {
       if (!readings.length) missing.add(spelling);
-      else nouns.record(readings);
+      else nouns.recordSingulars(readings);
     }
-    const inferred = adjectives.infer(missing);
+    const inferred = inferredAdjectives(sources, missing);
     function* entries() {
-      for (const { spelling, readings } of rows())
-        yield describe(
+      for (const { spelling, readings } of rows()) {
+        const entry = describe(
           spelling,
           readings,
           corpus,
           inferred.get(spelling),
           nouns.match(readings),
         );
+        const decisions = policy(entry);
+        // A plural sorts before itself plus N. Only surviving nominatives
+        // can support an inference about that longer spelling.
+        if (decisions.inclusive.status === "accepted")
+          nouns.recordPlurals(readings);
+        yield { entry, decisions };
+      }
     }
     return { corpus, identity: { ...identity, evidenceSha256 }, entries };
   });
