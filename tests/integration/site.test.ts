@@ -90,7 +90,7 @@ test("the site identifies the selected build and new builds ship the latest revi
   );
 });
 
-// Captured independently from the reviewed adjective comparison.
+// Captured independently from the reviewed adjective and noun comparisons.
 test("the download contains exactly the reviewed selection plus community words, minus unwanted words, and the original ordered pool", () => {
   if (process.env.ASTREIN_RESTORE) return;
   const game = JSON.parse(readFileSync("dist/game.json", "utf8"));
@@ -104,15 +104,30 @@ test("the download contains exactly the reviewed selection plus community words,
     .filter((word) => !community.has(word))
     .concat(...unwanted)
     .sort();
+  for (const word of [
+    "MAENNERARM",
+    "MAENNERARME",
+    "EDELSTEIN",
+    "EDELSTEINE",
+    "ARMEN",
+    "ARMREIFEN",
+    "KLEINKRIMINELLEN",
+    "DATENARMEN",
+    "VORARMEN",
+    "FERNSTEINEN",
+  ])
+    assert.ok(reviewed.includes(word), word);
+  for (const word of ["MAENNERARMEN", "EDELSTEINEN"])
+    assert.ok(!reviewed.includes(word), word);
   assert.equal(
     digest(reviewed),
-    "c63595dc3b59ab60da99c3ad92d298695612da24aee02f53a31152ca8a35fc92",
+    "666898176ccc18a12afc9b5b580da176608bff596f5294c60e23b02c6c47ac83",
   );
   assert.equal(
     digest(game.pool),
     "bf28f78746543552e03386d5e13e8f2612c00066c0589a887a4341bd0a644c08",
   );
-  assert.equal(reviewed.length, 205_870);
+  assert.equal(reviewed.length, 205_784);
   assert.equal(words.length, reviewed.length + community.size - unwanted.size);
   assert.equal(game.pool.length, 9_121);
   assert.equal(

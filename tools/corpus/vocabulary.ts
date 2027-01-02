@@ -1,3 +1,4 @@
+import { hash } from "node:crypto";
 import { isIsogram } from "../../rules/round.ts";
 import { coverage } from "./coverage.ts";
 import type { SpellingEvidence } from "./linguistic.ts";
@@ -30,8 +31,10 @@ function tally() {
       for (const reason of provisional)
         provisionalByReason[reason] = (provisionalByReason[reason] ?? 0) + 1;
       if (
-        !provisional.includes("missingEvidence") &&
-        !provisional.includes("unresolvedReading")
+        provisional.every(
+          (reason) =>
+            reason === "pastParticiple" || reason === "presentParticiple",
+        )
       )
         deliberatelyProvisional++;
     }
@@ -73,11 +76,26 @@ export function vocabulary(
   entries: Iterable<SpellingEvidence>,
   onDecision: (word: string, decisions: ReturnType<typeof policy>) => void,
 ) {
+  let matches = 0;
+  const candidates: string[] = [];
+  const removed: string[] = [];
+  function membership(words: string[]) {
+    return {
+      count: words.length,
+      spellingsSha256: hash("sha256", JSON.stringify(words.sort())),
+    };
+  }
   const inclusive = tally();
   const stricter = tally();
   function* measured() {
     for (const entry of entries) {
       const decisions = policy(entry);
+      if (decisions.nounFamily) {
+        matches++;
+        if (decisions.nounFamily.candidate) candidates.push(entry.spelling);
+        if (decisions.inclusive.status === "excluded")
+          removed.push(entry.spelling);
+      }
       onDecision(entry.spelling, decisions);
       inclusive.add(entry, decisions.inclusive);
       stricter.add(entry, decisions.stricter);
@@ -90,6 +108,11 @@ export function vocabulary(
     coverage: summary,
     vocabulary: {
       denominator,
+      nounFamilies: {
+        matches,
+        candidates: membership(candidates),
+        removed: membership(removed),
+      },
       inclusive: {
         bareParticiples: "provisional",
         ...inclusive.report(denominator),

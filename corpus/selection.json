@@ -2,16 +2,16 @@
   "corpusSha256": "9a64f84200745aab350d6f4fa8bef0000cab8e94593e86e823d139769ef64874",
   "creditsSha256": "bc7120681a09aee0cd36085d3453f6c29625b90b89781905928b4749c02ffa74",
   "familiaritySha256": "f139890b1bb7c45631b6104636ab741a29f641527e6fdd630b7ff652a262afbb",
-  "selectionNoticesSha256": "a18ed6491c5fcd79415df50021aa25af0472706796cb2ec3dede8fa65581e411",
+  "selectionNoticesSha256": "086a3e4b3b1254d2a6ec613daee5820a20e24ea0412d0c1cd2db0fd1af081547",
   "linguisticSha256": "5914424d42fcdbc7f761e61e073ffd17efc76b086d5a4baf383438a5dcb58d1b",
-  "policySha256": "a6ec24c53e0991025085f4c65eeebdc2fd89e06d876583109ce931bfd7fa9ceb",
+  "policySha256": "daa5ec639ed99f6d78b98974fee5ae07b9fcc1dc8dc8c49c0ce92f98014e7b5b",
   "settings": {
     "targetScore": 80,
     "minimumWordLength": 4,
     "minimumCommonPoints": 160,
     "minimumVeryCommonShortWords": 5
   },
-  "spellingsSha256": "c63595dc3b59ab60da99c3ad92d298695612da24aee02f53a31152ca8a35fc92",
+  "spellingsSha256": "666898176ccc18a12afc9b5b580da176608bff596f5294c60e23b02c6c47ac83",
   "supportedSetsSha256": "c38a315f0c73a4fb265f42b9c2d8b943ccc19ce48baf84e74ae82e3218003d98",
   "eligiblePairsSha256": "bf28f78746543552e03386d5e13e8f2612c00066c0589a887a4341bd0a644c08"
 }

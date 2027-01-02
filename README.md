@@ -183,7 +183,9 @@ protection, domain setup and recovery.
 
 The game uses the [inclusive selection](corpus/README.md#prepare-the-inclusive-selection).
 One accepted reading keeps a spelling playable. Bare participles and
-uncertain words stay in the game. Where dictionaries have no entry, a
+uncertain words stay in the game. For [nouns](corpus/README.md#noun-families),
+the singular and ordinary plural both count. An extra *n* for the dative
+plural needs another reading to qualify. Where dictionaries have no entry, a
 [complete adjective family](corpus/README.md#adjective-families) can rule
 out a form ending in *-em*. Other endings need individual family review.
 Every new daily puzzle has at least one isogram supported as an ordinary

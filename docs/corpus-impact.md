@@ -1,15 +1,29 @@
 # What would players lose by trimming word forms?
 
 **Current selection.** The [daily draw](daily-draw.md) uses the **Inclusive
-trial** below with one later [adjective family check](../corpus/README.md#adjective-families).
-That check reduced the reviewed vocabulary from 206,311 to 205,870 spellings.
-All 9,121 eligible puzzles across 1,848 sets stayed in the same order.
-Of the 441 removed spellings, 129 were playable across 891 puzzles.
-Five puzzles now take more words to finish. On another 119, the
-best score fell at the same word count. One more lost an isogram from the
-best finish at the same word count and score.
+trial** below with two later checks. All 9,121 eligible puzzles across
+1,848 sets stayed in their original order. After community additions
+and exclusions the download has 205,624 spellings.
 
-**Original comparison.** The figures below predate that check. The baseline
+Each row compares the vocabulary before and after that step. A score
+loss counts only if the minimum word count stayed the same. An isogram
+loss counts only if both word count and full score stayed the same.
+Different examples of equally good finishes count as ties.
+
+| Check | Reviewed spellings | Removed | Fit a puzzle | Puzzles losing an answer | More words needed | Lower score | Fewer isograms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Adjective families](../corpus/README.md#adjective-families) | 205,870 | 441 | 129 | 891 | 5 | 119 | 1 |
+| [Noun families](../corpus/README.md#noun-families) | 205,784 | 86 | 37 | 712 | 4 | 33 | 0 |
+| Both checks against the original 206,311 | 205,784 | 527 | 166 | 1,476 | 9 | 150 | 0 |
+
+Neither step added a spelling. The noun check removed no isogram.
+On 690 of the 712 affected puzzles, the ordinary plural also fits.
+On the other 22, it lacks the required center letter. The two steps
+overlap on 127 puzzles, so their effects need separate comparisons.
+Keeping the three reviewed exceptions leaves every optimal word count,
+full score and isogram count unchanged compared with removing all 89.
+
+**Original comparison.** The figures below predate both checks. The baseline
 is the untrimmed source union.
 
 **If the aim is fewer finishes built from one word, prefer the inclusive

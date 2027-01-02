@@ -1,8 +1,5 @@
-import {
-  hasGrammar,
-  type Reading,
-  type SpellingEvidence,
-} from "./linguistic.ts";
+import { hasGrammar } from "./grammar.ts";
+import type { Reading, SpellingEvidence } from "./linguistic.ts";
 
 export const trialReadings = ["ordinaryNoun", "infinitive", "baseAdjective"];
 
@@ -235,7 +232,57 @@ function classify(
   return { category: "provisional", reason: "unresolvedReading" };
 }
 
-export function policy({ readings, inferredAdjective }: SpellingEvidence) {
+export function policy(entry: SpellingEvidence) {
+  const { nounFamily } = entry;
+  const original = decideReadings(entry);
+  if (!nounFamily || original.inclusive.status !== "accepted")
+    return { ...original, nounFamily: undefined };
+  const { head, plural, generated } = nounFamily;
+  // Test the inclusive decision once for both trims. An uncertain
+  // alternative (including a bare participle) stops the inference.
+  const readings = entry.readings.filter((r) => r !== generated);
+  const remaining = decideReadings({ readings });
+  function protect(reason: string, candidate = false) {
+    return { ...original, nounFamily: { head, plural, reason, candidate } };
+  }
+  if (remaining.inclusive.status === "accepted")
+    return protect("acceptedAlternative");
+  if (remaining.inclusive.status === "provisional")
+    return protect("unresolvedAlternative");
+  if (nounFamily.otherWiktionaryEvidence)
+    return protect("otherWiktionaryEvidence");
+  // Reviewed exceptions apply only after all other evidence has failed.
+  switch (entry.spelling) {
+    case "DATENARMEN":
+      return protect("separateMeaning", true);
+    case "VORARMEN":
+      return protect("historicalVerb", true);
+    case "FERNSTEINEN": {
+      const reason = "unverifiedNounFamily";
+      return {
+        ...decideReadings(entry, generated),
+        nounFamily: { head, plural, reason, candidate: true },
+      };
+    }
+  }
+  return {
+    ...remaining,
+    nounFamily: {
+      head,
+      plural,
+      reason: "generatedPluralOfPlural",
+      candidate: true,
+    },
+  };
+}
+
+export function decideReadings(
+  {
+    readings,
+    inferredAdjective,
+  }: { readings: Reading[]; inferredAdjective?: string },
+  unverified?: Reading,
+) {
   const bare = readings.filter(
     (r) => r.partOfSpeech === "verb" && participle(r) && !declined(r),
   );
@@ -247,7 +294,10 @@ export function policy({ readings, inferredAdjective }: SpellingEvidence) {
   };
   const interpretations: (Classification & { headword: string | null })[] = [];
   for (const reading of readings) {
-    const result = classify(reading, bare, readings);
+    const result: Classification | undefined =
+      reading === unverified
+        ? { category: "provisional", reason: "unverifiedNounFamily" }
+        : classify(reading, bare, readings);
     if (!result) continue;
     reasons[result.category].add(result.reason);
     if (

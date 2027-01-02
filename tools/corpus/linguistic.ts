@@ -2,6 +2,8 @@ import { hash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { adjectiveFamilies } from "./adjectives.ts";
+import { distinctions, hasGrammar } from "./grammar.ts";
+import { nounFamilies, type NounFamily } from "./nouns.ts";
 import {
   CorpusInputError,
   type ResolvedCorpus,
@@ -45,53 +47,6 @@ export type Reading = {
   features: string[];
 };
 
-const distinctions = new Set([
-  "nominative",
-  "accusative",
-  "genitive",
-  "dative",
-  "singular",
-  "plural",
-  "infinitive",
-  "present-participle",
-  "past-participle",
-  "imperative",
-  "subjunctive",
-  "subjunctive-i",
-  "subjunctive-ii",
-  "indicative",
-  "first-person",
-  "second-person",
-  "third-person",
-  "present",
-  "past",
-  "positive",
-  "comparative",
-  "superlative",
-  "am-superlative",
-]);
-
-const grammaticalTags = new Set([
-  ...distinctions,
-  "perfect",
-  "participle",
-  "active",
-  "passive",
-  "weak",
-  "strong",
-  "mixed",
-  "attributive",
-  "predicative",
-  "adverbial",
-  "vocative",
-  "ablative",
-  "roman-numeral",
-]);
-
-export function hasGrammar(features: string[]) {
-  return features.some((tag) => grammaticalTags.has(tag));
-}
-
 function interpretation({ headword, partOfSpeech, features }: Reading) {
   return JSON.stringify([
     headword,
@@ -112,6 +67,7 @@ function describe(
   readings: Reading[],
   corpus: ResolvedCorpus,
   inferredAdjective: string | undefined,
+  nounFamily: NounFamily | undefined,
 ) {
   // A counterpart link names a related entry, not an inflection of its
   // source article. Only independent evidence can establish its headword.
@@ -142,6 +98,7 @@ function describe(
   return {
     spelling,
     inferredAdjective,
+    nounFamily,
     readings,
     headwords,
     uncertainty,
@@ -157,9 +114,11 @@ export function resolveAnalysis(
   path: string,
   onForm?: Parameters<typeof resolveCorpus>[0],
 ) {
-  const families = adjectiveFamilies();
+  const adjectives = adjectiveFamilies();
+  const nouns = nounFamilies();
   const corpus = resolveCorpus((word, form, source) => {
-    families.observe(word, form, source);
+    adjectives.observe(word, form, source);
+    nouns.observe(word, form, source);
     onForm?.(word, form, source);
   });
   return verify("linguistic evidence", () => {
@@ -189,12 +148,20 @@ export function resolveAnalysis(
     // Resolve the whole family before deciding any member, regardless of
     // spelling order. Keep the dictionary coverage counts unchanged.
     const missing = new Set<string>();
-    for (const { spelling, readings } of rows())
+    for (const { spelling, readings } of rows()) {
       if (!readings.length) missing.add(spelling);
-    const inferred = families.infer(missing);
+      else nouns.record(readings);
+    }
+    const inferred = adjectives.infer(missing);
     function* entries() {
       for (const { spelling, readings } of rows())
-        yield describe(spelling, readings, corpus, inferred.get(spelling));
+        yield describe(
+          spelling,
+          readings,
+          corpus,
+          inferred.get(spelling),
+          nouns.match(readings),
+        );
     }
     return { corpus, identity: { ...identity, evidenceSha256 }, entries };
   });
